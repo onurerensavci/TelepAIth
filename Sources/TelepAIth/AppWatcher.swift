@@ -835,7 +835,7 @@ final class AppWatcher {
     }
 
     /// Algılama günlüğüne bir satır (Yardım → Algılama günlüğünü aç)
-    private static func log(_ text: String) {
+    static func log(_ text: String) {
         let line = "\(Date()) \(text)\n"
         if let handle = try? FileHandle(forWritingTo: debugFile) {
             handle.seekToEndOfFile()

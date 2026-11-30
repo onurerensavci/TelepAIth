@@ -27,7 +27,7 @@ internal static class ChatSender
         foreach (var m in modifiers) keybd_event(m, 0, 0, UIntPtr.Zero);
         keybd_event(key, 0, 0, UIntPtr.Zero);
         keybd_event(key, 0, KEYUP, UIntPtr.Zero);
-        foreach (var m in modifiers.Reverse()) keybd_event(m, 0, KEYUP, UIntPtr.Zero);
+        foreach (var m in Enumerable.Reverse(modifiers)) keybd_event(m, 0, KEYUP, UIntPtr.Zero);
     }
 
     /// <summary>Panodakini öndeki pencereye yapıştır (Ctrl+V)</summary>
