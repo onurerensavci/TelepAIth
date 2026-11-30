@@ -166,6 +166,17 @@ struct SettingsView: View {
                         .font(.caption).foregroundColor(.secondary)
                 }
             }
+            // Mochi'den esinlenen özellikler: her biri buradan kapatılabilir
+            Section(header: Text(loc("Yeni özellikler", "New features"))) {
+                Toggle(loc("Robota bırakılan dosyayı sohbete ekle", "Add files dropped on the robot to the chat"),
+                       isOn: model.toggle({ Preferences.dropToChat }, { Preferences.dropToChat = $0 }))
+                Toggle(loc("Düzenlemelerde satır sayısını göster (+12 −3)", "Show line counts for edits (+12 −3)"),
+                       isOn: model.toggle({ Preferences.diffCounts }, { Preferences.diffCounts = $0 }))
+                Toggle(loc("Pazartesi sabahı haftanın özeti", "Weekly recap on Monday morning"),
+                       isOn: model.toggle({ Preferences.weeklyRecap }, { Preferences.weeklyRecap = $0 }))
+                Toggle(loc("Sağ tık menüsünde yeni sohbet, ekran görüntüsü ve odak turu", "New chat, screenshot and focus round in the right-click menu"),
+                       isOn: model.toggle({ Preferences.extraMenu }, { Preferences.extraMenu = $0 }))
+            }
             Section {
                 Toggle(loc("Aynı anda çalışan oturumları minik kafalarla göster", "Show other running sessions as mini heads"),
                        isOn: model.toggle({ Preferences.miniHeads }, { Preferences.miniHeads = $0 }))

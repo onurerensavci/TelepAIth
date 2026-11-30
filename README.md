@@ -40,6 +40,8 @@
 - **Satıra tıkla, tam o sohbet açılır:** Claude sohbetleri resmî `claude://` bağlantısıyla doğrudan açılır. Bağlantısı olmayanlarda robot yan menüde o sohbete basar ve açıldığını kontrol eder; bulamazsa söyler.
 - **Bir sürü sohbet:** 6 satır görünür, fazlası balonun içinde fare tekerleğiyle kaydırılır. Biten sohbetler 2 saat listede kalır. Fare listenin üstündeyken liste kapanmaz.
 - **Gerçek adlar:** açık sohbetin adı yan menüden hemen öğrenilir ("Açık sohbet" yazmaz); Claude'un eklediği *Running*, *Includes an artifact* gibi ekler temizlenir.
+- **Dosya bırak:** bir dosyayı robota ya da listedeki bir sohbete sürükleyip bırak, o sohbete eklenir (terminaldeki Claude Code'a yolu yazılır).
+- **Sağ tıktan:** ✨ *Yeni sohbet* (Claude, ChatGPT ya da son klasörde Claude Code), 📸 *ekran görüntüsünü sohbete gönder* (seçtiğin alan doğrudan sohbete yapıştırılır), 🍅 *odak turu* (25 dk çalış, 5 dk mola; robot başında ve sonunda söyler).
 
 <p align="center">
   <img src="assets/readme/chats-tr.svg" alt="Birden fazla sohbet: büyük kafada Claude ve altında turuncu noktalar, yanda ChatGPT'nin minik kafası, robota tıklayınca açılan renk kodlu sohbet listesi" width="100%">
@@ -61,7 +63,9 @@
 - **Bildirime ya da balona tıkla:** o sohbete gidersin: Claude, ChatGPT ya da Claude Code'un çalıştığı terminal.
 - **Israr eder:** AI 30 saniyeden uzun süre onayını beklerse robot arada bir sallanır, başında "!" çıkar; 2 dakika sonra bir kez daha hatırlatır.
 - **Odak modu:** toplantıdayken (Zoom/Teams öndeyken ya da mikrofon kullanımdayken) ya da elle açınca robot soluklaşır ve susar, sadece seni bekleyen şeyleri söyler.
-- **Günün özeti:** akşam "Claude: 14 iş, 2 sa 10 dk, 31 düzenleme" gibi kısa bir özet verir.
+- **Günün özeti:** akşam "Claude: 14 iş, 2 sa 10 dk, 31 düzenleme" gibi kısa bir özet verir. **Pazartesi sabahı** da geçen haftayı özetler: toplam süre, biten işler, en çok çalışılan proje, en yoğun gün.
+- **Satır sayısı:** Claude Code bir dosyayı düzenlerken balonda kaç satır eklenip silindiği yazar (*Düzenliyor: RobotView.swift +12 −3*).
+- Bu yenilikler Ayarlar → Genel → *Yeni özellikler*'den tek tek kapatılabilir.
 - **Kalkan:** Claude Code `rm -rf`, `git push --force`, `git reset --hard`, `DROP TABLE`, `curl … | sh`, `terraform destroy` gibi riskli bir komut çalıştırmadan önce sana sorar (engellemez, sadece onay sordurur).
 - **Balondan onay, güvenli:** *İzin ver* sadece tamamı balonda okunabilen kısa, tek satırlık bir komutta çıkar. Dosya düzenlemesi ya da uzun komut balondan sadece reddedilebilir; onaylamak için terminale gidersin.
 - **Kullanım sınırları:** Claude Code'un oturum (5 saat) ve haftalık limiti robotun ayaklarının dibinde iki küçük halka olur; sohbet listesinin başında *Oturum %42 · 16:40'ta dolar* yazar. %80'de, %95'te ve limit yenilenince haber verir. Ayarlar → Kodlama ajanları → *Kullanım sınırları* (Claude Code'un durum satırını kullanır, seninki görünmeye devam eder).
@@ -141,7 +145,8 @@ Bir şey ters giderse robota sağ tıkla → **Hata bildir…**: teşhis raporuy
 | **Balona tıkla** | O işin penceresine gider (Claude, ChatGPT ya da terminal). |
 | **Çift tıkla** | O an gösterdiği AI'ın uygulamasını öne getirir. |
 | **Sürükle** | Taşır. Bir köşeye yaklaştırıp bırakınca oraya yapışır, başka monitöre de gider. |
-| **Sağ tık** | ⬆️ Güncelle (varsa) · 🔒 Kilitle · 🔇 Sessize al · 🌙 Odak modu · 📌 Her zaman üstte · 🏠 Robotun odası · 📊 Bugünün özeti · ⚙️ Ayarlar · 🔄 Güncellemeleri denetle · 🧰 Diğer (🕘 Son olaylar, 🩺 Teşhis, 🐞 Hata bildir, 🙈 Gizle) |
+| **Robota dosya bırak** | Dosyayı büyük kafadaki AI'ın sohbetine ekler; listedeki bir satırın üstüne bırakırsan o sohbete. |
+| **Sağ tık** | ⬆️ Güncelle (varsa) · 🔒 Kilitle · 🔇 Sessize al · 🌙 Odak modu · 📌 Her zaman üstte · 🏠 Robotun odası · 📊 Bugünün özeti · ✨ Yeni sohbet · 📸 Ekran görüntüsünü gönder · 🍅 Odak turu · ⚙️ Ayarlar · 🔄 Güncellemeleri denetle · 🧰 Diğer (🕘 Son olaylar, 🩺 Teşhis, 🐞 Hata bildir, 🙈 Gizle) |
 
 **Alnındaki ışık:** 🟢 her şey yolunda · 🟠 güncelleme var · 🔴 bir şey çalışmıyor (tıkla, sebebini söylesin).
 

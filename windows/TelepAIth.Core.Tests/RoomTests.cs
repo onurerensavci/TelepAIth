@@ -174,6 +174,34 @@ public static partial class Tests
         A.Eq(0, junk.Count);
         A.Eq("", SidebarChats.StripStatus("You said: merhaba"));
         A.Eq("Copywriting fikirleri", SidebarChats.StripStatus("Copywriting fikirleri"));
+        // Düzenlemelerde satır farkı (+N −M)
+        var ed = new System.Text.Json.Nodes.JsonObject { ["file_path"] = "/x/a.cs", ["old_string"] = "a\nb\nc", ["new_string"] = "a\nB\nB2\nc" };
+        A.Eq((2, 1), ToolDescriber.DiffCounts("Edit", ed)!.Value);
+        A.True(ToolDescriber.Describe("Edit", ed).Text.EndsWith("a.cs +2 −1"), ToolDescriber.Describe("Edit", ed).Text);
+        A.Eq((3, 0), ToolDescriber.DiffCounts("Write", new System.Text.Json.Nodes.JsonObject { ["content"] = "x\ny\nz\n" })!.Value);
+        var me = new System.Text.Json.Nodes.JsonObject { ["edits"] = new System.Text.Json.Nodes.JsonArray(
+            new System.Text.Json.Nodes.JsonObject { ["old_string"] = "a", ["new_string"] = "b" },
+            new System.Text.Json.Nodes.JsonObject { ["old_string"] = "c\nd", ["new_string"] = "" }) };
+        A.Eq((1, 3), ToolDescriber.DiffCounts("MultiEdit", me)!.Value);
+        // Odak turu: 25 dk çalış → 5 dk mola → biter
+        var ft = new FocusTimer();
+        var f0 = new DateTime(2026, 11, 30, 10, 0, 0);
+        ft.Start(f0);
+        A.Eq(25, ft.MinutesLeft(f0));
+        A.Eq(FocusTimer.Change.None, ft.Tick(f0.AddMinutes(10)));
+        A.Eq(FocusTimer.Change.WorkDone, ft.Tick(f0.AddMinutes(25)));
+        A.Eq(FocusTimer.Phase.Break, ft.Current);
+        A.Eq(FocusTimer.Change.BreakDone, ft.Tick(f0.AddMinutes(30)));
+        A.Eq(FocusTimer.Phase.Off, ft.Current);
+        // Haftalık özet: pazartesi 9'dan sonra, haftada bir
+        A.True(WeeklyRecap.Due(new DateTime(2026, 11, 30, 9, 5, 0), null), "pazartesi");
+        A.True(!WeeklyRecap.Due(new DateTime(2026, 11, 30, 9, 5, 0), "2026-11-30"), "bir kez");
+        A.True(!WeeklyRecap.Due(new DateTime(2026, 12, 1, 9, 5, 0), null), "salı değil");
+        var wk = new Effort(new[] { new EffortDay("2026-11-26", new Dictionary<string, double> { ["claude"] = 7200 }),
+                                    new EffortDay("2026-11-27", new Dictionary<string, double> { ["claude"] = 600 }) },
+                            new[] { new EffortProject("TelepAIth", 5000, 30, 0.42) }, new Dictionary<string, double> { ["claude"] = 7800 }, 7800, 63, 10);
+        var wt = WeeklyRecap.Text(wk)!;
+        A.True(wt.Contains("63") && wt.Contains("TelepAIth") && wt.Contains("perşembe") || wt.Contains("Thursday"), wt);
         // Otomatik güncelleme: sohbet çalışırken değil, 2 dakikadır sakinken
         var um = new RobotModel("claude");
         var ut = DateTime.Now;

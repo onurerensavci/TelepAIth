@@ -533,7 +533,7 @@ internal sealed class AppWatcher
         return l.Contains("message") || l.Contains("reply") || l.Contains("ask anything") || l.Contains("mesaj") || l.Contains("sor");
     }
 
-    private static void Log(string s)
+    internal static void Log(string s)
     {
         try { System.IO.File.AppendAllText(AppInfo.DebugFile, $"{DateTime.Now:HH:mm:ss} {s}\n"); } catch { }
     }

@@ -40,6 +40,8 @@
 - **Click a row and that exact chat opens:** Claude chats open directly through the official `claude://` link. For chats without a link, the robot presses that chat in the sidebar and checks it opened; if it can't find it, it tells you.
 - **Lots of chats:** 6 rows show at a time; scroll inside the bubble for the rest. Finished chats stay listed for 2 hours, and the list stays open while your mouse is over it.
 - **Real names:** the open chat's name is picked up from the sidebar right away (no more "Open chat"), and suffixes Claude adds like *Running* or *Includes an artifact* are cleaned off.
+- **Drop a file:** drag a file onto the robot or onto a chat in the list and it's added to that chat (Claude Code in a terminal gets its path).
+- **From the right-click menu:** ✨ *New chat* (Claude, ChatGPT, or Claude Code in the last folder), 📸 *send a screenshot to the chat* (the area you select is pasted straight into the chat), 🍅 *focus round* (25 min of work, 5 min break; the robot tells you when each starts and ends).
 
 <p align="center">
   <img src="assets/readme/chats-en.svg" alt="Several chats: Claude in the big head with orange dots below, ChatGPT as a mini head, and the colour-coded chat list that opens when you click the robot" width="100%">
@@ -61,7 +63,9 @@
 - **Click a notification or the bubble** to jump to that chat: Claude, ChatGPT, or the terminal Claude Code runs in.
 - **Nags when it should:** if the AI waits more than 30 seconds for your OK, the robot wiggles now and then with a "!" on its head, and reminds you once more after 2 minutes.
 - **Focus mode:** in meetings (Zoom/Teams in front, or the microphone in use) or when you turn it on, the robot dims and goes quiet, telling you only what needs you.
-- **Daily summary:** in the evening, a short recap like "Claude: 14 tasks, 2 h 10 min, 31 edits".
+- **Daily summary:** in the evening, a short recap like "Claude: 14 tasks, 2 h 10 min, 31 edits". On **Monday morning** it also sums up last week: total time, finished tasks, top project, busiest day.
+- **Line counts:** while Claude Code edits a file, the bubble shows how many lines were added and removed (*Editing RobotView.swift +12 −3*).
+- Each of these can be turned off in Settings → General → *New features*.
 - **Shield:** before Claude Code runs something risky like `rm -rf`, `git push --force`, `git reset --hard`, `DROP TABLE`, `curl … | sh` or `terraform destroy`, it asks you first (it doesn't block, it just asks).
 - **Safe approvals from the bubble:** *Allow* only shows for a short, one-line command you can read whole in the bubble. A file edit or a long command can only be denied from the bubble; to approve it, go to the terminal.
 - **Usage limits:** Claude Code's session (5-hour) and weekly limits become two small rings at the robot's feet, and the chat list starts with *Session 42% · full at 16:40*. It tells you at 80%, at 95% and when a limit resets. Settings → Coding agents → *Usage limits* (uses Claude Code's status line; yours keeps showing).
@@ -141,7 +145,8 @@ If something goes wrong, right-click the robot → **Report a problem…**: it o
 | **Click the bubble** | Jumps to that task's window (Claude, ChatGPT or your terminal). |
 | **Double-click** | Brings the AI app it's showing to the front. |
 | **Drag** | Moves it. Drop it near a corner to snap there, or onto another monitor. |
-| **Right-click** | ⬆️ Update (when available) · 🔒 Lock · 🔇 Mute · 🌙 Focus mode · 📌 Always on top · 🏠 Robot's room · 📊 Today's summary · ⚙️ Settings · 🔄 Check for updates · 🧰 More (🕘 Recent events, 🩺 Diagnostics, 🐞 Report a problem, 🙈 Hide) |
+| **Drop a file on the robot** | Adds it to the big head's chat; drop it on a row in the list to send it to that chat. |
+| **Right-click** | ⬆️ Update (when available) · 🔒 Lock · 🔇 Mute · 🌙 Focus mode · 📌 Always on top · 🏠 Robot's room · 📊 Today's summary · ✨ New chat · 📸 Send a screenshot · 🍅 Focus round · ⚙️ Settings · 🔄 Check for updates · 🧰 More (🕘 Recent events, 🩺 Diagnostics, 🐞 Report a problem, 🙈 Hide) |
 
 **Forehead light:** 🟢 all good · 🟠 update available · 🔴 something's broken (click and it'll tell you why).
 

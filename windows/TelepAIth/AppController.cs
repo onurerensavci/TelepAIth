@@ -254,8 +254,24 @@ internal sealed class AppController : ISettingsHost
             new(L("Robotun odası", "Robot's room"), OpenRoom, Icon: "\uE80F"),
             new(L("Bugünün özeti", "Today's summary"), Manager.ShowSummary, Icon: "\uE787"),
             null,
-            new(L("Ayarlar", "Settings"), () => SettingsWindow.Show(this), Icon: "\uE713"),
         });
+        // Yeni sohbet, ekran görüntüsü, odak turu (Ayarlar → Genel → Yeni özellikler'den kapatılabilir)
+        if (Prefs.ExtraMenu)
+        {
+            var project = Prefs.LastProjectDir is { Length: > 0 } dir ? " · " + System.IO.Path.GetFileName(dir.TrimEnd('\\', '/')) : "";
+            var focus = Manager.FocusTimer.MenuTitle(DateTime.Now);
+            entries.Add(new MenuEntry(L("Yeni sohbet", "New chat"), Icon: "\uE710", Children: new List<MenuEntry?>
+            {
+                new("Claude", () => Manager.NewChat("claude")),
+                new("ChatGPT", () => Manager.NewChat("gpt")),
+                new(L("Claude Code (terminalde)", "Claude Code (in a terminal)") + project, () => Manager.NewChat("code")),
+            }));
+            entries.Add(new MenuEntry(L("Ekran görüntüsünü sohbete gönder", "Send a screenshot to the chat"), Manager.SendScreenshot, Icon: "\uE722"));
+            entries.Add(new MenuEntry(focus[(focus.IndexOf(' ') + 1)..], Manager.ToggleFocusTimer,
+                Manager.FocusTimer.Current != FocusTimer.Phase.Off, Icon: "\uE916"));
+            entries.Add(null);
+        }
+        entries.Add(new MenuEntry(L("Ayarlar", "Settings"), () => SettingsWindow.Show(this), Icon: "\uE713"));
         if (Updater.Shared.Available == null)
             entries.Add(new MenuEntry(Updater.Shared.IsBusy ? L("Güncelleme indiriliyor…", "Downloading update…") : L("Güncellemeleri denetle", "Check for updates"),
                 CheckUpdates, Enabled: !Updater.Shared.IsBusy, Icon: "\uE895"));

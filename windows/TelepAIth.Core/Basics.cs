@@ -292,6 +292,19 @@ public static class Prefs
     public static double FocusUntil { get => GetDouble("focusUntil", 0); set => Set("focusUntil", value); }
     public static bool AutoFocusInMeetings { get => GetBool("autoFocusInMeetings", true); set => Set("autoFocusInMeetings", value); }
     public static bool DailySummary { get => GetBool("dailySummary", true); set => Set("dailySummary", value); }
+
+    // Mochi'den esinlenen özellikler: hepsi Ayarlar → Genel → Yeni özellikler'den kapatılabilir (Mac'te Preferences)
+    /// <summary>Düzenlemelerde satır farkı: "Düzenliyor: a.cs +12 −3"</summary>
+    public static bool DiffCounts { get => GetBool("diffCounts", true); set => Set("diffCounts", value); }
+    /// <summary>Robota bırakılan dosya sohbete eklenir</summary>
+    public static bool DropToChat { get => GetBool("dropToChat", true); set => Set("dropToChat", value); }
+    /// <summary>Pazartesi sabahı geçen haftanın özeti</summary>
+    public static bool WeeklyRecap { get => GetBool("weeklyRecap", true); set => Set("weeklyRecap", value); }
+    /// <summary>Sağ tık menüsünde yeni sohbet, ekran görüntüsü gönder ve odak turu</summary>
+    public static bool ExtraMenu { get => GetBool("extraMenu", true); set => Set("extraMenu", value); }
+    /// <summary>Claude Code'un en son çalıştığı klasör (yeni Claude Code oturumu orada açılır)</summary>
+    public static string? LastProjectDir { get => GetString("lastProjectDir"); set => Set("lastProjectDir", value ?? ""); }
+    public static string? WeeklyRecapShown { get => GetString("weeklyRecapShown"); set => Set("weeklyRecapShown", value ?? ""); }
     public static int DailySummaryHour { get => (int)GetDouble("dailySummaryHour", 18); set => Set("dailySummaryHour", value); }
     public static bool OnboardingDone { get => GetBool("onboardingDone", false); set => Set("onboardingDone", value); }
     /// <summary>Son söylenen mevsim (otomatik efekt geçişi) ve en son çalışan sürüm (güncellemeden sonra yeniliği söylemek için)</summary>

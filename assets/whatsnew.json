@@ -1,5 +1,24 @@
 [
  {
+  "version": "0.26.0",
+  "tr": [
+   "Robota dosya sürükle bırak: o sohbete eklenir (listedeki bir satıra bırakırsan o sohbete)",
+   "Sağ tık → Yeni sohbet: Claude, ChatGPT ya da son klasörde Claude Code",
+   "Sağ tık → Ekran görüntüsünü sohbete gönder: seçtiğin alan doğrudan sohbete yapıştırılır",
+   "Sağ tık → Odak turu: 25 dk çalış, 5 dk mola",
+   "Düzenlemelerde satır sayısı (+12 −3) ve pazartesi sabahı haftanın özeti",
+   "Hepsi Ayarlar → Genel → Yeni özellikler'den kapatılabilir"
+  ],
+  "en": [
+   "Drag and drop a file onto the robot to add it to the chat (drop it on a row in the list for that chat)",
+   "Right-click → New chat: Claude, ChatGPT, or Claude Code in the last folder",
+   "Right-click → Send a screenshot to the chat: the area you select is pasted straight in",
+   "Right-click → Focus round: 25 min of work, 5 min break",
+   "Line counts for edits (+12 −3) and a weekly recap on Monday morning",
+   "Each can be turned off in Settings → General → New features"
+  ]
+ },
+ {
   "version": "0.25.9",
   "tr": [
    "Seviye atlamak 2,5 kat kolay: 10. seviye yaklaşık bir haftada, son parçalar yaklaşık iki ayda geliyor",

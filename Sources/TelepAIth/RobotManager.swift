@@ -32,6 +32,8 @@ final class RobotManager {
     private var lastTrustCheck = CACurrentMediaTime()
     private var wasTrusted = AppWatcher.isTrusted
     private var lastUpdateAnnounce: CFTimeInterval = 0
+    /// Odak turu (pomodoro)
+    let focusTimer = FocusTimer()
     /// Otomatik güncelleme: en son ne zaman bakıldı ve hangi sürüm denendi (kurulum olmazsa aynı sürümü tekrar tekrar denemesin)
     private var lastAutoUpdateCheck: CFTimeInterval = 0
     private var autoUpdateTried: String?
@@ -90,6 +92,13 @@ final class RobotManager {
         // Minik kafaya tıklayınca o AI büyük kafaya geçer ve uygulaması öne gelir
         window.onMiniClick = { [weak self] source in self?.miniClicked(source) }
         window.onChatRow = { [weak self] row in self?.openChat(row) }
+        // Mochi'den esinlenenler: dosya bırak, yeni sohbet, ekran görüntüsü gönder, odak turu
+        window.onDropFiles = { [weak self] urls, row in self?.dropFiles(urls, on: row) }
+        window.onNewChat = { [weak self] kind in self?.newChat(kind) }
+        window.onScreenshot = { [weak self] in self?.sendScreenshot() }
+        window.onFocusTimer = { [weak self] in self?.toggleFocusTimer() }
+        window.focusTimerTitle = { [weak self] in self?.focusTimer.menuTitle() ?? "" }
+        window.focusTimerActive = { [weak self] in self?.focusTimer.phase != .off }
         window.onAlwaysOnTopChanged = { [weak self] _ in self?.onChange?() }
         window.onBubbleClick = { [weak self] in self?.bubbleClicked() }
         window.onApproval = { [weak self] choice in self?.choose(choice) }
@@ -238,6 +247,10 @@ final class RobotManager {
     }
 
     func handle(_ event: AgentEvent) {
+        // Claude Code'un son klasörü: menüden yeni Claude Code oturumu orada açılır
+        if event.source == "claude", let cwd = event.cwd, !cwd.isEmpty, cwd != Preferences.lastProjectDir {
+            Preferences.lastProjectDir = cwd
+        }
         // Claude devam etti (izin verildi, reddedildi, yeni istek…): o oturumun bekleyen sorusunu bırak
         if event.kind != .waiting && event.kind != .insight {
             for p in approvals where p.event.source == event.source && p.event.sessionID == event.sessionID { p.release() }
@@ -536,6 +549,101 @@ final class RobotManager {
         }
     }
 
+    // MARK: - Sohbete gönder, yeni sohbet, odak turu, haftalık özet (Mochi'den esinlendi; Windows'ta aynısı)
+
+    /// Uygulamadaki sohbet mi (Claude/ChatGPT penceresi), yoksa terminaldeki Claude Code oturumu mu?
+    static func isAppChat(_ sessionID: String) -> Bool { sessionID.hasPrefix("app-") || sessionID.hasPrefix("bg-") }
+
+    /// Dosya ya da ekran görüntüsü hangi sohbete gitsin: üstüne bırakılan satır, yoksa büyük kafadaki AI'ın en önemli sohbeti
+    private func sendTarget(_ row: RobotModel.ChatRow?) -> RobotModel.ChatRow? {
+        if let row = row { return row }
+        guard let m = avatar?.current else { return nil }
+        let rows = m.chatRows()
+        return rows.first(where: { $0.sessionID == m.bestSessionID }) ?? rows.first
+    }
+
+    private func open(_ target: RobotModel.ChatRow?) {
+        if let t = target { openChat(t) } else { openCurrentApp() }
+    }
+
+    /// Robota bırakılan dosyayı sohbete ekle: sohbeti aç, dosyayı yapıştır (terminaldeki Claude Code'a yolunu)
+    func dropFiles(_ urls: [URL], on row: RobotModel.ChatRow?) {
+        guard Preferences.dropToChat, !urls.isEmpty else { return }
+        let target = sendTarget(row)
+        let terminal = target.map { !RobotManager.isAppChat($0.sessionID) } ?? false
+        let name = urls.count == 1 ? urls[0].lastPathComponent : loc("\(urls.count) dosya", "\(urls.count) files")
+        let typing = ChatSender.canType
+        avatar?.current.react(.pleased, for: 2, say: withEmoji("📎", typing
+            ? loc("\(clip(name, 30)) sohbete gidiyor…", "Taking \(clip(name, 30)) to the chat…")
+            : loc("\(clip(name, 30)) panoda; sohbette ⌘V'ye bas.", "\(clip(name, 30)) is on the clipboard; press ⌘V in the chat.")))
+        open(target)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            ChatSender.paste(files: urls, asText: terminal, press: typing)
+        }
+    }
+
+    /// Seçerek ekran görüntüsü al ve büyük kafadaki AI'ın sohbetine yapıştır
+    func sendScreenshot() {
+        let target = sendTarget(nil)
+        let terminal = target.map { !RobotManager.isAppChat($0.sessionID) } ?? false
+        avatar?.current.say(withEmoji("📸", loc("Göndermek istediğin yeri seç (Esc: vazgeç).", "Select the area to send (Esc to cancel).")), for: 4)
+        ChatSender.captureScreenshot { [weak self] ok in
+            guard let self = self, ok else { return }
+            self.open(target)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                if ChatSender.canType {
+                    ChatSender.pastePasteboard(terminalImage: terminal)
+                } else {
+                    self.avatar?.current.say(withEmoji("📋", loc("Ekran görüntüsü panoda; sohbette ⌘V'ye bas.", "The screenshot is on the clipboard; press ⌘V in the chat.")), for: 6)
+                }
+            }
+        }
+    }
+
+    /// Yeni sohbet: "claude", "gpt" ya da "code" (Claude Code, son klasörde Terminal'de)
+    func newChat(_ kind: String) {
+        switch kind {
+        case "code":
+            ChatSender.startClaudeCode(in: Preferences.lastProjectDir)
+            avatar?.current.say(withEmoji("💻", loc("Claude Code'u Terminal'de açıyorum.", "Opening Claude Code in Terminal.")), for: 4)
+        default:
+            ChatSender.newChat(source: kind)
+        }
+    }
+
+    func toggleFocusTimer() {
+        if focusTimer.phase == .off {
+            focusTimer.start()
+            avatar?.current.say(withEmoji("🍅", loc("25 dakikalık odak turu başladı. Bitince haber veririm.", "A 25-minute focus round started. I'll tell you when it's done.")), for: 5)
+        } else {
+            focusTimer.stop()
+            avatar?.current.say(withEmoji("🍅", loc("Odak turunu durdurdum.", "Focus round stopped.")), for: 4)
+        }
+    }
+
+    private func checkFocusTimer() {
+        switch focusTimer.tick() {
+        case .workDone:
+            RobotModel.play("Glass", "reminder")
+            avatar?.current.react(.proud, for: 3, say: withEmoji("☕", loc("25 dakika bitti, harika! 5 dakika mola ver.", "25 minutes done, great job! Take a 5-minute break.")))
+        case .breakDone:
+            RobotModel.play("Glass", "reminder")
+            avatar?.current.say(withEmoji("🍅", loc("Mola bitti. Yeni tur için sağ tık → Odak turu.", "Break's over. Right-click → Focus round for another.")), for: 8)
+        case .none:
+            break
+        }
+    }
+
+    /// Pazartesi sabahı geçen haftanın özeti (Ayarlar → Genel → Yeni özellikler)
+    private func checkWeeklyRecap() {
+        let now = Date()
+        guard Preferences.weeklyRecap, !FocusMode.isActive, WeeklyRecap.due(now, lastShown: Preferences.weeklyRecapShown) else { return }
+        Preferences.weeklyRecapShown = DailyStats.dayKey(now)
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now) ?? now
+        guard let text = WeeklyRecap.text(DailyStats.shared.effort(today: yesterday, days: 7)) else { return }
+        avatar?.current.say(withEmoji("🗓️", text), for: 16)
+    }
+
     /// Listeden bir sohbet seçildi: o AI'a geç ve sohbeti aç
     private func openChat(_ row: RobotModel.ChatRow) {
         openChat(source: row.source, sessionID: row.sessionID, target: row.target)
@@ -737,6 +845,8 @@ final class RobotManager {
             lastSlowCheck = now
             updateMeeting()
             checkDailySummary()
+            checkWeeklyRecap()
+            checkFocusTimer()
             checkSeason()
             checkWhatsNew()
         }

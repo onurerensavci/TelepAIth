@@ -584,6 +584,14 @@ final class AvatarWindowController: NSObject {
     var updateVersion: (() -> String?)?
     var onUpdate: (() -> Void)?
     var onCheckUpdates: (() -> Void)?
+    /// Robota (ya da listedeki bir sohbete) dosya bırakıldı
+    var onDropFiles: (([URL], RobotModel.ChatRow?) -> Void)?
+    /// Menüden: yeni sohbet ("claude", "gpt", "code"), ekran görüntüsü gönder, odak turu
+    var onNewChat: ((String) -> Void)?
+    var onScreenshot: (() -> Void)?
+    var onFocusTimer: (() -> Void)?
+    var focusTimerTitle: (() -> String)?
+    var focusTimerActive: (() -> Bool)?
 
     private let panel: RobotPanel
     private let host: AvatarHostingView
@@ -608,11 +616,22 @@ final class AvatarWindowController: NSObject {
 
         let host = AvatarHostingView(rootView: AvatarView(avatar: avatar))
         host.frame = NSRect(origin: .zero, size: Layout.windowSize)
-        panel.contentView = host
+        host.autoresizingMask = [.width, .height]
+        // Kök görünüm üstüne bırakılan dosyaları yakalar (robota ya da listedeki bir sohbete dosya bırakma)
+        let root = DropRootView(frame: host.frame)
+        root.addSubview(host)
+        root.registerForDraggedTypes([.fileURL])
+        panel.contentView = root
 
         self.panel = panel
         self.host = host
         super.init()
+
+        root.accepts = { [weak self] in self?.onDropFiles != nil && Preferences.dropToChat }
+        root.onDropFiles = { [weak self] urls, _ in
+            guard let self = self else { return }
+            self.onDropFiles?(urls, self.avatar.chatRow(at: NSEvent.mouseLocation))
+        }
 
         host.onClick = { [weak self] in
             guard let self = self else { return }
@@ -711,6 +730,23 @@ final class AvatarWindowController: NSObject {
         add("🏠 " + loc("Robotun odası", "Robot's room"), #selector(roomAction))
         add("📊 " + loc("Bugünün özeti", "Today's summary"), #selector(summaryAction))
         menu.addItem(.separator())
+        // Yeni sohbet, ekran görüntüsü, odak turu (Ayarlar → Genel → Yeni özellikler'den kapatılabilir)
+        if Preferences.extraMenu {
+            let chats = NSMenu()
+            add("Claude", #selector(newClaudeAction), to: chats)
+            add("ChatGPT", #selector(newGPTAction), to: chats)
+            let project = Preferences.lastProjectDir.map { URL(fileURLWithPath: $0).lastPathComponent }
+            add(loc("Claude Code (Terminal'de)", "Claude Code (in Terminal)") + (project.map { " · \($0)" } ?? ""),
+                #selector(newClaudeCodeAction), to: chats)
+            let chatsItem = NSMenuItem(title: "✨ " + loc("Yeni sohbet", "New chat"), action: nil, keyEquivalent: "")
+            chatsItem.submenu = chats
+            menu.addItem(chatsItem)
+            add("📸 " + loc("Ekran görüntüsünü sohbete gönder", "Send a screenshot to the chat"), #selector(screenshotAction))
+            if let title = focusTimerTitle?() {
+                add(title, #selector(focusTimerAction), on: focusTimerActive?() ?? false)
+            }
+            menu.addItem(.separator())
+        }
         add("⚙️ " + loc("Ayarlar", "Settings"), #selector(settingsAction))
         if updateVersion?() == nil { add("🔄 " + loc("Güncellemeleri denetle", "Check for updates"), #selector(checkUpdatesAction)) }
         let more = NSMenu()
@@ -727,6 +763,11 @@ final class AvatarWindowController: NSObject {
     }
 
     @objc private func updateAction() { onUpdate?() }
+    @objc private func newClaudeAction() { onNewChat?("claude") }
+    @objc private func newGPTAction() { onNewChat?("gpt") }
+    @objc private func newClaudeCodeAction() { onNewChat?("code") }
+    @objc private func screenshotAction() { onScreenshot?() }
+    @objc private func focusTimerAction() { onFocusTimer?() }
     @objc private func checkUpdatesAction() { onCheckUpdates?() }
 
     @objc private func historyAction() {

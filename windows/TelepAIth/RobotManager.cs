@@ -93,6 +93,7 @@ internal sealed class RobotManager
         window.RapidClicked += () => _avatar?.Current.React(Mood.Dizzy, 2.5, WithEmoji("😵‍💫", L("Başım döndü!", "I'm dizzy!")));
         window.BubbleClicked += BubbleClicked;
         window.ChatRowClicked += OpenChat;
+        window.FilesDropped += DropFiles;
         window.ApprovalClicked += Choose;
         window.BuildMenu = () => BuildRobotMenu!();
         _window = window;
@@ -176,6 +177,8 @@ internal sealed class RobotManager
 
     public void Handle(AgentEvent e)
     {
+        // Claude Code'un son klasörü: menüden yeni Claude Code oturumu orada açılır
+        if (e.Source == "claude" && !string.IsNullOrEmpty(e.Cwd) && e.Cwd != Prefs.LastProjectDir) Prefs.LastProjectDir = e.Cwd;
         _recent.Enqueue($"{DateTime.Now:HH:mm:ss.fff} {e.Source}/{e.SessionId} {e.Kind} {e.State}");
         while (_recent.Count > 30) _recent.Dequeue();
         // Claude devam etti (izin verildi, reddedildi, yeni istek…): o oturumun bekleyen sorusunu bırak
@@ -397,6 +400,111 @@ internal sealed class RobotManager
     }
 
     /// <summary>Listeden bir sohbet seçildi: o AI'a geç ve sohbeti aç</summary>
+    // MARK: Sohbete gönder, yeni sohbet, odak turu, haftalık özet (Mochi'den esinlendi; Mac'te aynısı)
+
+    /// <summary>Odak turu (pomodoro)</summary>
+    public FocusTimer FocusTimer { get; } = new();
+
+    /// <summary>Uygulamadaki sohbet mi (Claude/ChatGPT penceresi), yoksa terminaldeki Claude Code oturumu mu?</summary>
+    private static bool IsAppChat(string sessionId) => sessionId.StartsWith("app-") || sessionId.StartsWith("bg-");
+
+    /// <summary>Dosya ya da ekran görüntüsü hangi sohbete gitsin: üstüne bırakılan satır, yoksa büyük kafadaki AI'ın en önemli sohbeti</summary>
+    private RobotModel.ChatRow? SendTarget(RobotModel.ChatRow? row)
+    {
+        if (row != null) return row;
+        if (_avatar == null) return null;
+        var m = _avatar.Current;
+        var rows = m.ChatRows(DateTime.Now);
+        return rows.FirstOrDefault(r => r.SessionId == m.BestSessionId) ?? rows.FirstOrDefault();
+    }
+
+    private void OpenTarget(RobotModel.ChatRow? target)
+    {
+        if (target != null) OpenChat(target); else OpenCurrentApp();
+    }
+
+    private static void After(double seconds, Action action)
+    {
+        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
+        t.Tick += (_, _) => { t.Stop(); action(); };
+        t.Start();
+    }
+
+    /// <summary>Robota bırakılan dosyayı sohbete ekle: sohbeti aç, dosyayı yapıştır (terminaldeki Claude Code'a yolunu)</summary>
+    public void DropFiles(string[] files, RobotModel.ChatRow? row)
+    {
+        if (!Prefs.DropToChat || files.Length == 0) return;
+        var target = SendTarget(row);
+        var terminal = target != null && !IsAppChat(target.SessionId);
+        var name = files.Length == 1 ? System.IO.Path.GetFileName(files[0]) : L($"{files.Length} dosya", $"{files.Length} files");
+        _avatar?.Current.React(Mood.Pleased, 2, WithEmoji("📎", L($"{Clip(name, 30)} sohbete gidiyor…", $"Taking {Clip(name, 30)} to the chat…")));
+        OpenTarget(target);
+        After(1.0, () => ChatSender.Paste(files, terminal));
+    }
+
+    /// <summary>Ekran alıntısı al ve büyük kafadaki AI'ın sohbetine yapıştır</summary>
+    public void SendScreenshot()
+    {
+        var target = SendTarget(null);
+        _avatar?.Current.Say(WithEmoji("📸", L("Göndermek istediğin yeri seç (Esc: vazgeç).", "Select the area to send (Esc to cancel).")), 4);
+        ChatSender.CaptureScreenshot(ok =>
+        {
+            if (!ok) return;
+            OpenTarget(target);
+            After(1.0, ChatSender.PasteClipboard);
+        });
+    }
+
+    /// <summary>Yeni sohbet: "claude", "gpt" ya da "code" (Claude Code, son klasörde terminalde)</summary>
+    public void NewChat(string kind)
+    {
+        if (kind == "code")
+        {
+            ChatSender.StartClaudeCode(Prefs.LastProjectDir);
+            _avatar?.Current.Say(WithEmoji("💻", L("Claude Code'u terminalde açıyorum.", "Opening Claude Code in a terminal.")), 4);
+        }
+        else ChatSender.NewChat(kind);
+    }
+
+    public void ToggleFocusTimer()
+    {
+        if (FocusTimer.Current == FocusTimer.Phase.Off)
+        {
+            FocusTimer.Start(DateTime.Now);
+            _avatar?.Current.Say(WithEmoji("🍅", L("25 dakikalık odak turu başladı. Bitince haber veririm.", "A 25-minute focus round started. I'll tell you when it's done.")), 5);
+        }
+        else
+        {
+            FocusTimer.Stop();
+            _avatar?.Current.Say(WithEmoji("🍅", L("Odak turunu durdurdum.", "Focus round stopped.")), 4);
+        }
+    }
+
+    private void CheckFocusTimer()
+    {
+        switch (FocusTimer.Tick(DateTime.Now))
+        {
+            case FocusTimer.Change.WorkDone:
+                RobotModel.Play("Ping", "reminder");
+                _avatar?.Current.React(Mood.Proud, 3, WithEmoji("☕", L("25 dakika bitti, harika! 5 dakika mola ver.", "25 minutes done, great job! Take a 5-minute break.")));
+                break;
+            case FocusTimer.Change.BreakDone:
+                RobotModel.Play("Ping", "reminder");
+                _avatar?.Current.Say(WithEmoji("🍅", L("Mola bitti. Yeni tur için sağ tık → Odak turu.", "Break's over. Right-click → Focus round for another.")), 8);
+                break;
+        }
+    }
+
+    /// <summary>Pazartesi sabahı geçen haftanın özeti (Ayarlar → Genel → Yeni özellikler)</summary>
+    private void CheckWeeklyRecap()
+    {
+        var now = DateTime.Now;
+        if (!Prefs.WeeklyRecap || FocusMode.IsActive || !WeeklyRecap.Due(now, Prefs.WeeklyRecapShown)) return;
+        Prefs.WeeklyRecapShown = DailyStats.DayKey(now);
+        if (WeeklyRecap.Text(DailyStats.Shared.Effort(now.AddDays(-1), 7)) is { } text)
+            _avatar?.Current.Say(WithEmoji("🗓️", text), 16);
+    }
+
     private void OpenChat(RobotModel.ChatRow row)
     {
         if (_avatar != null) _avatar.ChatList = null;
@@ -804,6 +912,8 @@ internal sealed class RobotManager
             _lastSlowCheck = now;
             UpdateMeeting();
             CheckDailySummary();
+            CheckWeeklyRecap();
+            CheckFocusTimer();
             CheckSeason();
             CheckWhatsNew();
         }

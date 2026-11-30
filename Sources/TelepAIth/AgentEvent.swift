@@ -88,6 +88,8 @@ struct AgentEvent {
     var state: RobotState? = nil
     var text: String? = nil
     var project: String? = nil
+    /// Claude Code / Codex oturumunun klasörü (yeni Claude Code oturumu son klasörde açılır)
+    var cwd: String? = nil
     var lastMessage: String? = nil
     var forceNotify = false
     var emoji: String? = nil
@@ -153,6 +155,7 @@ enum EventParser {
         let session = (j["session_id"] as? String) ?? "default"
         let project = (j["cwd"] as? String).map { URL(fileURLWithPath: $0).lastPathComponent }
         var e = AgentEvent(source: source, sessionID: session, kind: .heartbeat, project: project)
+        e.cwd = j["cwd"] as? String
         let tool = j["tool_name"] as? String ?? ""
         let input = j["tool_input"] as? [String: Any] ?? [:]
 
@@ -378,6 +381,48 @@ enum EventParser {
 
 /// Araç çağrısını kısa bir cümleye ve emojiye çevirir.
 enum ToolDescriber {
+    /// Düzenlemenin satır farkı: eklenen ve silinen satır (Claude Code'daki +N −M gibi). (Windows'ta ToolDescriber.DiffCounts)
+    static func diffCounts(tool: String, input: [String: Any]) -> (added: Int, removed: Int)? {
+        func lines(_ text: String) -> [Substring] {
+            var s = Substring(text)
+            if s.hasSuffix("\n") { s = s.dropLast() }
+            return s.isEmpty ? [] : s.split(separator: "\n", omittingEmptySubsequences: false)
+        }
+        func diff(_ a: String, _ b: String) -> (Int, Int) {
+            let x = lines(a), y = lines(b)
+            var p = 0
+            while p < x.count && p < y.count && x[p] == y[p] { p += 1 }
+            var s = 0
+            while s < x.count - p && s < y.count - p && x[x.count - 1 - s] == y[y.count - 1 - s] { s += 1 }
+            return (y.count - p - s, x.count - p - s)
+        }
+        switch tool.lowercased() {
+        case "edit", "str_replace_based_edit_tool":
+            guard let o = input["old_string"] as? String, let n = input["new_string"] as? String else { return nil }
+            return diff(o, n)
+        case "multiedit":
+            guard let edits = input["edits"] as? [[String: Any]] else { return nil }
+            var added = 0, removed = 0
+            for e in edits {
+                guard let o = e["old_string"] as? String, let n = e["new_string"] as? String else { continue }
+                let d = diff(o, n)
+                added += d.0
+                removed += d.1
+            }
+            return (added, removed)
+        case "write", "create_file":
+            guard let c = input["content"] as? String else { return nil }
+            return (lines(c).count, 0)
+        default:
+            return nil
+        }
+    }
+
+    private static func diffLabel(tool: String, input: [String: Any]) -> String {
+        guard Preferences.diffCounts, let d = diffCounts(tool: tool, input: input), d.added > 0 || d.removed > 0 else { return "" }
+        return " +\(d.added) −\(d.removed)"
+    }
+
     static func describe(tool: String, input: [String: Any]) -> (state: RobotState, text: String, emoji: String) {
         let t = tool.lowercased()
 
@@ -401,9 +446,9 @@ enum ToolDescriber {
         case "read", "read_file", "view_image", "notebookread":
             return (.reading, loc("Okuyor: ", "Reading ") + fileName(), "📖")
         case "edit", "multiedit", "notebookedit", "str_replace_based_edit_tool":
-            return (.editing, loc("Düzenliyor: ", "Editing ") + fileName(), "✍️")
+            return (.editing, loc("Düzenliyor: ", "Editing ") + fileName() + diffLabel(tool: tool, input: input), "✍️")
         case "write", "create_file":
-            return (.editing, loc("Yazıyor: ", "Writing ") + fileName(), "📝")
+            return (.editing, loc("Yazıyor: ", "Writing ") + fileName() + diffLabel(tool: tool, input: input), "📝")
         case "apply_patch":
             if let f = patchFile(input) { return (.editing, loc("Düzenliyor: ", "Editing ") + f, "✍️") }
             return (.editing, loc("Kod düzenliyor", "Editing code"), "✍️")

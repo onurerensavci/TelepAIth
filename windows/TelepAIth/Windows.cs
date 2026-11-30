@@ -462,7 +462,17 @@ internal static class SettingsWindow
             Ui.SwitchCard(L("Güncellemeleri otomatik kur", "Install updates automatically"),
                 L("Yeni sürüm çıkınca, hiçbir sohbet çalışmıyor ya da seni beklemiyorken kendini günceller ve neyin yeni olduğunu söyler",
                   "When a new version is out, it updates itself while no chat is working or waiting for you, then tells you what's new"),
-                Prefs.AutoUpdate, v => Prefs.AutoUpdate = v, ""));
+                Prefs.AutoUpdate, v => Prefs.AutoUpdate = v, ""),
+            // Mochi'den esinlenen özellikler: her biri buradan kapatılabilir
+            Ui.Section(L("Yeni özellikler", "New features")),
+            Ui.SwitchCard(L("Robota bırakılan dosyayı sohbete ekle", "Add files dropped on the robot to the chat"), null,
+                Prefs.DropToChat, v => Prefs.DropToChat = v, ""),
+            Ui.SwitchCard(L("Düzenlemelerde satır sayısını göster (+12 −3)", "Show line counts for edits (+12 −3)"), null,
+                Prefs.DiffCounts, v => Prefs.DiffCounts = v, ""),
+            Ui.SwitchCard(L("Pazartesi sabahı haftanın özeti", "Weekly recap on Monday morning"), null,
+                Prefs.WeeklyRecap, v => Prefs.WeeklyRecap = v, ""),
+            Ui.SwitchCard(L("Sağ tık menüsünde yeni sohbet, ekran görüntüsü ve odak turu", "New chat, screenshot and focus round in the right-click menu"), null,
+                Prefs.ExtraMenu, v => Prefs.ExtraMenu = v, ""));
     }
 
     private static UIElement Notifications(ISettingsHost host)

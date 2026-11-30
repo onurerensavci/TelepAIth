@@ -97,6 +97,8 @@ public sealed class AgentEvent
     public RobotState? State;
     public string? Text;
     public string? Project;
+    /// <summary>Claude Code / Codex oturumunun klasörü (yeni Claude Code oturumu son klasörde açılır)</summary>
+    public string? Cwd;
     public string? LastMessage;
     public bool ForceNotify;
     public string? Emoji;
@@ -190,7 +192,7 @@ public static class EventParser
         var session = j.Str("session_id") ?? "default";
         var cwd = j.Str("cwd");
         var project = cwd != null ? LastPathComponent(cwd) : null;
-        var e = new AgentEvent(source, session, EventKind.Heartbeat, project: project);
+        var e = new AgentEvent(source, session, EventKind.Heartbeat, project: project) { Cwd = cwd };
         var tool = j.Str("tool_name") ?? "";
         var input = j.Obj("tool_input");
 
@@ -482,6 +484,48 @@ public static class ToolDescriber
 {
     public readonly record struct Description(RobotState State, string Text, string Emoji);
 
+    /// <summary>Düzenlemenin satır farkı: eklenen ve silinen satır (Claude Code'daki +N −M gibi). (Mac'te ToolDescriber.diffCounts)</summary>
+    public static (int Added, int Removed)? DiffCounts(string tool, JsonObject input)
+    {
+        static string[] Lines(string s)
+        {
+            if (s.EndsWith('\n')) s = s[..^1];
+            return s.Length == 0 ? Array.Empty<string>() : s.Split('\n');
+        }
+        static (int, int) Diff(string a, string b)
+        {
+            var x = Lines(a); var y = Lines(b);
+            var p = 0;
+            while (p < x.Length && p < y.Length && x[p] == y[p]) p++;
+            var s = 0;
+            while (s < x.Length - p && s < y.Length - p && x[x.Length - 1 - s] == y[y.Length - 1 - s]) s++;
+            return (y.Length - p - s, x.Length - p - s);
+        }
+        switch (tool.ToLowerInvariant())
+        {
+            case "edit": case "str_replace_based_edit_tool":
+                if (input.Str("old_string") is not { } o || input.Str("new_string") is not { } n) return null;
+                return Diff(o, n);
+            case "multiedit":
+                if (input["edits"] is not JsonArray edits) return null;
+                int added = 0, removed = 0;
+                foreach (var item in edits)
+                {
+                    if (item?.Str("old_string") is not { } eo || item.Str("new_string") is not { } en) continue;
+                    var (a, r) = Diff(eo, en);
+                    added += a; removed += r;
+                }
+                return (added, removed);
+            case "write": case "create_file":
+                return input.Str("content") is { } c ? (Lines(c).Length, 0) : null;
+            default:
+                return null;
+        }
+    }
+
+    private static string DiffLabel(string tool, JsonObject input) =>
+        Prefs.DiffCounts && DiffCounts(tool, input) is { } d && (d.Added > 0 || d.Removed > 0) ? $" +{d.Added} −{d.Removed}" : "";
+
     public static Description Describe(string tool, JsonObject input)
     {
         var t = tool.ToLowerInvariant();
@@ -508,9 +552,9 @@ public static class ToolDescriber
             case "read": case "read_file": case "view_image": case "notebookread":
                 return new(RobotState.Reading, L("Okuyor: ", "Reading ") + FileName(), "📖");
             case "edit": case "multiedit": case "notebookedit": case "str_replace_based_edit_tool":
-                return new(RobotState.Editing, L("Düzenliyor: ", "Editing ") + FileName(), "✍️");
+                return new(RobotState.Editing, L("Düzenliyor: ", "Editing ") + FileName() + DiffLabel(tool, input), "✍️");
             case "write": case "create_file":
-                return new(RobotState.Editing, L("Yazıyor: ", "Writing ") + FileName(), "📝");
+                return new(RobotState.Editing, L("Yazıyor: ", "Writing ") + FileName() + DiffLabel(tool, input), "📝");
             case "apply_patch":
                 var f = PatchFile(input);
                 return f != null

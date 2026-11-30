@@ -140,6 +140,18 @@ final class RoomTests: XCTestCase {
         XCTAssertTrue(junk.isEmpty)
         XCTAssertEqual(SidebarChats.stripStatus("You said: merhaba"), "")
         XCTAssertEqual(SidebarChats.stripStatus("Copywriting fikirleri"), "Copywriting fikirleri")
+        // Düzenlemelerde satır farkı (+N −M), odak turu
+        let d = ToolDescriber.diffCounts(tool: "Edit", input: ["old_string": "a\nb\nc", "new_string": "a\nB\nB2\nc"])
+        XCTAssertEqual(d?.added, 2)
+        XCTAssertEqual(d?.removed, 1)
+        XCTAssertEqual(ToolDescriber.diffCounts(tool: "Write", input: ["content": "x\ny\nz\n"])?.added, 3)
+        let ft = FocusTimer()
+        let f0 = Date()
+        ft.start(now: f0)
+        XCTAssertEqual(ft.minutesLeft(now: f0), 25)
+        XCTAssertEqual(ft.tick(now: f0.addingTimeInterval(25 * 60)), .workDone)
+        XCTAssertEqual(ft.tick(now: f0.addingTimeInterval(30 * 60)), .breakDone)
+        XCTAssertEqual(ft.phase, .off)
         // Çenedeki noktalar: en fazla 4, fazlası varsa 4. noktada "+"
         XCTAssertEqual(RobotModel.extrasDots(3).dots, 3)
         XCTAssertFalse(RobotModel.extrasDots(4).plus)

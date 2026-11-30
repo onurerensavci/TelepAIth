@@ -238,6 +238,37 @@ enum Preferences {
         set { defaults.set(newValue, forKey: "autoFocusInMeetings") }
     }
 
+    // Mochi'den esinlenen özellikler: hepsi Ayarlar → Genel → Yeni özellikler'den kapatılabilir (Windows'ta Prefs)
+    /// Düzenlemelerde satır farkı: "Düzenliyor: a.swift +12 −3"
+    static var diffCounts: Bool {
+        get { defaults.object(forKey: "diffCounts") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "diffCounts") }
+    }
+    /// Robota bırakılan dosya sohbete eklenir
+    static var dropToChat: Bool {
+        get { defaults.object(forKey: "dropToChat") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "dropToChat") }
+    }
+    /// Pazartesi sabahı geçen haftanın özeti
+    static var weeklyRecap: Bool {
+        get { defaults.object(forKey: "weeklyRecap") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "weeklyRecap") }
+    }
+    /// Sağ tık menüsünde yeni sohbet, ekran görüntüsü gönder ve odak turu
+    static var extraMenu: Bool {
+        get { defaults.object(forKey: "extraMenu") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "extraMenu") }
+    }
+    /// Claude Code'un en son çalıştığı klasör (yeni Claude Code oturumu orada açılır)
+    static var lastProjectDir: String? {
+        get { defaults.string(forKey: "lastProjectDir").flatMap { $0.isEmpty ? nil : $0 } }
+        set { defaults.set(newValue ?? "", forKey: "lastProjectDir") }
+    }
+    static var weeklyRecapShown: String? {
+        get { defaults.string(forKey: "weeklyRecapShown") }
+        set { defaults.set(newValue ?? "", forKey: "weeklyRecapShown") }
+    }
+
     /// Akşam günün özetini söylesin.
     static var dailySummary: Bool {
         get { defaults.object(forKey: "dailySummary") as? Bool ?? true }

@@ -38,6 +38,8 @@ internal sealed class RobotWindow : Window
     public event Action<string>? MiniClicked;
     /// <summary>Sohbet listesinde bir satıra tıklandı: o sohbete git</summary>
     public event Action<RobotModel.ChatRow>? ChatRowClicked;
+    /// <summary>Robota (ya da listedeki bir sohbete) dosya bırakıldı (Mac'te onDropFiles)</summary>
+    public event Action<string[], RobotModel.ChatRow?>? FilesDropped;
     public Func<ContextMenu>? BuildMenu;
 
     public IntPtr Handle => _hwnd;
@@ -73,6 +75,28 @@ internal sealed class RobotWindow : Window
         _view.MouseMove += OnMove;
         _view.MouseLeftButtonUp += OnUp;
         _view.MouseRightButtonUp += OnRightUp;
+        // Robota dosya bırakma: sohbete eklenir (Ayarlar → Genel → Yeni özellikler)
+        AllowDrop = true;
+        _view.AllowDrop = true;
+        _view.DragEnter += OnDragOver;
+        _view.DragOver += OnDragOver;
+        _view.Drop += OnDrop;
+    }
+
+    private bool AcceptsDrop(DragEventArgs e) =>
+        FilesDropped != null && Prefs.DropToChat && e.Data.GetDataPresent(DataFormats.FileDrop);
+
+    private void OnDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = AcceptsDrop(e) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void OnDrop(object sender, DragEventArgs e)
+    {
+        if (!AcceptsDrop(e) || e.Data.GetData(DataFormats.FileDrop) is not string[] files || files.Length == 0) return;
+        e.Handled = true;
+        FilesDropped?.Invoke(files, _view.ChatRowAt(e.GetPosition(_view)));
     }
 
     private const int WM_MOUSEACTIVATE = 0x0021, MA_NOACTIVATE = 3, WM_DPICHANGED = 0x02E0, WM_MOUSEWHEEL = 0x020A;
