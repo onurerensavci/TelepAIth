@@ -77,7 +77,8 @@ struct SettingsView: View {
          (loc("Bildirimler", "Notifications"), "bell"),
          (loc("Ses", "Sound"), "speaker.wave.2"),
          (loc("Odak ve özet", "Focus & summary"), "moon"),
-         (loc("Bağlantılar", "Connections"), "link")]
+         (loc("Bağlantılar", "Connections"), "link"),
+         (loc("Sağ tık menüsü", "Right-click menu"), "filemenu.and.selection")]
     }
 
     var body: some View {
@@ -109,6 +110,7 @@ struct SettingsView: View {
                 case 2: sound
                 case 3: focus
                 case 4: connections
+                case 5: menuPage
                 default: general
                 }
             }
@@ -116,6 +118,19 @@ struct SettingsView: View {
         }
         .frame(width: 720, height: 520)
         .id(model.revision >= 0 ? Language.current.rawValue : "")   // dil değişince yeniden çiz
+    }
+
+    // MARK: Sağ tık menüsü
+
+    private var menuPage: some View {
+        Form {
+            Section(footer: Text(loc("İşaretliler robota sağ tıklayınca ana menüde, oklarla seçtiğin sırada çıkar. İşaretini kaldırdıkların Diğer'in içine gider; hiçbiri kaybolmaz.",
+                                     "Checked items appear in the main right-click menu in the order you set with the arrows. Unchecked ones move under More; nothing disappears."))
+                        .font(.caption).foregroundColor(.secondary)) {
+                MenuEditor(model: model)
+            }
+        }
+        .formStyle(.grouped)
     }
 
     // MARK: Genel
@@ -174,8 +189,6 @@ struct SettingsView: View {
                        isOn: model.toggle({ Preferences.diffCounts }, { Preferences.diffCounts = $0 }))
                 Toggle(loc("Pazartesi sabahı haftanın özeti", "Weekly recap on Monday morning"),
                        isOn: model.toggle({ Preferences.weeklyRecap }, { Preferences.weeklyRecap = $0 }))
-                Toggle(loc("Sağ tık menüsünde yeni sohbet, ekran görüntüsü ve odak turu", "New chat, screenshot and focus round in the right-click menu"),
-                       isOn: model.toggle({ Preferences.extraMenu }, { Preferences.extraMenu = $0 }))
             }
             Section {
                 Toggle(loc("Aynı anda çalışan oturumları minik kafalarla göster", "Show other running sessions as mini heads"),
@@ -433,7 +446,7 @@ struct OnboardingView: View {
     let onFinish: () -> Void
     @State private var step = 0
 
-    private let steps = 6
+    private let steps = 7
 
     var body: some View {
         VStack(spacing: 0) {
@@ -444,6 +457,7 @@ struct OnboardingView: View {
                 case 2: accessibilityStep
                 case 3: connectionsStep
                 case 4: roomStep
+                case 5: menuStep
                 default: doneStep
                 }
             }
@@ -535,6 +549,22 @@ struct OnboardingView: View {
         }
     }
 
+    /// Sağ tık menüsünde ne olsun (sonra Ayarlar → Sağ tık menüsü'nden değişir)
+    private var menuStep: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            title(loc("Sağ tık menüsü 🖱️", "Right-click menu 🖱️"))
+            Text(loc("Bunu sonradan Ayarlar → Sağ tık menüsü'nden istediğin zaman değiştirebilirsin.",
+                     "You can change this any time later in Settings → Right-click menu."))
+                .font(.callout.weight(.semibold)).foregroundColor(.accentColor)
+            para(loc("Robota sağ tıklayınca açılan menüde neler olsun? İşaretliler ana menüde, oklarla sırasını değiştir. İşaretini kaldırdıkların Diğer'in içine gider.",
+                     "What should the robot's right-click menu show? Checked items are in the main menu; use the arrows to reorder. Unchecked ones move under More."))
+            ScrollView {
+                MenuEditor(model: model).padding(.trailing, 10)
+            }
+            .frame(maxHeight: .infinity)
+        }
+    }
+
     private var roomStep: some View {
         let theme = Themes.shared.theme(for: "claude").color
         return VStack(alignment: .leading, spacing: 10) {
@@ -609,7 +639,7 @@ struct OnboardingView: View {
                 tip("cursorarrow.rays", loc("Robotu sürükleyip bir köşeye bırak, oraya yapışır.", "Drag the robot near a corner and it snaps there."))
                 tip("text.bubble", loc("Balona tıkla: o işin penceresine gidersin.", "Click the bubble to jump to that task's window."))
                 tip("hand.tap", loc("Robota tıkla: son olaylar. Çift tıkla: AI uygulamasını aç.", "Click the robot for recent events. Double-click to open the AI app."))
-                tip("contextualmenu.and.cursorarrow", loc("Sağ tık: kilit, her zaman üstte, odak modu, günün özeti.", "Right-click: lock, always on top, focus mode, today's summary."))
+                tip("contextualmenu.and.cursorarrow", loc("Sağ tık: seçtiğin kısayollar; menüyü Ayarlar → Sağ tık menüsü'nden değiştirebilirsin.", "Right-click: the shortcuts you picked; change the menu in Settings → Right-click menu."))
                 tip("menubar.rectangle", loc("Menü çubuğundaki robot ikonu → Ayarlar.", "Menu bar robot icon → Settings."))
             }
             .padding(.top, 4)
@@ -661,5 +691,63 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
         model?.stopRefreshing()
         // Pencereyi kapatmak da "tamam" sayılır; sihirbaz menüden yeniden açılabilir
         Preferences.onboardingDone = true
+    }
+}
+
+/// Sağ tık menüsünü düzenle: işaretliler ana menüde (sırası oklarla), işaretsizler "Diğer"in içinde.
+/// Ayarlar'da ve kurulum sihirbazında kullanılır. (Windows'ta MenuEditor)
+struct MenuEditor: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        let layout = RobotMenu.current()
+        return VStack(alignment: .leading, spacing: 5) {
+            ForEach(Array(layout.main.enumerated()), id: \.element) { i, id in
+                row(id, shown: true, first: i == 0, last: i == layout.main.count - 1)
+            }
+            if !layout.more.isEmpty {
+                Text(loc("Diğer'in içinde", "Under More")).font(.caption).foregroundColor(.secondary).padding(.top, 8)
+                ForEach(layout.more, id: \.self) { id in row(id, shown: false, first: true, last: true) }
+            }
+            HStack {
+                Text("⚙️ " + loc("Ayarlar her zaman menüde kalır.", "Settings always stays in the menu."))
+                    .font(.caption).foregroundColor(.secondary)
+                Spacer()
+                Button(loc("Varsayılana dön", "Reset to default")) {
+                    RobotMenu.reset()
+                    model.changed()
+                }
+            }
+            .padding(.top, 8)
+        }
+        .id(model.revision)
+    }
+
+    private func row(_ id: String, shown: Bool, first: Bool, last: Bool) -> some View {
+        let info = RobotMenu.find(id)
+        return HStack(spacing: 6) {
+            Toggle(isOn: Binding(get: { shown }, set: { value in
+                RobotMenu.setShown(id, value)
+                model.changed()
+            })) {
+                Text((info?.emoji ?? "") + "  " + (info?.title ?? id))
+            }
+            .toggleStyle(.checkbox)
+            Spacer()
+            if shown {
+                Button {
+                    RobotMenu.move(id, -1)
+                    model.changed()
+                } label: { Image(systemName: "chevron.up") }
+                .buttonStyle(.borderless)
+                .disabled(first)
+                Button {
+                    RobotMenu.move(id, 1)
+                    model.changed()
+                } label: { Image(systemName: "chevron.down") }
+                .buttonStyle(.borderless)
+                .disabled(last)
+            }
+        }
     }
 }

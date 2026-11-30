@@ -264,6 +264,11 @@ enum Preferences {
         get { defaults.string(forKey: "lastProjectDir").flatMap { $0.isEmpty ? nil : $0 } }
         set { defaults.set(newValue ?? "", forKey: "lastProjectDir") }
     }
+    /// Sağ tık menüsünün düzeni (RobotMenu): "lock,mute,…|bilinen satırlar"; boşsa varsayılan
+    static var robotMenu: String? {
+        get { defaults.string(forKey: "robotMenu").flatMap { $0.isEmpty ? nil : $0 } }
+        set { defaults.set(newValue ?? "", forKey: "robotMenu") }
+    }
     static var weeklyRecapShown: String? {
         get { defaults.string(forKey: "weeklyRecapShown") }
         set { defaults.set(newValue ?? "", forKey: "weeklyRecapShown") }

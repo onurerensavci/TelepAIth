@@ -305,6 +305,8 @@ public static class Prefs
     /// <summary>Claude Code'un en son çalıştığı klasör (yeni Claude Code oturumu orada açılır)</summary>
     public static string? LastProjectDir { get => GetString("lastProjectDir"); set => Set("lastProjectDir", value ?? ""); }
     public static string? WeeklyRecapShown { get => GetString("weeklyRecapShown"); set => Set("weeklyRecapShown", value ?? ""); }
+    /// <summary>Sağ tık menüsünün düzeni (RobotMenu): "lock,mute,…|bilinen satırlar"; boşsa varsayılan</summary>
+    public static string? RobotMenu { get => GetString("robotMenu") is { Length: > 0 } s ? s : null; set => Set("robotMenu", value ?? ""); }
     public static int DailySummaryHour { get => (int)GetDouble("dailySummaryHour", 18); set => Set("dailySummaryHour", value); }
     public static bool OnboardingDone { get => GetBool("onboardingDone", false); set => Set("onboardingDone", value); }
     /// <summary>Son söylenen mevsim (otomatik efekt geçişi) ve en son çalışan sürüm (güncellemeden sonra yeniliği söylemek için)</summary>

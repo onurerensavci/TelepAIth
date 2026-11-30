@@ -211,78 +211,25 @@ internal sealed class AppController : ISettingsHost
                 Enabled: !Updater.Shared.IsBusy, Icon: "\uE896"));
             entries.Add(null);
         }
-        entries.AddRange(new MenuEntry?[]
+        // Düzen Ayarlar → Sağ tık menüsü'nden: işaretliler ana menüde (seçilen sırayla), gerisi "Diğer" altında; Ayarlar her zaman menüde
+        var (main, more) = RobotMenu.Current;
+        void Fill(List<MenuEntry?> target, IEnumerable<string> ids)
         {
-            new(L("Kilitle", "Lock"), () =>
+            int? lastGroup = null;
+            foreach (var id in ids)
             {
-                var on = !Prefs.RobotLocked;
-                Manager.SetLocked(on);
-                Manager.Current?.Say(on ? WithEmoji("🔒", L("Kilitlendim, yerimden kıpırdamıyorum.", "Locked. I'm staying right here."))
-                                        : WithEmoji("🔓", L("Kilidim açıldı, yine Claude ve GPT'nin peşinden gelirim.", "Unlocked. I'll follow Claude and GPT again.")), 4);
-            }, Prefs.RobotLocked, Icon: Prefs.RobotLocked ? "\uE72E" : "\uE785"),
-            new(L("Sessize al", "Mute"), () =>
-            {
-                Prefs.Muted = !Prefs.Muted;
-                Manager.Current?.Say(Prefs.Muted
-                    ? WithEmoji("🔇", L("Sessizim: bildirimler sessiz gelir, ses çıkarmam.", "Muted: notifications come silently, no sounds."))
-                    : WithEmoji("🔊", L("Sesim geri geldi.", "Sound is back.")), 4);
-                Changed();
-            }, Prefs.Muted, Icon: Prefs.Muted ? "\uE74F" : "\uE767"),
-            new(L("Odak modu (1 saat)", "Focus mode (1 hour)"), () =>
-            {
-                if (FocusMode.ManualActive)
-                {
-                    FocusMode.TurnOff();
-                    Manager.Current?.Say(WithEmoji("☀️", L("Odak modu kapandı, yine konuşuyorum.", "Focus mode off, I'm chatty again.")), 4);
-                }
-                else
-                {
-                    FocusMode.TurnOn(3600);
-                    Manager.Current?.Say(WithEmoji("🌙", L("Bir saat sessizim; sadece seni bekleyen şeyleri söylerim.", "Quiet for an hour; I'll only tell you what needs you.")), 4);
-                }
-                Manager.FocusChanged();
-                Changed();
-            }, FocusMode.ManualActive, Icon: "\uE708"),
-            new(L("Her zaman üstte", "Always on top"), () =>
-            {
-                var on = !Prefs.AlwaysOnTop;
-                Manager.SetAlwaysOnTop(on);
-                Manager.Current?.Say(on ? WithEmoji("📌", L("Her zaman en üstteyim.", "I'll stay on top of everything."))
-                                        : WithEmoji("🪟", L("Artık diğer pencerelerin arkasında kalabilirim.", "Other windows can cover me now.")), 4);
-            }, Prefs.AlwaysOnTop, Icon: "\uE718"),
-            null,
-            new(L("Robotun odası", "Robot's room"), OpenRoom, Icon: "\uE80F"),
-            new(L("Bugünün özeti", "Today's summary"), Manager.ShowSummary, Icon: "\uE787"),
-            null,
-        });
-        // Yeni sohbet, ekran görüntüsü, odak turu (Ayarlar → Genel → Yeni özellikler'den kapatılabilir)
-        if (Prefs.ExtraMenu)
-        {
-            var project = Prefs.LastProjectDir is { Length: > 0 } dir ? " · " + System.IO.Path.GetFileName(dir.TrimEnd('\\', '/')) : "";
-            var focus = Manager.FocusTimer.MenuTitle(DateTime.Now);
-            entries.Add(new MenuEntry(L("Yeni sohbet", "New chat"), Icon: "\uE710", Children: new List<MenuEntry?>
-            {
-                new("Claude", () => Manager.NewChat("claude")),
-                new("ChatGPT", () => Manager.NewChat("gpt")),
-                new(L("Claude Code (terminalde)", "Claude Code (in a terminal)") + project, () => Manager.NewChat("code")),
-            }));
-            entries.Add(new MenuEntry(L("Ekran görüntüsünü sohbete gönder", "Send a screenshot to the chat"), Manager.SendScreenshot, Icon: "\uE722"));
-            entries.Add(new MenuEntry(focus[(focus.IndexOf(' ') + 1)..], Manager.ToggleFocusTimer,
-                Manager.FocusTimer.Current != FocusTimer.Phase.Off, Icon: "\uE916"));
-            entries.Add(null);
+                if (RobotMenu.Find(id) is not { } info || RobotMenuEntry(id, current) is not { } entry) continue;
+                if (lastGroup is { } g && g != info.Group) target.Add(null);
+                target.Add(entry);
+                lastGroup = info.Group;
+            }
         }
+        Fill(entries, main);
+        if (entries.Count > 0 && entries[^1] != null) entries.Add(null);
         entries.Add(new MenuEntry(L("Ayarlar", "Settings"), () => SettingsWindow.Show(this), Icon: "\uE713"));
-        if (Updater.Shared.Available == null)
-            entries.Add(new MenuEntry(Updater.Shared.IsBusy ? L("Güncelleme indiriliyor…", "Downloading update…") : L("Güncellemeleri denetle", "Check for updates"),
-                CheckUpdates, Enabled: !Updater.Shared.IsBusy, Icon: "\uE895"));
-        entries.Add(new MenuEntry(L("Diğer", "More"), Icon: "\uE712", Children: new List<MenuEntry?>
-        {
-            new(L("Son olaylar", "Recent events"), () => { if (current != null) Manager.ShowHistory(current.Source); }, Icon: "\uE81C"),
-            new(L("Teşhis", "Diagnostics"), OpenDiagnostics, Icon: "\uE9D9"),
-            new(L("Hata bildir", "Report a problem"), ReportBug, Icon: "\uEBE8"),
-            null,
-            new(L("Robotu gizle", "Hide robot"), () => Manager.Visible = false, Icon: "\uED1A"),
-        }));
+        var moreEntries = new List<MenuEntry?>();
+        Fill(moreEntries, more);
+        if (moreEntries.Count > 0) entries.Add(new MenuEntry(L("Diğer", "More"), Icon: "\uE712", Children: moreEntries));
         // En üstte: robotun şu an gösterdiği AI ve ne yaptığı
         if (current != null)
         {
@@ -290,6 +237,81 @@ internal sealed class AppController : ISettingsHost
             entries.Insert(0, new MenuEntry(current.Theme.DisplayName + " — " + current.StatusLine, Header: true, Dot: current.Theme.Color));
         }
         return BuildMenu(entries);
+    }
+
+    /// <summary>Sağ tık menüsünün bir satırı (RobotMenu kimliğiyle); o an gösterilmeyecekse null (Mac'te robotMenuItem)</summary>
+    private MenuEntry? RobotMenuEntry(string id, RobotModel? current)
+    {
+        if (RobotMenu.Find(id) is not { } info) return null;
+        var title = info.Title;
+        switch (id)
+        {
+            case "lock":
+                return new MenuEntry(title, () =>
+                {
+                    var on = !Prefs.RobotLocked;
+                    Manager.SetLocked(on);
+                    Manager.Current?.Say(on ? WithEmoji("🔒", L("Kilitlendim, yerimden kıpırdamıyorum.", "Locked. I'm staying right here."))
+                                            : WithEmoji("🔓", L("Kilidim açıldı, yine Claude ve GPT'nin peşinden gelirim.", "Unlocked. I'll follow Claude and GPT again.")), 4);
+                }, Prefs.RobotLocked, Icon: Prefs.RobotLocked ? "\uE72E" : "\uE785");
+            case "mute":
+                return new MenuEntry(title, () =>
+                {
+                    Prefs.Muted = !Prefs.Muted;
+                    Manager.Current?.Say(Prefs.Muted
+                        ? WithEmoji("🔇", L("Sessizim: bildirimler sessiz gelir, ses çıkarmam.", "Muted: notifications come silently, no sounds."))
+                        : WithEmoji("🔊", L("Sesim geri geldi.", "Sound is back.")), 4);
+                    Changed();
+                }, Prefs.Muted, Icon: Prefs.Muted ? "\uE74F" : "\uE767");
+            case "focus":
+                return new MenuEntry(title, () =>
+                {
+                    if (FocusMode.ManualActive)
+                    {
+                        FocusMode.TurnOff();
+                        Manager.Current?.Say(WithEmoji("☀️", L("Odak modu kapandı, yine konuşuyorum.", "Focus mode off, I'm chatty again.")), 4);
+                    }
+                    else
+                    {
+                        FocusMode.TurnOn(3600);
+                        Manager.Current?.Say(WithEmoji("🌙", L("Bir saat sessizim; sadece seni bekleyen şeyleri söylerim.", "Quiet for an hour; I'll only tell you what needs you.")), 4);
+                    }
+                    Manager.FocusChanged();
+                    Changed();
+                }, FocusMode.ManualActive, Icon: info.Glyph);
+            case "ontop":
+                return new MenuEntry(title, () =>
+                {
+                    var on = !Prefs.AlwaysOnTop;
+                    Manager.SetAlwaysOnTop(on);
+                    Manager.Current?.Say(on ? WithEmoji("📌", L("Her zaman en üstteyim.", "I'll stay on top of everything."))
+                                            : WithEmoji("🪟", L("Artık diğer pencerelerin arkasında kalabilirim.", "Other windows can cover me now.")), 4);
+                }, Prefs.AlwaysOnTop, Icon: info.Glyph);
+            case "room": return new MenuEntry(title, OpenRoom, Icon: info.Glyph);
+            case "summary": return new MenuEntry(title, Manager.ShowSummary, Icon: info.Glyph);
+            case "newchat":
+                var project = Prefs.LastProjectDir is { Length: > 0 } dir ? " · " + System.IO.Path.GetFileName(dir.TrimEnd('\\', '/')) : "";
+                return new MenuEntry(title, Icon: info.Glyph, Children: new List<MenuEntry?>
+                {
+                    new("Claude", () => Manager.NewChat("claude")),
+                    new("ChatGPT", () => Manager.NewChat("gpt")),
+                    new(L("Claude Code (terminalde)", "Claude Code (in a terminal)") + project, () => Manager.NewChat("code")),
+                });
+            case "screenshot": return new MenuEntry(title, Manager.SendScreenshot, Icon: info.Glyph);
+            case "pomodoro":
+                var focus = Manager.FocusTimer.MenuTitle(DateTime.Now);
+                return new MenuEntry(focus[(focus.IndexOf(' ') + 1)..], Manager.ToggleFocusTimer,
+                    Manager.FocusTimer.Current != FocusTimer.Phase.Off, Icon: info.Glyph);
+            case "checkupdates":
+                if (Updater.Shared.Available != null) return null;
+                return new MenuEntry(Updater.Shared.IsBusy ? L("Güncelleme indiriliyor…", "Downloading update…") : title,
+                    CheckUpdates, Enabled: !Updater.Shared.IsBusy, Icon: info.Glyph);
+            case "history": return new MenuEntry(title, () => { if (current != null) Manager.ShowHistory(current.Source); }, Icon: info.Glyph);
+            case "diagnostics": return new MenuEntry(title, OpenDiagnostics, Icon: info.Glyph);
+            case "bug": return new MenuEntry(title, ReportBug, Icon: info.Glyph);
+            case "hide": return new MenuEntry(title, () => Manager.Visible = false, Icon: info.Glyph);
+            default: return null;
+        }
     }
 
     private static object ToWpf(MenuEntry? e)

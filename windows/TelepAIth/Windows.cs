@@ -378,6 +378,7 @@ internal static class SettingsWindow
         ("\uE767", () => L("Ses", "Sound")),
         ("", () => L("Odak ve özet", "Focus & summary")),
         ("", () => L("Bağlantılar", "Connections")),
+        ("\uE700", () => L("Sağ tık menüsü", "Right-click menu")),
     };
 
     private static void Rebuild(ISettingsHost host)
@@ -424,6 +425,7 @@ internal static class SettingsWindow
                 2 => Sound(host),
                 3 => Focus(host),
                 4 => Connections(host),
+                5 => MenuPage(host),
                 _ => General(host),
             };
         }
@@ -470,10 +472,16 @@ internal static class SettingsWindow
             Ui.SwitchCard(L("Düzenlemelerde satır sayısını göster (+12 −3)", "Show line counts for edits (+12 −3)"), null,
                 Prefs.DiffCounts, v => Prefs.DiffCounts = v, ""),
             Ui.SwitchCard(L("Pazartesi sabahı haftanın özeti", "Weekly recap on Monday morning"), null,
-                Prefs.WeeklyRecap, v => Prefs.WeeklyRecap = v, ""),
-            Ui.SwitchCard(L("Sağ tık menüsünde yeni sohbet, ekran görüntüsü ve odak turu", "New chat, screenshot and focus round in the right-click menu"), null,
-                Prefs.ExtraMenu, v => Prefs.ExtraMenu = v, ""));
+                Prefs.WeeklyRecap, v => Prefs.WeeklyRecap = v, ""));
     }
+
+    /// <summary>Sağ tık menüsü: işaretliler ana menüde (sırası oklarla), gerisi Diğer'de (Mac'te menuPage)</summary>
+    private static UIElement MenuPage(ISettingsHost host) =>
+        Ui.Page(
+            Ui.PageTitle(L("Sağ tık menüsü", "Right-click menu")),
+            Ui.Para(L("İşaretliler robota sağ tıklayınca ana menüde, oklarla seçtiğin sırada çıkar. İşaretini kaldırdıkların Diğer'in içine gider; hiçbiri kaybolmaz.",
+                      "Checked items appear in the main right-click menu in the order you set with the arrows. Unchecked ones move under More; nothing disappears."), true),
+            MenuEditor.Build());
 
     private static UIElement Notifications(ISettingsHost host)
     {
@@ -605,7 +613,7 @@ internal static class OnboardingWindow
 {
     private static Window? _window;
     private static int _step;
-    private const int Last = 5;
+    private const int Last = 6;
 
     public static void Show(ISettingsHost host)
     {
@@ -662,12 +670,19 @@ internal static class OnboardingWindow
                 Ui.SwitchCard("Claude Code", L("Yeni açacağın oturumlar bağlanır", "New sessions connect"), HookInstaller.IsInstalled(HookTarget.Claude), v => host.SetHook(HookTarget.Claude, v, true), ""),
                 Ui.SwitchCard("Codex", L("Codex'te bir kere /hooks yazıp onayla", "Type /hooks once in Codex and approve"), HookInstaller.IsInstalled(HookTarget.Codex), v => host.SetHook(HookTarget.Codex, v, true), "")),
             4 => RoomStep(),
+            5 => Ui.Page(
+                Ui.PageTitle(L("Sağ tık menüsü 🖱️", "Right-click menu 🖱️")),
+                Ui.Card(L("Bunu sonradan Ayarlar → Sağ tık menüsü'nden istediğin zaman değiştirebilirsin.",
+                          "You can change this any time later in Settings → Right-click menu."), null, null, "\uE946"),
+                Ui.Para(L("Robota sağ tıklayınca açılan menüde neler olsun? İşaretliler ana menüde, oklarla sırasını değiştir. İşaretini kaldırdıkların Diğer'in içine gider.",
+                          "What should the robot's right-click menu show? Checked items are in the main menu; use the arrows to reorder. Unchecked ones move under More.")),
+                MenuEditor.Build()),
             _ => Ui.Page(
                 Ui.PageTitle(L("Hazırız 🎉", "All set 🎉")),
                 Ui.Card(L("Köşeye bırak", "Drop it in a corner"), L("Robotu sürükleyip bir köşeye bırak, oraya yapışır.", "Drag the robot near a corner and it snaps there."), null, ""),
                 Ui.Card(L("Balona tıkla", "Click the bubble"), L("O işin penceresine gidersin.", "Jump to that task's window."), null, ""),
                 Ui.Card(L("Robota tıkla", "Click the robot"), L("Son olaylar. Çift tıkla: AI uygulamasını aç.", "Recent events. Double-click to open the AI app."), null, ""),
-                Ui.Card(L("Sağ tık", "Right-click"), L("Kilit, her zaman üstte, odak modu, günün özeti.", "Lock, always on top, focus mode, today's summary."), null, ""),
+                Ui.Card(L("Sağ tık", "Right-click"), L("Seçtiğin kısayollar; menüyü Ayarlar → Sağ tık menüsü'nden değiştirebilirsin.", "The shortcuts you picked; change the menu in Settings → Right-click menu."), null, ""),
                 Ui.Card(L("Tepsi simgesi", "Tray icon"), L("Görev çubuğunun sağındaki robot simgesi → Ayarlar.", "The robot icon in the taskbar tray → Settings."), null, ""),
                 Ui.Section(L("Başlangıç", "Startup")),
                 Ui.SwitchCard(L("Windows açılınca başlasın", "Start with Windows"), L("Robot her zaman hazır olsun", "Keep the robot ready"),
@@ -779,5 +794,55 @@ internal static class DiagnosticsWindow
             };
         }
         Ui.Bring(_window);
+    }
+}
+
+/// <summary>Sağ tık menüsünü düzenle: işaretliler ana menüde (sırası oklarla), işaretsizler "Diğer"in içinde.
+/// Ayarlar'da ve kurulumda kullanılır; her değişiklikte kendini yeniden çizer (sayfa kaydırması yerinde kalır). (Mac'te MenuEditor)</summary>
+internal static class MenuEditor
+{
+    public static UIElement Build()
+    {
+        var box = new ContentControl();
+        void Render() => box.Content = Panel(Render);
+        Render();
+        return box;
+    }
+
+    private static UIElement Panel(Action refresh)
+    {
+        var (main, more) = RobotMenu.Current;
+        var panel = new StackPanel();
+        for (var i = 0; i < main.Count; i++) panel.Children.Add(Row(main[i], true, i == 0, i == main.Count - 1, refresh));
+        if (more.Count > 0)
+        {
+            panel.Children.Add(Ui.Section(L("Diğer'in içinde", "Under More")));
+            foreach (var id in more) panel.Children.Add(Row(id, false, true, true, refresh));
+        }
+        panel.Children.Add(Ui.Card(L("Ayarlar her zaman menüde kalır", "Settings always stays in the menu"), null,
+            Ui.Button(L("Varsayılana dön", "Reset to default"), () => { RobotMenu.Reset(); refresh(); }), "\uE713"));
+        return panel;
+    }
+
+    private static UIElement Row(string id, bool shown, bool first, bool last, Action refresh)
+    {
+        var info = RobotMenu.Find(id)!;
+        var check = new CheckBox { IsChecked = shown, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+        check.Click += (_, _) => { RobotMenu.SetShown(id, check.IsChecked == true); refresh(); };
+        var right = new StackPanel { Orientation = Orientation.Horizontal };
+        if (shown)
+        {
+            var up = Ui.Button("\u25B2", () => { RobotMenu.Move(id, -1); refresh(); });
+            up.IsEnabled = !first;
+            var down = Ui.Button("\u25BC", () => { RobotMenu.Move(id, 1); refresh(); });
+            down.IsEnabled = !last;
+            right.Children.Add(up);
+            right.Children.Add(down);
+        }
+        right.Children.Add(check);
+        var card = Ui.Card(info.Title, null, right, info.Glyph, () => { RobotMenu.SetShown(id, !shown); refresh(); });
+        card.MinHeight = 44;
+        card.Padding = new Thickness(14, 6, 14, 6);
+        return card;
     }
 }

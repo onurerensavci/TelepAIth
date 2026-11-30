@@ -183,6 +183,20 @@ public static partial class Tests
             new System.Text.Json.Nodes.JsonObject { ["old_string"] = "a", ["new_string"] = "b" },
             new System.Text.Json.Nodes.JsonObject { ["old_string"] = "c\nd", ["new_string"] = "" }) };
         A.Eq((1, 3), ToolDescriber.DiffCounts("MultiEdit", me)!.Value);
+        // Sağ tık menüsü: varsayılan, gizle/göster, sırala, yeni satırlar varsayılan yerine
+        var (rmMain, rmMore) = RobotMenu.Parse(null);
+        A.Eq("lock", rmMain[0]);
+        A.True(rmMore.SequenceEqual(new[] { "history", "diagnostics", "bug", "hide" }), string.Join(",", rmMore));
+        A.True(!RobotMenu.Parse(null, extrasOff: true).Main.Contains("newchat"), "eski anahtar kapalıysa Diğer'de");
+        var rm2 = RobotMenu.SetShown(rmMain, "lock", false);
+        A.True(!rm2.Contains("lock"), "gizlendi");
+        rm2 = RobotMenu.SetShown(rm2, "hide", true);
+        A.Eq("hide", rm2[^1]);
+        rm2 = RobotMenu.Move(rm2, "hide", -1);
+        A.Eq("hide", rm2[^2]);
+        var rmBack = RobotMenu.Parse(RobotMenu.Serialize(rm2));
+        A.True(rmBack.Main.SequenceEqual(rm2) && rmBack.More.Contains("lock"), "kaydedip geri okunur");
+        A.True(RobotMenu.Parse("mute,room|mute,room").Main.Contains("lock"), "kayıtta bilinmeyen yeni satır varsayılan yerine");
         // Odak turu: 25 dk çalış → 5 dk mola → biter
         var ft = new FocusTimer();
         var f0 = new DateTime(2026, 11, 30, 10, 0, 0);

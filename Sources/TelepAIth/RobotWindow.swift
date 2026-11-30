@@ -709,57 +709,74 @@ final class AvatarWindowController: NSObject {
     }
 
     private func showMenu(_ event: NSEvent) {
-        // Sık kullanılanlar üstte, açılıp kapananlar işaretli, gerisi "Diğer" altında
+        // Düzen Ayarlar → Sağ tık menüsü'nden: işaretliler ana menüde (seçilen sırayla), gerisi "Diğer" altında.
+        // Güncelleme varsa en üstte, Ayarlar her zaman menüde.
         let menu = NSMenu()
-        func add(_ title: String, _ action: Selector, on: Bool? = nil, to target: NSMenu? = nil) {
-            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
-            item.target = self
-            if let on = on { item.state = on ? .on : .off }
-            (target ?? menu).addItem(item)
-        }
-        // Güncelleme varsa en üstte; tıklayınca robot kısaca ne geldiğini söyler, sonra kurulumu sorar
         if let version = updateVersion?() {
-            add("⬆️ " + loc("Güncelle: \(version) hazır", "Update: \(version) is ready"), #selector(updateAction))
+            menu.addItem(menuItem("⬆️ " + loc("Güncelle: \(version) hazır", "Update: \(version) is ready"), #selector(updateAction)))
             menu.addItem(.separator())
         }
-        add("🔒 " + loc("Kilitle", "Lock"), #selector(lockAction), on: avatar.locked)
-        add("🔇 " + loc("Sessize al", "Mute"), #selector(muteAction), on: Preferences.muted)
-        add("🌙 " + loc("Odak modu (1 saat)", "Focus mode (1 hour)"), #selector(focusAction), on: FocusMode.manualActive)
-        add("📌 " + loc("Her zaman üstte", "Always on top"), #selector(alwaysOnTopAction), on: Preferences.alwaysOnTop)
-        menu.addItem(.separator())
-        add("🏠 " + loc("Robotun odası", "Robot's room"), #selector(roomAction))
-        add("📊 " + loc("Bugünün özeti", "Today's summary"), #selector(summaryAction))
-        menu.addItem(.separator())
-        // Yeni sohbet, ekran görüntüsü, odak turu (Ayarlar → Genel → Yeni özellikler'den kapatılabilir)
-        if Preferences.extraMenu {
-            let chats = NSMenu()
-            add("Claude", #selector(newClaudeAction), to: chats)
-            add("ChatGPT", #selector(newGPTAction), to: chats)
-            let project = Preferences.lastProjectDir.map { URL(fileURLWithPath: $0).lastPathComponent }
-            add(loc("Claude Code (Terminal'de)", "Claude Code (in Terminal)") + (project.map { " · \($0)" } ?? ""),
-                #selector(newClaudeCodeAction), to: chats)
-            let chatsItem = NSMenuItem(title: "✨ " + loc("Yeni sohbet", "New chat"), action: nil, keyEquivalent: "")
-            chatsItem.submenu = chats
-            menu.addItem(chatsItem)
-            add("📸 " + loc("Ekran görüntüsünü sohbete gönder", "Send a screenshot to the chat"), #selector(screenshotAction))
-            if let title = focusTimerTitle?() {
-                add(title, #selector(focusTimerAction), on: focusTimerActive?() ?? false)
+        let layout = RobotMenu.current()
+        func fill(_ target: NSMenu, _ ids: [String]) {
+            var lastGroup: Int?
+            for id in ids {
+                guard let info = RobotMenu.find(id), let item = robotMenuItem(id) else { continue }
+                if let g = lastGroup, g != info.group { target.addItem(.separator()) }
+                target.addItem(item)
+                lastGroup = info.group
             }
-            menu.addItem(.separator())
         }
-        add("⚙️ " + loc("Ayarlar", "Settings"), #selector(settingsAction))
-        if updateVersion?() == nil { add("🔄 " + loc("Güncellemeleri denetle", "Check for updates"), #selector(checkUpdatesAction)) }
+        fill(menu, layout.main)
+        if !menu.items.isEmpty && !(menu.items.last?.isSeparatorItem ?? false) { menu.addItem(.separator()) }
+        menu.addItem(menuItem("⚙️ " + loc("Ayarlar", "Settings"), #selector(settingsAction)))
         let more = NSMenu()
-        add("🕘 " + loc("Son olaylar", "Recent events"), #selector(historyAction), to: more)
-        add("🩺 " + loc("Teşhis", "Diagnostics"), #selector(diagnosticsAction), to: more)
-        add("🐞 " + loc("Hata bildir", "Report a problem"), #selector(bugAction), to: more)
-        more.addItem(.separator())
-        add("🙈 " + loc("Robotu gizle", "Hide robot"), #selector(hideAction), to: more)
-        let moreItem = NSMenuItem(title: "🧰 " + loc("Diğer", "More"), action: nil, keyEquivalent: "")
-        moreItem.submenu = more
-        menu.addItem(moreItem)
+        fill(more, layout.more)
+        if !more.items.isEmpty {
+            let moreItem = NSMenuItem(title: "🧰 " + loc("Diğer", "More"), action: nil, keyEquivalent: "")
+            moreItem.submenu = more
+            menu.addItem(moreItem)
+        }
         applyMenuTitles(menu)
         NSMenu.popUpContextMenu(menu, with: event, for: host)
+    }
+
+    private func menuItem(_ title: String, _ action: Selector, on: Bool? = nil) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        item.target = self
+        if let on = on { item.state = on ? .on : .off }
+        return item
+    }
+
+    /// Sağ tık menüsünün bir satırı (RobotMenu kimliğiyle); o an gösterilmeyecekse nil
+    private func robotMenuItem(_ id: String) -> NSMenuItem? {
+        guard let info = RobotMenu.find(id) else { return nil }
+        let title = info.emoji + " " + info.title
+        switch id {
+        case "lock": return menuItem(title, #selector(lockAction), on: avatar.locked)
+        case "mute": return menuItem(title, #selector(muteAction), on: Preferences.muted)
+        case "focus": return menuItem(title, #selector(focusAction), on: FocusMode.manualActive)
+        case "ontop": return menuItem(title, #selector(alwaysOnTopAction), on: Preferences.alwaysOnTop)
+        case "room": return menuItem(title, #selector(roomAction))
+        case "summary": return menuItem(title, #selector(summaryAction))
+        case "newchat":
+            let chats = NSMenu()
+            chats.addItem(menuItem("Claude", #selector(newClaudeAction)))
+            chats.addItem(menuItem("ChatGPT", #selector(newGPTAction)))
+            let project = Preferences.lastProjectDir.map { URL(fileURLWithPath: $0).lastPathComponent }
+            chats.addItem(menuItem(loc("Claude Code (Terminal'de)", "Claude Code (in Terminal)") + (project.map { " · \($0)" } ?? ""),
+                                   #selector(newClaudeCodeAction)))
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.submenu = chats
+            return item
+        case "screenshot": return menuItem(title, #selector(screenshotAction))
+        case "pomodoro": return menuItem(focusTimerTitle?() ?? title, #selector(focusTimerAction), on: focusTimerActive?() ?? false)
+        case "checkupdates": return updateVersion?() == nil ? menuItem(title, #selector(checkUpdatesAction)) : nil
+        case "history": return menuItem(title, #selector(historyAction))
+        case "diagnostics": return menuItem(title, #selector(diagnosticsAction))
+        case "bug": return menuItem(title, #selector(bugAction))
+        case "hide": return menuItem(title, #selector(hideAction))
+        default: return nil
+        }
     }
 
     @objc private func updateAction() { onUpdate?() }

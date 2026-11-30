@@ -1,5 +1,16 @@
 [
  {
+  "version": "0.26.1",
+  "tr": [
+   "Sağ tık menüsünü düzenleyebilirsin: Ayarlar → Sağ tık menüsü'nde ana menüde ne olacağını seç ve sırala; işaretini kaldırdıkların Diğer'in içine gider",
+   "Kurulum sihirbazı da menüde ne istediğini soruyor (sonradan Ayarlar'dan değişir)"
+  ],
+  "en": [
+   "You can edit the right-click menu: in Settings → Right-click menu, pick and reorder what's in the main menu; unchecked items move under More",
+   "The setup assistant asks what you want in the menu too (change it later in Settings)"
+  ]
+ },
+ {
   "version": "0.26.0",
   "tr": [
    "Robota dosya sürükle bırak: o sohbete eklenir (listedeki bir satıra bırakırsan o sohbete)",
