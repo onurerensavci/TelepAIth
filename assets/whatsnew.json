@@ -1,5 +1,14 @@
 [
  {
+  "version": "0.27.1",
+  "tr": [
+   "Windows'ta da robotun sağ tık menüsündeki satırlar emojili (Mac'teki gibi)"
+  ],
+  "en": [
+   "On Windows the robot's right-click menu items now have emojis too (like on the Mac)"
+  ]
+ },
+ {
   "version": "0.27.0",
   "screen": true,
   "tr": [

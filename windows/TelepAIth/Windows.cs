@@ -850,7 +850,7 @@ internal static class MenuEditor
                 var info = RobotMenu.Find(id)!;
                 var check = new CheckBox { IsChecked = false, VerticalAlignment = VerticalAlignment.Center };
                 check.Click += (_, _) => { RobotMenu.SetShown(id, true); refresh(); };
-                var card = Ui.Card(info.Title, null, check, info.Glyph, () => { RobotMenu.SetShown(id, true); refresh(); });
+                var card = Ui.Card(info.Emoji + "   " + info.Title, null, check, info.Glyph, () => { RobotMenu.SetShown(id, true); refresh(); });
                 Compact(card);
                 panel.Children.Add(card);
             }
@@ -876,14 +876,14 @@ internal static class MenuEditor
         }
         else if (token == RobotMenu.SettingsId)
         {
-            card = Ui.Card(L("Ayarlar", "Settings"), L("her zaman menüde", "always in the menu"), null, "\uE76F");
+            card = Ui.Card("⚙️   " + L("Ayarlar", "Settings"), L("her zaman menüde", "always in the menu"), null, "\uE76F");
         }
         else
         {
             var info = RobotMenu.Find(token)!;
             var check = new CheckBox { IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
             check.Click += (_, _) => { RobotMenu.SetShown(token, false); refresh(); };
-            card = Ui.Card(info.Title, null, check, "\uE76F");
+            card = Ui.Card(info.Emoji + "   " + info.Title, null, check, "\uE76F");
         }
         Compact(card);
         card.Cursor = Cursors.SizeNS;

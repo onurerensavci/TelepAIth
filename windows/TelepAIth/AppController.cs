@@ -12,7 +12,7 @@ namespace TelepAIth;
 
 /// <summary>Menüde bir satır: başlık, eylem, işaret, alt menü. null = ayraç.</summary>
 internal sealed record MenuEntry(string Title, Action? Act = null, bool? Checked = null, bool Enabled = true, List<MenuEntry?>? Children = null,
-    string? Icon = null, Rgb? Dot = null, bool Header = false);
+    string? Icon = null, Rgb? Dot = null, bool Header = false, string? Emoji = null);
 
 /// <summary>Tepsi simgesi, sunucu ve robotu birbirine bağlar.</summary>
 internal sealed class AppController : ISettingsHost
@@ -208,7 +208,7 @@ internal sealed class AppController : ISettingsHost
         if (Updater.Shared.Available is { } rel)
         {
             entries.Add(new MenuEntry(L($"Güncelle: {rel.Version} hazır", $"Update: {rel.Version} is ready"), Manager.ShowUpdate,
-                Enabled: !Updater.Shared.IsBusy, Icon: "\uE896"));
+                Enabled: !Updater.Shared.IsBusy, Emoji: "⬆️"));
             entries.Add(null);
         }
         // Düzen Ayarlar → Sağ tık menüsü'nden: işaretliler ana menüde (seçilen sırayla), gerisi "Diğer" altında; Ayarlar her zaman menüde
@@ -218,7 +218,7 @@ internal sealed class AppController : ISettingsHost
         foreach (var token in shown)
         {
             if (token == RobotMenu.Separator) entries.Add(null);
-            else if (token == RobotMenu.SettingsId) entries.Add(new MenuEntry(L("Ayarlar", "Settings"), () => SettingsWindow.Show(this), Icon: "\uE713"));
+            else if (token == RobotMenu.SettingsId) entries.Add(new MenuEntry(L("Ayarlar", "Settings"), () => SettingsWindow.Show(this), Emoji: "⚙️"));
             else entries.Add(RobotMenuEntry(token, current));
         }
         // Diğer: işaretsizler, gruplara göre çizgili
@@ -231,7 +231,7 @@ internal sealed class AppController : ISettingsHost
             moreEntries.Add(entry);
             lastGroup = info.Group;
         }
-        if (moreEntries.Count > 0) entries.Add(new MenuEntry(L("Diğer", "More"), Icon: "\uE712", Children: moreEntries));
+        if (moreEntries.Count > 0) entries.Add(new MenuEntry(L("Diğer", "More"), Emoji: "🧰", Children: moreEntries));
         // En üstte: robotun şu an gösterdiği AI ve ne yaptığı
         if (current != null)
         {
@@ -255,7 +255,7 @@ internal sealed class AppController : ISettingsHost
                     Manager.SetLocked(on);
                     Manager.Current?.Say(on ? WithEmoji("🔒", L("Kilitlendim, yerimden kıpırdamıyorum.", "Locked. I'm staying right here."))
                                             : WithEmoji("🔓", L("Kilidim açıldı, yine Claude ve GPT'nin peşinden gelirim.", "Unlocked. I'll follow Claude and GPT again.")), 4);
-                }, Prefs.RobotLocked, Icon: Prefs.RobotLocked ? "\uE72E" : "\uE785");
+                }, Prefs.RobotLocked, Emoji: info.Emoji);
             case "mute":
                 return new MenuEntry(title, () =>
                 {
@@ -264,7 +264,7 @@ internal sealed class AppController : ISettingsHost
                         ? WithEmoji("🔇", L("Sessizim: bildirimler sessiz gelir, ses çıkarmam.", "Muted: notifications come silently, no sounds."))
                         : WithEmoji("🔊", L("Sesim geri geldi.", "Sound is back.")), 4);
                     Changed();
-                }, Prefs.Muted, Icon: Prefs.Muted ? "\uE74F" : "\uE767");
+                }, Prefs.Muted, Emoji: info.Emoji);
             case "focus":
                 return new MenuEntry(title, () =>
                 {
@@ -280,7 +280,7 @@ internal sealed class AppController : ISettingsHost
                     }
                     Manager.FocusChanged();
                     Changed();
-                }, FocusMode.ManualActive, Icon: info.Glyph);
+                }, FocusMode.ManualActive, Emoji: info.Emoji);
             case "ontop":
                 return new MenuEntry(title, () =>
                 {
@@ -288,31 +288,31 @@ internal sealed class AppController : ISettingsHost
                     Manager.SetAlwaysOnTop(on);
                     Manager.Current?.Say(on ? WithEmoji("📌", L("Her zaman en üstteyim.", "I'll stay on top of everything."))
                                             : WithEmoji("🪟", L("Artık diğer pencerelerin arkasında kalabilirim.", "Other windows can cover me now.")), 4);
-                }, Prefs.AlwaysOnTop, Icon: info.Glyph);
-            case "room": return new MenuEntry(title, OpenRoom, Icon: info.Glyph);
-            case "summary": return new MenuEntry(title, Manager.ShowSummary, Icon: info.Glyph);
+                }, Prefs.AlwaysOnTop, Emoji: info.Emoji);
+            case "room": return new MenuEntry(title, OpenRoom, Emoji: info.Emoji);
+            case "summary": return new MenuEntry(title, Manager.ShowSummary, Emoji: info.Emoji);
             case "newchat":
                 var project = Prefs.LastProjectDir is { Length: > 0 } dir ? " · " + System.IO.Path.GetFileName(dir.TrimEnd('\\', '/')) : "";
-                return new MenuEntry(title, Icon: info.Glyph, Children: new List<MenuEntry?>
+                return new MenuEntry(title, Emoji: info.Emoji, Children: new List<MenuEntry?>
                 {
                     new("Claude", () => Manager.NewChat("claude")),
                     new("ChatGPT", () => Manager.NewChat("gpt")),
                     new(L("Claude Code (terminalde)", "Claude Code (in a terminal)") + project, () => Manager.NewChat("code")),
                 });
-            case "screenshot": return new MenuEntry(title, Manager.SendScreenshot, Icon: info.Glyph);
+            case "screenshot": return new MenuEntry(title, Manager.SendScreenshot, Emoji: info.Emoji);
             case "pomodoro":
                 var focus = Manager.FocusTimer.MenuTitle(DateTime.Now);
                 return new MenuEntry(focus[(focus.IndexOf(' ') + 1)..], Manager.ToggleFocusTimer,
-                    Manager.FocusTimer.Current != FocusTimer.Phase.Off, Icon: info.Glyph);
+                    Manager.FocusTimer.Current != FocusTimer.Phase.Off, Emoji: focus[..focus.IndexOf(' ')]);
             case "checkupdates":
                 if (Updater.Shared.Available != null) return null;
                 return new MenuEntry(Updater.Shared.IsBusy ? L("Güncelleme indiriliyor…", "Downloading update…") : title,
-                    CheckUpdates, Enabled: !Updater.Shared.IsBusy, Icon: info.Glyph);
-            case "history": return new MenuEntry(title, () => { if (current != null) Manager.ShowHistory(current.Source); }, Icon: info.Glyph);
-            case "diagnostics": return new MenuEntry(title, OpenDiagnostics, Icon: info.Glyph);
-            case "bug": return new MenuEntry(title, ReportBug, Icon: info.Glyph);
-            case "whatsnew": return new MenuEntry(title, () => { if (WhatsNew.LatestScreen is { } e) WhatsNewWindow.Show(new[] { e }); }, Icon: info.Glyph);
-            case "hide": return new MenuEntry(title, () => Manager.Visible = false, Icon: info.Glyph);
+                    CheckUpdates, Enabled: !Updater.Shared.IsBusy, Emoji: info.Emoji);
+            case "history": return new MenuEntry(title, () => { if (current != null) Manager.ShowHistory(current.Source); }, Emoji: info.Emoji);
+            case "diagnostics": return new MenuEntry(title, OpenDiagnostics, Emoji: info.Emoji);
+            case "bug": return new MenuEntry(title, ReportBug, Emoji: info.Emoji);
+            case "whatsnew": return new MenuEntry(title, () => { if (WhatsNew.LatestScreen is { } e) WhatsNewWindow.Show(new[] { e }); }, Emoji: info.Emoji);
+            case "hide": return new MenuEntry(title, () => Manager.Visible = false, Emoji: info.Emoji);
             default: return null;
         }
     }
@@ -336,6 +336,12 @@ internal sealed class AppController : ISettingsHost
                 Width = 9, Height = 9, Margin = new Thickness(3, 0, 0, 0),
                 Fill = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(dot.R, dot.G, dot.B)),
             };
+        }
+        else if (e.Emoji != null)
+        {
+            // Robotun sağ tık menüsü Mac'teki gibi emojili (Windows'un emoji yazı tipiyle)
+            item.Icon = new TextBlock { Text = e.Emoji, FontFamily = new System.Windows.Media.FontFamily("Segoe UI Emoji"), FontSize = 14,
+                                        VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         }
         else if (e.Icon != null)
         {
