@@ -187,10 +187,12 @@ enum RobotMenu {
         save(list)
     }
 
-    /// Sürükle-bırak (SwiftUI onMove)
-    static func move(fromOffsets: IndexSet, toOffset: Int) {
+    /// Sürükle-bırak: from'daki satırı (ya da çizgiyi) to'nun yerine taşı (Windows'ta MoveTo)
+    static func moveTo(from: Int, to: Int) {
         var list = current().main
-        list.move(fromOffsets: fromOffsets, toOffset: toOffset)
+        guard list.indices.contains(from), list.indices.contains(to), from != to else { return }
+        let t = list.remove(at: from)
+        list.insert(t, at: to)
         save(list)
     }
 

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Ayarlar penceresinin ve kurulum sihirbazının uygulamadan istedikleri (AppController sağlar).
 protocol SettingsHost: AnyObject {
@@ -704,29 +705,38 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
 }
 
 /// Sağ tık menüsünü düzenle: satırlar ve çizgiler sürükle-bırakla sıralanır, işaretsizler "Diğer"in içinde.
-/// Ayarlar'da ve kurulum sihirbazında kullanılır. (Windows'ta MenuEditor)
+/// Her satır kendi sürükle-bırakını taşır (List'in onMove'u çizgi satırlarını taşımıyordu). Ayarlar'da ve kurulumda kullanılır.
+/// (Windows'ta MenuEditor)
 struct MenuEditor: View {
     @ObservedObject var model: SettingsModel
     var listHeight: CGFloat = 300
-
-    private struct Row: Identifiable {
-        let index: Int
-        let token: String
-        var id: String { token == RobotMenu.separator ? "sep-\(index)" : token }
-    }
+    @State private var dropTarget: Int?
 
     var body: some View {
         let layout = RobotMenu.current()
-        let rows = layout.main.enumerated().map { Row(index: $0.offset, token: $0.element) }
         return VStack(alignment: .leading, spacing: 8) {
-            List {
-                ForEach(rows) { r in row(r) }
-                    .onMove { from, to in
-                        RobotMenu.move(fromOffsets: from, toOffset: to)
-                        model.changed()
+            ScrollView {
+                VStack(spacing: 2) {
+                    ForEach(Array(layout.main.enumerated()), id: \.offset) { i, token in
+                        row(token, index: i)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 5)
+                            .background(RoundedRectangle(cornerRadius: 6)
+                                .fill(dropTarget == i ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.04)))
+                            .overlay(RoundedRectangle(cornerRadius: 6)
+                                .stroke(dropTarget == i ? Color.accentColor : Color.clear, lineWidth: 1.5))
+                            .contentShape(Rectangle())
+                            .onDrag { NSItemProvider(object: String(i) as NSString) }
+                            .onDrop(of: [.text], delegate: RowDrop(index: i, target: $dropTarget) { from in
+                                RobotMenu.moveTo(from: from, to: i)
+                                model.changed()
+                            })
                     }
+                }
+                .padding(4)
             }
             .frame(height: listHeight)
+            .background(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.25)))
             HStack {
                 Button {
                     RobotMenu.addSeparator()
@@ -755,34 +765,55 @@ struct MenuEditor: View {
         .id(model.revision)
     }
 
+    /// Bir satırın üstüne bırakma: sürüklenen satırın sırasını okuyup oraya taşır
+    private struct RowDrop: DropDelegate {
+        let index: Int
+        @Binding var target: Int?
+        let move: (Int) -> Void
+
+        func dropEntered(info: DropInfo) { target = index }
+        func dropExited(info: DropInfo) { if target == index { target = nil } }
+        func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+        func performDrop(info: DropInfo) -> Bool {
+            target = nil
+            guard let provider = info.itemProviders(for: [.text]).first else { return false }
+            provider.loadObject(ofClass: NSString.self) { object, _ in
+                guard let s = object as? String, let from = Int(s) else { return }
+                DispatchQueue.main.async { if from != index { move(from) } }
+            }
+            return true
+        }
+    }
+
     @ViewBuilder
-    private func row(_ r: Row) -> some View {
+    private func row(_ token: String, index: Int) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "line.3.horizontal").foregroundColor(.secondary)
-            if r.token == RobotMenu.separator {
-                Rectangle().fill(Color.secondary.opacity(0.45)).frame(height: 1)
+            if token == RobotMenu.separator {
+                Rectangle().fill(Color.secondary.opacity(0.6)).frame(height: 1)
                 Text(loc("çizgi", "line")).font(.caption).foregroundColor(.secondary)
                 Button {
-                    RobotMenu.remove(at: r.index)
+                    RobotMenu.remove(at: index)
                     model.changed()
                 } label: { Image(systemName: "xmark.circle.fill").foregroundColor(.secondary) }
                 .buttonStyle(.borderless)
                 .help(loc("Çizgiyi sil", "Remove line"))
-            } else if r.token == RobotMenu.settingsID {
+            } else if token == RobotMenu.settingsID {
                 Text("⚙️  " + loc("Ayarlar", "Settings"))
                 Spacer()
                 Text(loc("her zaman menüde", "always in the menu")).font(.caption).foregroundColor(.secondary)
             } else {
-                let info = RobotMenu.find(r.token)
+                let info = RobotMenu.find(token)
                 Toggle(isOn: Binding(get: { true }, set: { value in
                     guard !value else { return }
-                    RobotMenu.setShown(r.token, false)
+                    RobotMenu.setShown(token, false)
                     model.changed()
-                })) { Text((info?.emoji ?? "") + "  " + (info?.title ?? r.token)) }
+                })) { Text((info?.emoji ?? "") + "  " + (info?.title ?? token)) }
                 .toggleStyle(.checkbox)
                 Spacer()
             }
         }
-        .padding(.vertical, 2)
+        .frame(minHeight: 22)
+        .help(loc("Tutup sürükleyerek sırala", "Drag to reorder"))
     }
 }

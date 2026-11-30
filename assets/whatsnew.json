@@ -2,10 +2,12 @@
  {
   "version": "0.26.3",
   "tr": [
-   "Robotun ayaklarının dibindeki kullanım halkaları açılıp kapatılabiliyor: Ayarlar → Genel → Kullanım halkalarını göster"
+   "Robotun ayaklarının dibindeki kullanım halkaları açılıp kapatılabiliyor: Ayarlar → Genel → Kullanım halkalarını göster",
+   "Sağ tık menüsü düzenlerken çizgiler de sürüklenebiliyor (Mac'te çizgi satırı yerinden oynamıyordu)"
   ],
   "en": [
-   "The usage rings at the robot's feet can be turned on or off: Settings → General → Show usage rings"
+   "The usage rings at the robot's feet can be turned on or off: Settings → General → Show usage rings",
+   "Divider lines can be dragged too when editing the right-click menu (on Mac the line row wouldn't move)"
   ]
  },
  {
