@@ -347,7 +347,7 @@ internal sealed class RobotView : FrameworkElement
         var above = start;
         var more = rows.Count - start - shown.Count;
         const double moreH = 13;
-        var usage = _avatar.Usage;
+        var usage = Prefs.UsageInList ? _avatar.Usage : new List<UsageWindow>();
         const double usageH = 14;
         var cardW = Math.Min(W - 2 * M, 250.0);
         const double emptyH = 40;
@@ -695,7 +695,7 @@ internal sealed class RobotView : FrameworkElement
             dc.Pop();
         }
         // Kullanım sınırları: ayaklarının dibinde iki küçük halka (solda oturum, sağda hafta)
-        foreach (var w in Prefs.ShowUsageRings ? _avatar.Usage : new List<UsageWindow>())
+        foreach (var w in _avatar.Usage)
         {
             var center = new Point(w.Kind == "five_hour" ? 14 : 86, 94);
             DrawRing(dc, center, 5.5, w.Percent / 100.0, UsageColor(w.Percent, baseColor.Mix(Rgb.White, 0.2)));

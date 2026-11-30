@@ -7,7 +7,28 @@ enum WhatsNew {
         let version: String
         let tr: [String]
         let en: [String]
+        /// whatsnew.json'da "screen": true — güncellemeden sonra "Neler yeni" penceresi açılır (sadece istenen sürümlerde)
+        var screen = false
         var items: [String] { Language.current == .tr ? tr : en }
+    }
+
+    /// Güncellemeden sonra pencere açılacak mı: last'tan sonraki, current'a kadarki sürümler (yeniden eskiye);
+    /// aralarında "screen" işaretlisi yoksa boş (o zaman robot sadece balonda söyler). (Windows'ta WhatsNew.ScreenEntries)
+    static func screenEntries(after last: String, upTo current: String) -> [Entry] {
+        let range = all.filter { Updater.isNewer($0.version, than: last) && !Updater.isNewer($0.version, than: current) && !$0.items.isEmpty }
+        return range.contains(where: \.screen) ? range : []
+    }
+
+    /// Menüden "Neler yeni": en son pencereli sürüm, yoksa en son sürüm
+    static var latestScreen: Entry? { all.first(where: \.screen) ?? all.first }
+
+    /// Maddenin başındaki emoji (varsa) ve kalan metin: "📎 Dosya…" → ("📎", "Dosya…")
+    static func splitIcon(_ item: String) -> (icon: String?, text: String) {
+        let t = item.trimmingCharacters(in: .whitespaces)
+        guard let space = t.firstIndex(of: " "), t.distance(from: t.startIndex, to: space) <= 4, space > t.startIndex else { return (nil, t) }
+        let head = String(t[..<space])
+        if head.contains(where: { $0.isLetter || $0.isNumber }) { return (nil, t) }
+        return (head, String(t[t.index(after: space)...]).trimmingCharacters(in: .whitespaces))
     }
 
     static let all: [Entry] = parse(WhatsNewData.json)
@@ -16,7 +37,7 @@ enum WhatsNew {
         guard let arr = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [[String: Any]] else { return [] }
         return arr.map { n in
             Entry(version: n["version"] as? String ?? "", tr: (n["tr"] as? [String] ?? []).filter { !$0.isEmpty },
-                  en: (n["en"] as? [String] ?? []).filter { !$0.isEmpty })
+                  en: (n["en"] as? [String] ?? []).filter { !$0.isEmpty }, screen: n["screen"] as? Bool ?? false)
         }
     }
 

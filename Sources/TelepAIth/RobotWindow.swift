@@ -592,6 +592,8 @@ final class AvatarWindowController: NSObject {
     var onFocusTimer: (() -> Void)?
     var focusTimerTitle: (() -> String)?
     var focusTimerActive: (() -> Bool)?
+    /// Menüden "Neler yeni" penceresi
+    var onWhatsNew: (() -> Void)?
 
     private let panel: RobotPanel
     private let host: AvatarHostingView
@@ -776,6 +778,7 @@ final class AvatarWindowController: NSObject {
         case "history": return menuItem(title, #selector(historyAction))
         case "diagnostics": return menuItem(title, #selector(diagnosticsAction))
         case "bug": return menuItem(title, #selector(bugAction))
+        case "whatsnew": return menuItem(title, #selector(whatsNewAction))
         case "hide": return menuItem(title, #selector(hideAction))
         default: return nil
         }
@@ -787,6 +790,7 @@ final class AvatarWindowController: NSObject {
     @objc private func newClaudeCodeAction() { onNewChat?("code") }
     @objc private func screenshotAction() { onScreenshot?() }
     @objc private func focusTimerAction() { onFocusTimer?() }
+    @objc private func whatsNewAction() { onWhatsNew?() }
     @objc private func checkUpdatesAction() { onCheckUpdates?() }
 
     @objc private func historyAction() {

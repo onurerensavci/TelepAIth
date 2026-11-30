@@ -103,6 +103,7 @@ public static class RobotMenu
         new("history", "🕘", "\uE81C", "Son olaylar", "Recent events", 4, false),
         new("diagnostics", "🩺", "\uE9D9", "Teşhis", "Diagnostics", 4, false),
         new("bug", "🐞", "\uEBE8", "Hata bildir", "Report a problem", 4, false),
+        new("whatsnew", "🎁", "\uE789", "Neler yeni", "What's new", 4, false),
         new("hide", "🙈", "\uED1A", "Robotu gizle", "Hide robot", 5, false),
         new(SettingsId, "⚙️", "\uE713", "Ayarlar", "Settings", 9, true),
     };

@@ -16,7 +16,7 @@
   <a href="https://github.com/onurerensavci/TelepAIth/actions/workflows/build.yml"><img src="https://github.com/onurerensavci/TelepAIth/actions/workflows/build.yml/badge.svg" alt="Build"></a>
 </p>
 
-**TelepAIth** is a tiny robot head with LED dot-matrix eyes that floats in the corner of your screen. It reads what Claude and GPT are doing right now and says it in a speech bubble above its head, and it notifies you when a task finishes or the AI is waiting for you. Its eyes glow orange in Claude and blue in GPT. It works with Claude Code, Codex and the Claude and ChatGPT desktop apps, and you can hook up any other AI too.
+**TelepAIth** is a tiny robot head with LED dot-matrix eyes that floats in the corner of your screen. It reads what Claude and GPT are doing right now and says it in a speech bubble above its head, and it tells you when a task finishes or the AI is waiting for you; it keeps your open chats in a list and takes you to that exact chat with a click. Its eyes glow orange in Claude and blue in GPT. It works with Claude Code, Codex and the Claude and ChatGPT desktop apps, and you can hook up any other AI too.
 
 <p align="center">
   <img src="assets/readme/states-en.svg" alt="Robot states: idle, thinking, reading, editing, running a command, needs approval (!), asking you (?), done (✓), error, asleep, moods and a winter beanie" width="100%">
@@ -69,7 +69,7 @@
 - **Edit the right-click menu:** in Settings → *Right-click menu*, check what goes in the main menu, drag rows and divider lines to reorder, and add or remove lines wherever you like; unchecked items move under *More*. The setup assistant asks on first launch too.
 - **Shield:** before Claude Code runs something risky like `rm -rf`, `git push --force`, `git reset --hard`, `DROP TABLE`, `curl … | sh` or `terraform destroy`, it asks you first (it doesn't block, it just asks).
 - **Safe approvals from the bubble:** *Allow* only shows for a short, one-line command you can read whole in the bubble. A file edit or a long command can only be denied from the bubble; to approve it, go to the terminal.
-- **Usage limits:** Claude Code's session (5-hour) and weekly limits become two small rings at the robot's feet, and the chat list starts with *Session 42% · full at 16:40*. It tells you at 80%, at 95% and when a limit resets. Settings → Coding agents → *Usage limits* (uses Claude Code's status line; yours keeps showing). To hide the rings, turn off Settings → General → *Show usage rings*.
+- **Usage limits:** Claude Code's session (5-hour) and weekly limits become two small rings at the robot's feet, and the chat list starts with *Session 42% · full at 16:40*. It tells you at 80%, at 95% and when a limit resets. Settings → Coding agents → *Usage limits* (uses Claude Code's status line; yours keeps showing). A setting right below it turns off the session/week lines in the chat list separately.
 - **Smart alerts:** says *looks stuck* when a chat fails the same step 3 times in a row; warns when two chats edit the same file; after Claude runs `git push` it watches that commit's CI and says *CI passed* / *CI failed* (needs `gh`); when a turn ends with work left uncommitted for 1.5 hours, it reminds you once.
 - **Easy on the battery:** when idle the robot settles and stops redrawing (only a few frames to blink); it springs back the moment something happens. With *reduce motion* on, it doesn't bob.
 - **The robot's room:** from the menu or right-click the robot → *🏠 Robot's room*. The robot, its level and streak on the left; five tabs on the right:
@@ -86,7 +86,7 @@
 - Snaps to screen corners and moves between monitors.
 - **🔒 Lock** pins it in place, **📌 Always on top** keeps it above every window. It can also sit over the menu bar (the taskbar on Windows).
 - **Size:** Settings → General → Robot size: Small, Medium, Large, Extra large. Handy on big monitors.
-- **Updates itself:** checks for a new version every half hour. When there is one, the light on its forehead turns orange; click the robot or right-click → *⬆️ Update* and it installs without asking, then tells you what's new. Turn on Settings → General → *Install updates automatically* and the robot updates itself while no chat is working or waiting for you.
+- **Updates itself:** checks for a new version every half hour. When there is one, the light on its forehead turns orange; click the robot or right-click → *⬆️ Update* and it installs without asking, then tells you what's new; after big updates it lists the news in a window (reopen it from right-click → More → *What's new*). Turn on Settings → General → *Install updates automatically* and the robot updates itself while no chat is working or waiting for you.
 
 <p align="center">
   <img src="assets/readme/switch-en.svg" alt="Eyes glow orange in Claude and blue in ChatGPT or Codex" width="560">
@@ -110,7 +110,7 @@
    xattr -dr com.apple.quarantine /Applications/TelepAIth.app && open /Applications/TelepAIth.app
    ```
    </details>
-3. **Setup assistant:** on first launch a window walks you through notification permission, Accessibility permission (for the Claude and ChatGPT apps) and connecting Claude Code / Codex, and introduces notifications, sound, the wardrobe and effects. Reopen it any time from the menu → **Setup assistant…**.
+3. **Setup assistant:** on first launch a window walks you through notification permission, Accessibility permission (for the Claude and ChatGPT apps) and connecting Claude Code / Codex, introduces notifications, sound, the wardrobe, effects and shortcuts (drop a file, new chat, screenshot, focus round), and asks what goes in the right-click menu. Reopen it any time from the menu → **Setup assistant…**.
 4. **Connections** (menu → **Settings… → Connections**):
 
 | Connection | What it does | Note |
@@ -127,7 +127,7 @@ To try it out: menu → **Try it → Claude: a short task**. You'll see the robo
 
 ### Windows (experimental)
 
-The first trial build for Windows 10 and 11. Same as on the Mac: the robot, the chat list, watching the Claude/ChatGPT desktop apps, flying to their window, the robot's room and effects, focus mode, mini heads, daily summary.
+The first trial build for Windows 10 and 11. Same as on the Mac: the robot, the chat list, watching the Claude/ChatGPT desktop apps, flying to their window, the robot's room and effects, file drop, new chat and screenshots, an editable right-click menu, focus mode and focus rounds, mini heads, daily and weekly summaries.
 
 1. **[Download the Windows package](https://github.com/onurerensavci/TelepAIth/releases/latest/download/Windows-TelepAIth-x64.zip)**, unzip it into a folder and double-click `TelepAIth.exe`.
 2. If Windows says **"Windows protected your PC"**: **More info → Run anyway**. (The app isn't signed; you'll see this once.)

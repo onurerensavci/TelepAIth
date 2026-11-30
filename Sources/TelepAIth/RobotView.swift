@@ -110,7 +110,7 @@ struct AvatarStage: View {
     private var bubble: some View {
         if let rows = chatList {
             ChatListBubble(rows: rows, color: Color(nsColor: model.theme.color), tailOnTop: bubbleBelow, tailLeading: alignLeft,
-                           usage: usage,
+                           usage: Preferences.usageInList ? usage : [],
                            hoverIndex: { [weak avatar = pointer?.avatar] in avatar?.chatRowIndex(at: NSEvent.mouseLocation) },
                            scroll: chatScroll)
                 .background(GeometryReader { g in
@@ -594,7 +594,7 @@ struct HeadFigure: View {
 
             // Kullanım sınırları: ayaklarının dibinde iki küçük halka (solda oturum, sağda hafta); yanındaki parça (kaktüs…)
             ZStack {
-                ForEach(Preferences.showUsageRings ? usage : [], id: \.kind) { w in
+                ForEach(usage, id: \.kind) { w in
                     UsageRing(percent: w.percent, color: UsageRing.tint(w.percent, normal: Color(nsColor: base.mix(.white, 0.2))))
                         .frame(width: 11, height: 11)
                         .position(x: w.kind == "five_hour" ? 14 : 86, y: 94)

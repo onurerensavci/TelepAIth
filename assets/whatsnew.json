@@ -1,5 +1,35 @@
 [
  {
+  "version": "0.27.0",
+  "screen": true,
+  "tr": [
+   "📎 Dosyayı robota sürükle bırak: o sohbete eklenir (listedeki bir satıra bırakırsan o sohbete)",
+   "✨ Sağ tık → Yeni sohbet: Claude, ChatGPT ya da son klasörde Claude Code",
+   "📸 Sağ tık → Ekran görüntüsünü sohbete gönder: seçtiğin alan doğrudan sohbete yapıştırılır",
+   "🍅 Sağ tık → Odak turu: 25 dakika çalış, 5 dakika mola",
+   "🖱️ Sağ tık menüsünü sen düzenle: satırları ve çizgileri sürükle, istemediğini Diğer'e at (Ayarlar → Sağ tık menüsü)",
+   "✏️ Claude Code bir dosyayı düzenlerken balonda kaç satır değiştiği yazıyor (+12 −3)",
+   "🗓️ Pazartesi sabahı geçen haftanın özeti",
+   "🎧 Gardıroba 5 yeni parça; seviye atlamak 2,5 kat daha kolay",
+   "⬆️ İstersen güncellemeleri robot kendisi kurar (Ayarlar → Genel)",
+   "📊 Sohbet listesindeki oturum/hafta satırı ayrıca kapatılabiliyor (Ayarlar → Bağlantılar → Kullanım sınırları)",
+   "🎁 Büyük güncellemelerden sonra yenilikleri böyle bir pencerede anlatıyorum; kurulum sihirbazı da yeni kısayolları tanıtıyor"
+  ],
+  "en": [
+   "📎 Drag and drop a file onto the robot to add it to the chat (drop it on a row in the list for that chat)",
+   "✨ Right-click → New chat: Claude, ChatGPT, or Claude Code in the last folder",
+   "📸 Right-click → Send a screenshot to the chat: the area you select is pasted straight in",
+   "🍅 Right-click → Focus round: 25 minutes of work, a 5-minute break",
+   "🖱️ Edit the right-click menu yourself: drag rows and lines, move what you don't need under More (Settings → Right-click menu)",
+   "✏️ While Claude Code edits a file, the bubble shows how many lines changed (+12 −3)",
+   "🗓️ A recap of last week on Monday morning",
+   "🎧 5 new wardrobe pieces; leveling up is 2.5× easier",
+   "⬆️ The robot can install updates itself if you like (Settings → General)",
+   "📊 The session/week lines in the chat list can be turned off separately (Settings → Connections → Usage limits)",
+   "🎁 After big updates I list what's new in a window like this; the setup assistant introduces the new shortcuts too"
+  ]
+ },
+ {
   "version": "0.26.3",
   "tr": [
    "Robotun ayaklarının dibindeki kullanım halkaları açılıp kapatılabiliyor: Ayarlar → Genel → Kullanım halkalarını göster",

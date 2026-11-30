@@ -99,6 +99,7 @@ final class RobotManager {
         window.onFocusTimer = { [weak self] in self?.toggleFocusTimer() }
         window.focusTimerTitle = { [weak self] in self?.focusTimer.menuTitle() ?? "" }
         window.focusTimerActive = { [weak self] in self?.focusTimer.phase != .off }
+        window.onWhatsNew = { if let e = WhatsNew.latestScreen { WhatsNewWindow.show([e]) } }
         window.onAlwaysOnTopChanged = { [weak self] _ in self?.onChange?() }
         window.onBubbleClick = { [weak self] in self?.bubbleClicked() }
         window.onApproval = { [weak self] choice in self?.choose(choice) }
@@ -485,7 +486,15 @@ final class RobotManager {
         let current = Updater.shared.currentVersion
         let last = Preferences.lastRunVersion
         Preferences.lastRunVersion = current
-        guard let last = last, last != current, Updater.isNewer(current, than: last), let text = WhatsNew.afterUpdate(current) else { return }
+        guard let last = last, last != current, Updater.isNewer(current, than: last) else { return }
+        // İşaretli sürümlerde ("screen": true) yenilikleri pencerede anlat; diğerlerinde robot balonda söyler
+        let screens = WhatsNew.screenEntries(after: last, upTo: current)
+        if !screens.isEmpty {
+            avatar.current.celebrate("🎁 " + loc("\(current) geldi! Yenilikleri açtığım pencerede anlattım.", "\(current) is here! I've listed what's new in a window."), for: 8)
+            WhatsNewWindow.show(screens)
+            return
+        }
+        guard let text = WhatsNew.afterUpdate(current) else { return }
         avatar.current.celebrate(text, for: 15)
     }
 

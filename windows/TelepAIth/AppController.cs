@@ -311,6 +311,7 @@ internal sealed class AppController : ISettingsHost
             case "history": return new MenuEntry(title, () => { if (current != null) Manager.ShowHistory(current.Source); }, Icon: info.Glyph);
             case "diagnostics": return new MenuEntry(title, OpenDiagnostics, Icon: info.Glyph);
             case "bug": return new MenuEntry(title, ReportBug, Icon: info.Glyph);
+            case "whatsnew": return new MenuEntry(title, () => { if (WhatsNew.LatestScreen is { } e) WhatsNewWindow.Show(new[] { e }); }, Icon: info.Glyph);
             case "hide": return new MenuEntry(title, () => Manager.Visible = false, Icon: info.Glyph);
             default: return null;
         }

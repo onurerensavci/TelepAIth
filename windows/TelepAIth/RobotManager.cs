@@ -592,7 +592,16 @@ internal sealed class RobotManager
         var current = AppInfo.Version;
         var last = Prefs.LastRunVersion;
         Prefs.LastRunVersion = current;
-        if (last == null || last == current || !VersionCompare.IsNewer(current, last) || WhatsNew.AfterUpdate(current) is not { } text) return;
+        if (last == null || last == current || !VersionCompare.IsNewer(current, last)) return;
+        // İşaretli sürümlerde ("screen": true) yenilikleri pencerede anlat; diğerlerinde robot balonda söyler
+        var screens = WhatsNew.ScreenEntries(last, current);
+        if (screens.Count > 0)
+        {
+            _avatar.Current.Celebrate("🎁 " + L($"{current} geldi! Yenilikleri açtığım pencerede anlattım.", $"{current} is here! I've listed what's new in a window."), 8);
+            WhatsNewWindow.Show(screens);
+            return;
+        }
+        if (WhatsNew.AfterUpdate(current) is not { } text) return;
         _avatar.Current.Celebrate(text, 15);
     }
 

@@ -177,13 +177,6 @@ struct SettingsView: View {
                            model.host?.followSettingChanged()
                        }))
                 VStack(alignment: .leading, spacing: 2) {
-                    Toggle(loc("Kullanım halkalarını göster", "Show usage rings"),
-                           isOn: model.toggle({ Preferences.showUsageRings }, { Preferences.showUsageRings = $0 }))
-                    Text(loc("Robotun ayaklarının dibindeki iki küçük halka: solda 5 saatlik, sağda haftalık kullanım sınırı.",
-                             "The two small rings at the robot's feet: the 5-hour limit on the left, the weekly limit on the right."))
-                        .font(.caption).foregroundColor(.secondary)
-                }
-                VStack(alignment: .leading, spacing: 2) {
                     Toggle(loc("Güncellemeleri otomatik kur", "Install updates automatically"),
                            isOn: model.toggle({ Preferences.autoUpdate }, { Preferences.autoUpdate = $0 }))
                     Text(loc("Yeni sürüm çıkınca, hiçbir sohbet çalışmıyor ya da seni beklemiyorken kendini günceller ve neyin yeni olduğunu söyler.",
@@ -400,6 +393,11 @@ struct SettingsView: View {
                        isOn: model.toggle({ UsageLine.isConnected }, { model.host?.setUsageLine(on: $0) }))
                     .help(loc("Oturum ve haftalık limit; %80'de, %95'te ve yenilenince haber verir. Claude Code'un durum satırını kullanır, seninki görünmeye devam eder.",
                               "Session and weekly limits; tells you at 80%, 95% and when they reset. Uses Claude Code's status line; yours keeps showing."))
+                if UsageLine.isConnected {
+                    Toggle(loc("Sohbet listesinde oturum ve hafta satırı", "Session and week lines in the chat list"),
+                           isOn: model.toggle({ Preferences.usageInList }, { Preferences.usageInList = $0 }))
+                        .padding(.leading, 16)
+                }
                 Toggle(loc("Akıllı uyarılar: takıldı, aynı dosya, CI, commit", "Smart alerts: stuck, same file, CI, commit"),
                        isOn: model.toggle({ Preferences.insights }, { Preferences.insights = $0 }))
                     .help(loc("Aynı adımda takılınca, iki sohbet aynı dosyayı düzenleyince, push'tan sonra CI bitince, uzun süre commit'lenmemiş iş kalınca söyler.",
@@ -456,7 +454,7 @@ struct OnboardingView: View {
     let onFinish: () -> Void
     @State private var step = 0
 
-    private let steps = 7
+    private let steps = 8
 
     var body: some View {
         VStack(spacing: 0) {
@@ -467,7 +465,8 @@ struct OnboardingView: View {
                 case 2: accessibilityStep
                 case 3: connectionsStep
                 case 4: roomStep
-                case 5: menuStep
+                case 5: shortcutsStep
+                case 6: menuStep
                 default: doneStep
                 }
             }
@@ -556,6 +555,29 @@ struct OnboardingView: View {
                     Button(loc("Sistem Ayarları'nı aç", "Open System Settings")) { Notifier.openSettings() }
                 }
             }
+        }
+    }
+
+    /// Yeni kısayollar: dosya bırak, yeni sohbet, ekran görüntüsü, odak turu, haftalık özet, satır sayısı, otomatik güncelleme
+    private var shortcutsStep: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            title(loc("Kısayollar ✨", "Shortcuts ✨"))
+            para(loc("Robot sadece izlemiyor, işini de kolaylaştırıyor:", "The robot doesn't just watch, it saves you steps too:"))
+            VStack(alignment: .leading, spacing: 10) {
+                tip("doc.badge.plus", loc("Bir dosyayı robota sürükle bırak: o sohbete eklenir. Listedeki bir satıra bırakırsan o sohbete.",
+                                          "Drop a file on the robot and it's added to the chat. Drop it on a row in the list for that chat."))
+                tip("plus.bubble", loc("Sağ tık → Yeni sohbet: Claude, ChatGPT ya da son klasörde Claude Code.",
+                                       "Right-click → New chat: Claude, ChatGPT, or Claude Code in the last folder."))
+                tip("camera.viewfinder", loc("Sağ tık → Ekran görüntüsünü sohbete gönder: seçtiğin alan sohbete yapıştırılır.",
+                                             "Right-click → Send a screenshot: the area you select is pasted into the chat."))
+                tip("timer", loc("Sağ tık → Odak turu: 25 dakika çalış, 5 dakika mola; başında ve sonunda haber veririm.",
+                                 "Right-click → Focus round: 25 minutes of work, a 5-minute break; I tell you when each starts and ends."))
+                tip("calendar", loc("Pazartesi sabahı geçen haftanın özeti; Claude Code düzenlerken satır sayısı (+12 −3).",
+                                    "A weekly recap on Monday morning; line counts while Claude Code edits (+12 −3)."))
+                tip("arrow.down.circle", loc("İstersen güncellemeleri kendim kurarım: Ayarlar → Genel → Güncellemeleri otomatik kur.",
+                                             "I can install updates myself: Settings → General → Install updates automatically."))
+            }
+            Spacer(minLength: 0)
         }
     }
 

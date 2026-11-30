@@ -90,3 +90,10 @@ Sosyal önizleme (`social-preview.png`) için Playwright + Chrome kullanılır, 
 - `~/.telepaith/watch-debug.txt`: masaüstü uygulamalarında algılama tutmazsa görülen düğme adları ve metinler.
 - Menü → **Teşhis…**: uygulama başına pencere, yazı kutusu, düğmeler, metin akışı, aşama.
 - `scripts/send-test.sh claude thinking "Deneme"`: sunucuya elle olay gönderir.
+
+## "Neler yeni" penceresi
+
+Güncellemeden sonra robot ilk açılışta yenilikleri balonda söyler. `assets/whatsnew.json`'da bir sürüme `"screen": true` eklenirse
+bunun yerine "Bu sürümde neler var" penceresi açılır (Mac `WhatsNewWindow`, Windows `WhatsNewWindow`); arada atlanan sürümlerin maddeleri de listelenir.
+**Bunu sadece kullanıcı istediğinde işaretle.** Maddelerin başına bir emoji koymak pencerede simge olarak görünür ("📎 Dosya bırak…").
+Pencere sağ tık → Diğer → Neler yeni ile her zaman yeniden açılır.

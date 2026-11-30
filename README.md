@@ -16,7 +16,7 @@
   <a href="https://github.com/onurerensavci/TelepAIth/actions/workflows/build.yml"><img src="https://github.com/onurerensavci/TelepAIth/actions/workflows/build.yml/badge.svg" alt="Build"></a>
 </p>
 
-**TelepAIth**, ekranının köşesinde süzülen, LED nokta gözlü küçük bir robot kafası. Claude ve GPT o an ne yapıyorsa okur, başının üstündeki balonda söyler. İş bitince ya da AI seni beklerken bildirim atar. Claude'dayken gözleri turuncu, GPT'deyken mavi yanar. Claude Code, Codex, Claude ve ChatGPT masaüstü uygulamalarıyla çalışır, istediğin başka bir AI'ı da bağlayabilirsin.
+**TelepAIth**, ekranının köşesinde süzülen, LED nokta gözlü küçük bir robot kafası. Claude ve GPT o an ne yapıyorsa okur, başının üstündeki balonda söyler. İş bitince ya da AI seni beklerken haber verir; açık sohbetlerini bir listede tutar, tıklayınca tam o sohbete götürür. Claude'dayken gözleri turuncu, GPT'deyken mavi yanar. Claude Code, Codex, Claude ve ChatGPT masaüstü uygulamalarıyla çalışır, istediğin başka bir AI'ı da bağlayabilirsin.
 
 <p align="center">
   <img src="assets/readme/states-tr.svg" alt="Robotun durumları: boşta, düşünüyor, okuyor, düzenliyor, komut çalıştırıyor, onay bekliyor (!), soru soruyor (?), bitti (✓), hata, uyuyor, ruh hâlleri ve kış beresi" width="100%">
@@ -69,7 +69,7 @@
 - **Sağ tık menüsünü sen düzenle:** Ayarlar → *Sağ tık menüsü*'nde hangi satırların ana menüde olacağını işaretle, satırları ve ayırıcı çizgileri sürükleyerek sırala, istediğin yere çizgi ekle ya da sil; işaretini kaldırdıkların *Diğer*'in içine gider. Kurulum sihirbazı da ilk açılışta sorar.
 - **Kalkan:** Claude Code `rm -rf`, `git push --force`, `git reset --hard`, `DROP TABLE`, `curl … | sh`, `terraform destroy` gibi riskli bir komut çalıştırmadan önce sana sorar (engellemez, sadece onay sordurur).
 - **Balondan onay, güvenli:** *İzin ver* sadece tamamı balonda okunabilen kısa, tek satırlık bir komutta çıkar. Dosya düzenlemesi ya da uzun komut balondan sadece reddedilebilir; onaylamak için terminale gidersin.
-- **Kullanım sınırları:** Claude Code'un oturum (5 saat) ve haftalık limiti robotun ayaklarının dibinde iki küçük halka olur; sohbet listesinin başında *Oturum %42 · 16:40'ta dolar* yazar. %80'de, %95'te ve limit yenilenince haber verir. Ayarlar → Kodlama ajanları → *Kullanım sınırları* (Claude Code'un durum satırını kullanır, seninki görünmeye devam eder). Halkaları görmek istemezsen Ayarlar → Genel → *Kullanım halkalarını göster*'i kapat.
+- **Kullanım sınırları:** Claude Code'un oturum (5 saat) ve haftalık limiti robotun ayaklarının dibinde iki küçük halka olur; sohbet listesinin başında *Oturum %42 · 16:40'ta dolar* yazar. %80'de, %95'te ve limit yenilenince haber verir. Ayarlar → Kodlama ajanları → *Kullanım sınırları* (Claude Code'un durum satırını kullanır, seninki görünmeye devam eder). Altındaki ayarla sohbet listesindeki oturum/hafta satırını ayrıca kapatabilirsin.
 - **Akıllı uyarılar:** bir sohbet aynı adımda üst üste 3 kez başarısız olunca *takıldı gibi* der; iki sohbet aynı dosyayı düzenlerse uyarır; Claude `git push` yapınca o commit'in CI'sini izleyip *CI geçti* / *CI kırmızı* der (`gh` gerekir); tur bittiğinde 1,5 saattir commit'lenmemiş iş varsa bir kez hatırlatır.
 - **Pil dostu:** boştayken robot yavaşça durur ve yeniden çizilmez (sadece göz kırparken birkaç kare); bir şey olunca hemen canlanır. Sistemde *hareketi azalt* açıksa süzülmez.
 - **Robotun odası:** menüden ya da robota sağ tıklayıp *🏠 Robotun odası*. Solda robotun, seviyesi ve serisi; sağda beş sekme:
@@ -86,7 +86,7 @@
 - Ekran köşelerine yapışır, monitörden monitöre taşınır.
 - **🔒 Kilit** ile olduğu yerde sabitlenir, **📌 Her zaman üstte** ile pencerelerin üstünde durur. Menü çubuğunun (Windows'ta görev çubuğunun) üstüne de çıkabilir.
 - **Boyut:** Ayarlar → Genel → Robot boyutu: Küçük, Orta, Büyük, Çok büyük. Büyük monitörlerde işe yarar.
-- **Kendini günceller:** yarım saatte bir yeni sürüm var mı diye bakar. Varsa alnındaki ışık turuncu yanar; robota tıklayınca ya da sağ tık → *⬆️ Güncelle* ile sormadan kurar, açılınca neyin yeni olduğunu söyler. İstersen Ayarlar → Genel → *Güncellemeleri otomatik kur*'u aç: robot hiçbir sohbet çalışmıyor ya da seni beklemiyorken kendini günceller.
+- **Kendini günceller:** yarım saatte bir yeni sürüm var mı diye bakar. Varsa alnındaki ışık turuncu yanar; robota tıklayınca ya da sağ tık → *⬆️ Güncelle* ile sormadan kurar, açılınca neyin yeni olduğunu söyler; büyük güncellemelerden sonra yenilikleri bir pencerede anlatır (sağ tık → Diğer → *Neler yeni* ile yeniden açılır). İstersen Ayarlar → Genel → *Güncellemeleri otomatik kur*'u aç: robot hiçbir sohbet çalışmıyor ya da seni beklemiyorken kendini günceller.
 
 <p align="center">
   <img src="assets/readme/switch-tr.svg" alt="Claude'a geçince gözler turuncu, ChatGPT ya da Codex'e geçince mavi" width="560">
@@ -110,7 +110,7 @@
    xattr -dr com.apple.quarantine /Applications/TelepAIth.app && open /Applications/TelepAIth.app
    ```
    </details>
-3. **Kurulum sihirbazı:** ilk açılışta çıkan pencere bildirim iznini, Erişilebilirlik iznini (Claude ve ChatGPT uygulamaları için) ve Claude Code / Codex bağlantısını adım adım kurar; bildirimleri, sesi, gardırobu ve efektleri de tanıtır. Sonradan menü → **Kurulum sihirbazı…** ile yeniden açabilirsin.
+3. **Kurulum sihirbazı:** ilk açılışta çıkan pencere bildirim iznini, Erişilebilirlik iznini (Claude ve ChatGPT uygulamaları için) ve Claude Code / Codex bağlantısını adım adım kurar; bildirimleri, sesi, gardırobu ve efektleri, kısayolları (dosya bırak, yeni sohbet, ekran görüntüsü, odak turu) tanıtır ve sağ tık menüsünde ne olacağını sorar. Sonradan menü → **Kurulum sihirbazı…** ile yeniden açabilirsin.
 4. **Bağlantılar** (menü → **Ayarlar… → Bağlantılar**):
 
 | Bağlantı | Ne yapar | Not |
@@ -127,7 +127,7 @@ Hook'lar ayar dosyalarının yedeğini alır, sadece kendi kayıtlarına dokunur
 
 ### Windows (deneysel)
 
-Windows 10 ve 11 için ilk deneme sürümü. Mac'tekinin aynısı: robot, sohbet listesi, Claude/ChatGPT masaüstü uygulamalarını izleme, pencereye uçma, robotun odası ve efektler, odak modu, minik kafalar, günün özeti.
+Windows 10 ve 11 için ilk deneme sürümü. Mac'tekinin aynısı: robot, sohbet listesi, Claude/ChatGPT masaüstü uygulamalarını izleme, pencereye uçma, robotun odası ve efektler, dosya bırakma, yeni sohbet ve ekran görüntüsü, düzenlenebilir sağ tık menüsü, odak modu ve odak turu, minik kafalar, günün ve haftanın özeti.
 
 1. **[Windows paketini indir](https://github.com/onurerensavci/TelepAIth/releases/latest/download/Windows-TelepAIth-x64.zip)**, zip'i bir klasöre çıkar, `TelepAIth.exe`'ye çift tıkla.
 2. Windows **"Bilgisayarınız korundu"** derse: **Ek bilgi → Yine de çalıştır**. (Uygulama imzalı değil, bu uyarı bir kere çıkar.)

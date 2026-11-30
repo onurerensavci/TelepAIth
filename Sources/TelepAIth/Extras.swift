@@ -103,6 +103,7 @@ enum RobotMenu {
         Item(id: "history", emoji: "🕘", tr: "Son olaylar", en: "Recent events", group: 4, defaultMain: false),
         Item(id: "diagnostics", emoji: "🩺", tr: "Teşhis", en: "Diagnostics", group: 4, defaultMain: false),
         Item(id: "bug", emoji: "🐞", tr: "Hata bildir", en: "Report a problem", group: 4, defaultMain: false),
+        Item(id: "whatsnew", emoji: "🎁", tr: "Neler yeni", en: "What's new", group: 4, defaultMain: false),
         Item(id: "hide", emoji: "🙈", tr: "Robotu gizle", en: "Hide robot", group: 5, defaultMain: false),
         Item(id: settingsID, emoji: "⚙️", tr: "Ayarlar", en: "Settings", group: 9, defaultMain: true),
     ]

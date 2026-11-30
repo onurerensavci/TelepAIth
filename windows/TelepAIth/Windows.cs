@@ -461,10 +461,6 @@ internal static class SettingsWindow
             Ui.SwitchCard(L("Eyleme göre emojiler", "Emojis for each action"), null, Prefs.EmojiEnabled, v => Prefs.EmojiEnabled = v, ""),
             Ui.SwitchCard(L("Boştayken laf atsın", "Idle chatter"), L("Arada bir küçük şeyler söyler", "Says little things now and then"), Prefs.IdleChatter, v => Prefs.IdleChatter = v, ""),
             Ui.SwitchCard(L("Windows açılınca başlasın", "Start with Windows"), null, Installer.AutostartEnabled, v => Installer.SetAutostart(v), ""),
-            Ui.SwitchCard(L("Kullanım halkalarını göster", "Show usage rings"),
-                L("Robotun ayaklarının dibindeki iki küçük halka: solda 5 saatlik, sağda haftalık kullanım sınırı",
-                  "The two small rings at the robot's feet: the 5-hour limit on the left, the weekly limit on the right"),
-                Prefs.ShowUsageRings, v => Prefs.ShowUsageRings = v, "\uEA3A"),
             Ui.SwitchCard(L("Güncellemeleri otomatik kur", "Install updates automatically"),
                 L("Yeni sürüm çıkınca, hiçbir sohbet çalışmıyor ya da seni beklemiyorken kendini günceller ve neyin yeni olduğunu söyler",
                   "When a new version is out, it updates itself while no chat is working or waiting for you, then tells you what's new"),
@@ -603,6 +599,13 @@ internal static class SettingsWindow
         items.Add(Ui.SwitchCard("Codex", L("Codex'te bir kere /hooks yazıp onayla", "Type /hooks once in Codex and approve"),
             HookInstaller.IsInstalled(HookTarget.Codex), v => host.SetHook(HookTarget.Codex, v, false), ""));
         items.Add(Ui.SwitchCard(L("Kalkan", "Shield"), L("Tehlikeli komutlardan önce onay iste", "Ask before risky commands"), Prefs.Shield, v => host.SetShield(v), ""));
+        items.Add(Ui.SwitchCard(L("Kullanım sınırları", "Usage limits"),
+            L("Claude Code'un oturum ve haftalık limiti robotun altında iki halka; %80'de, %95'te ve yenilenince haber verir",
+              "Claude Code's session and weekly limits as two rings under the robot; tells you at 80%, 95% and when they reset"),
+            UsageLine.IsConnected(), v => { host.SetUsageLine(v); Rebuild(host); }, "\uEA3A"));
+        if (UsageLine.IsConnected())
+            items.Add(Ui.SwitchCard(L("Sohbet listesinde oturum ve hafta satırı", "Session and week lines in the chat list"), null,
+                Prefs.UsageInList, v => Prefs.UsageInList = v, "\uE9D2"));
         items.Add(Ui.Section(L("Ekstralar", "Extras")));
         items.Add(Ui.SwitchCard(L("Anlatıcı", "Narrator"), L("Claude ne yaptığını kendi cümleleriyle söylesin", "Claude tells what it's doing in its own words"),
             NarratorInstaller.IsInstalled(), v => host.SetNarrator(v), ""));
@@ -617,7 +620,7 @@ internal static class OnboardingWindow
 {
     private static Window? _window;
     private static int _step;
-    private const int Last = 6;
+    private const int Last = 7;
 
     public static void Show(ISettingsHost host)
     {
@@ -675,6 +678,21 @@ internal static class OnboardingWindow
                 Ui.SwitchCard("Codex", L("Codex'te bir kere /hooks yazıp onayla", "Type /hooks once in Codex and approve"), HookInstaller.IsInstalled(HookTarget.Codex), v => host.SetHook(HookTarget.Codex, v, true), "")),
             4 => RoomStep(),
             5 => Ui.Page(
+                Ui.PageTitle(L("Kısayollar ✨", "Shortcuts ✨")),
+                Ui.Para(L("Robot sadece izlemiyor, işini de kolaylaştırıyor:", "The robot doesn't just watch, it saves you steps too:")),
+                Ui.Card(L("Dosya bırak", "Drop a file"), L("Bir dosyayı robota sürükle bırak: o sohbete eklenir. Listedeki bir satıra bırakırsan o sohbete.",
+                    "Drop a file on the robot and it's added to the chat. Drop it on a row in the list for that chat."), null, "\uE8E5"),
+                Ui.Card(L("Yeni sohbet", "New chat"), L("Sağ tık → Yeni sohbet: Claude, ChatGPT ya da son klasörde Claude Code.",
+                    "Right-click → New chat: Claude, ChatGPT, or Claude Code in the last folder."), null, "\uE710"),
+                Ui.Card(L("Ekran görüntüsü", "Screenshot"), L("Sağ tık → Ekran görüntüsünü sohbete gönder: seçtiğin alan sohbete yapıştırılır.",
+                    "Right-click → Send a screenshot: the area you select is pasted into the chat."), null, "\uE722"),
+                Ui.Card(L("Odak turu", "Focus round"), L("25 dakika çalış, 5 dakika mola; başında ve sonunda haber veririm.",
+                    "25 minutes of work, a 5-minute break; I tell you when each starts and ends."), null, "\uE916"),
+                Ui.Card(L("Haftalık özet ve satır sayısı", "Weekly recap and line counts"), L("Pazartesi sabahı geçen hafta; Claude Code düzenlerken +12 −3.",
+                    "Last week on Monday morning; +12 −3 while Claude Code edits."), null, "\uE787"),
+                Ui.Card(L("Otomatik güncelleme", "Automatic updates"), L("İstersen güncellemeleri kendim kurarım: Ayarlar → Genel.",
+                    "I can install updates myself: Settings → General."), null, "\uE896")),
+            6 => Ui.Page(
                 Ui.PageTitle(L("Sağ tık menüsü 🖱️", "Right-click menu 🖱️")),
                 Ui.Card(L("Bunu sonradan Ayarlar → Sağ tık menüsü'nden istediğin zaman değiştirebilirsin.",
                           "You can change this any time later in Settings → Right-click menu."), null, null, "\uE946"),
@@ -910,5 +928,52 @@ internal static class MenuEditor
         for (var x = d; x != null; x = x is Visual ? VisualTreeHelper.GetParent(x) : LogicalTreeHelper.GetParent(x))
             if (x is ButtonBase) return true;
         return false;
+    }
+}
+
+/// <summary>"Bu sürümde neler var" penceresi: güncellemeden sonra, whatsnew.json'da "screen": true işaretli sürümlerde açılır;
+/// sağ tık → Diğer → Neler yeni ile her zaman yeniden açılır. (Mac'te WhatsNewWindow)</summary>
+internal static class WhatsNewWindow
+{
+    private static Window? _window;
+
+    public static void Show(IReadOnlyList<WhatsNew.Entry> entries)
+    {
+        if (entries.Count == 0) return;
+        _window?.Close();
+        var win = Ui.Window(L("Neler yeni", "What's new"), 600, 640);
+        win.Closed += (_, _) => { if (_window == win) _window = null; };
+        _window = win;
+
+        var parts = new List<UIElement>
+        {
+            Ui.PageTitle("🎁 " + L($"TelepAIth {entries[0].Version} geldi!", $"TelepAIth {entries[0].Version} is here!")),
+            Ui.Para(L("Bu sürümde neler var", "What's in this version"), true),
+        };
+        foreach (var e in entries)
+        {
+            if (entries.Count > 1) parts.Add(Ui.Section(e.Version));
+            foreach (var item in e.Items)
+            {
+                var (icon, text) = WhatsNew.SplitIcon(item);
+                var card = Ui.Card((icon ?? "✨") + "   " + text, null, null);
+                card.MinHeight = 44;
+                parts.Add(card);
+            }
+        }
+        parts.Add(Ui.Para(L("Bunu sağ tık → Diğer → Neler yeni'den yeniden açabilirsin.", "Open this again from right-click → More → What's new."), true));
+
+        var bar = Ui.Themed(new DockPanel { LastChildFill = false }, bg: "Side");
+        var ok = Ui.Button(L("Harika!", "Great!"), () => win.Close(), true);
+        ok.Margin = new Thickness(0, 14, 24, 14);
+        ok.IsDefault = true;
+        DockPanel.SetDock(ok, Dock.Right);
+        bar.Children.Add(ok);
+        var root = new DockPanel();
+        DockPanel.SetDock(bar, Dock.Bottom);
+        root.Children.Add(bar);
+        root.Children.Add(Ui.Page(parts.ToArray()));
+        win.Content = root;
+        Ui.Bring(win);
     }
 }

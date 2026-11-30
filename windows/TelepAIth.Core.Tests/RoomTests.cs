@@ -188,7 +188,15 @@ public static partial class Tests
         A.Eq("lock", rmMain[0]);
         A.Eq("settings", rmMain[^1]);
         A.Eq("-", rmMain[4]);
-        A.True(rmMore.SequenceEqual(new[] { "history", "diagnostics", "bug", "hide" }), string.Join(",", rmMore));
+        A.True(rmMore.SequenceEqual(new[] { "history", "diagnostics", "bug", "whatsnew", "hide" }), string.Join(",", rmMore));
+        A.True(RobotMenu.Parse("2|lock,-,settings|lock,mute,settings").More.Contains("whatsnew"), "yeni Diğer satırı Diğer'e");
+        // Neler yeni: maddenin başındaki emoji ayrılır
+        A.Eq(("📎", "Dosya bırak"), WhatsNew.SplitIcon("📎 Dosya bırak"));
+        A.Eq(((string?)null, "Dosya bırak"), WhatsNew.SplitIcon("Dosya bırak"));
+        // Pencere sadece işaretli ("screen") sürümlerde; arada atlanan sürümler de listelenir
+        A.True(WhatsNew.ScreenEntries("0.26.3", "0.27.0").Any(e => e.Version == "0.27.0"), "0.27.0 pencereli");
+        A.True(WhatsNew.ScreenEntries("0.26.1", "0.27.0").Any(e => e.Version == "0.26.2"), "atlanan sürüm de listede");
+        A.Eq(0, WhatsNew.ScreenEntries("0.26.2", "0.26.3").Count);
         A.True(!RobotMenu.Parse(null, extrasOff: true).Main.Contains("newchat"), "eski anahtar kapalıysa Diğer'de");
         var rm2 = RobotMenu.SetShown(rmMain, "lock", false);
         A.True(!rm2.Contains("lock"), "gizlendi");
