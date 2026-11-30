@@ -66,7 +66,7 @@
 - **Günün özeti:** akşam "Claude: 14 iş, 2 sa 10 dk, 31 düzenleme" gibi kısa bir özet verir. **Pazartesi sabahı** da geçen haftayı özetler: toplam süre, biten işler, en çok çalışılan proje, en yoğun gün.
 - **Satır sayısı:** Claude Code bir dosyayı düzenlerken balonda kaç satır eklenip silindiği yazar (*Düzenliyor: RobotView.swift +12 −3*).
 - Bu yenilikler Ayarlar → Genel → *Yeni özellikler*'den tek tek kapatılabilir.
-- **Sağ tık menüsünü sen düzenle:** Ayarlar → *Sağ tık menüsü*'nde hangi satırların ana menüde olacağını işaretle, oklarla sırala; işaretini kaldırdıkların *Diğer*'in içine gider. Kurulum sihirbazı da ilk açılışta sorar.
+- **Sağ tık menüsünü sen düzenle:** Ayarlar → *Sağ tık menüsü*'nde hangi satırların ana menüde olacağını işaretle, satırları ve ayırıcı çizgileri sürükleyerek sırala, istediğin yere çizgi ekle ya da sil; işaretini kaldırdıkların *Diğer*'in içine gider. Kurulum sihirbazı da ilk açılışta sorar.
 - **Kalkan:** Claude Code `rm -rf`, `git push --force`, `git reset --hard`, `DROP TABLE`, `curl … | sh`, `terraform destroy` gibi riskli bir komut çalıştırmadan önce sana sorar (engellemez, sadece onay sordurur).
 - **Balondan onay, güvenli:** *İzin ver* sadece tamamı balonda okunabilen kısa, tek satırlık bir komutta çıkar. Dosya düzenlemesi ya da uzun komut balondan sadece reddedilebilir; onaylamak için terminale gidersin.
 - **Kullanım sınırları:** Claude Code'un oturum (5 saat) ve haftalık limiti robotun ayaklarının dibinde iki küçük halka olur; sohbet listesinin başında *Oturum %42 · 16:40'ta dolar* yazar. %80'de, %95'te ve limit yenilenince haber verir. Ayarlar → Kodlama ajanları → *Kullanım sınırları* (Claude Code'un durum satırını kullanır, seninki görünmeye devam eder).

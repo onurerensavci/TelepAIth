@@ -479,8 +479,8 @@ internal static class SettingsWindow
     private static UIElement MenuPage(ISettingsHost host) =>
         Ui.Page(
             Ui.PageTitle(L("Sağ tık menüsü", "Right-click menu")),
-            Ui.Para(L("İşaretliler robota sağ tıklayınca ana menüde, oklarla seçtiğin sırada çıkar. İşaretini kaldırdıkların Diğer'in içine gider; hiçbiri kaybolmaz.",
-                      "Checked items appear in the main right-click menu in the order you set with the arrows. Unchecked ones move under More; nothing disappears."), true),
+            Ui.Para(L("Satırları ve çizgileri tutup sürükleyerek sırala. İşaretini kaldırdıkların Diğer'in içine gider; hiçbiri kaybolmaz.",
+                      "Drag rows and lines to reorder them. Unchecked items move under More; nothing disappears."), true),
             MenuEditor.Build());
 
     private static UIElement Notifications(ISettingsHost host)
@@ -674,8 +674,8 @@ internal static class OnboardingWindow
                 Ui.PageTitle(L("Sağ tık menüsü 🖱️", "Right-click menu 🖱️")),
                 Ui.Card(L("Bunu sonradan Ayarlar → Sağ tık menüsü'nden istediğin zaman değiştirebilirsin.",
                           "You can change this any time later in Settings → Right-click menu."), null, null, "\uE946"),
-                Ui.Para(L("Robota sağ tıklayınca açılan menüde neler olsun? İşaretliler ana menüde, oklarla sırasını değiştir. İşaretini kaldırdıkların Diğer'in içine gider.",
-                          "What should the robot's right-click menu show? Checked items are in the main menu; use the arrows to reorder. Unchecked ones move under More.")),
+                Ui.Para(L("Robota sağ tıklayınca açılan menüde neler olsun? Satırları ve çizgileri sürükleyip sırala; işaretini kaldırdıkların Diğer'in içine gider.",
+                          "What should the robot's right-click menu show? Drag rows and lines to reorder; unchecked items move under More.")),
                 MenuEditor.Build()),
             _ => Ui.Page(
                 Ui.PageTitle(L("Hazırız 🎉", "All set 🎉")),
@@ -797,10 +797,12 @@ internal static class DiagnosticsWindow
     }
 }
 
-/// <summary>Sağ tık menüsünü düzenle: işaretliler ana menüde (sırası oklarla), işaretsizler "Diğer"in içinde.
+/// <summary>Sağ tık menüsünü düzenle: satırlar ve çizgiler sürükle-bırakla sıralanır, işaretsizler "Diğer"in içinde.
 /// Ayarlar'da ve kurulumda kullanılır; her değişiklikte kendini yeniden çizer (sayfa kaydırması yerinde kalır). (Mac'te MenuEditor)</summary>
 internal static class MenuEditor
 {
+    private const string DragFormat = "telepaith-menu-index";
+
     public static UIElement Build()
     {
         var box = new ContentControl();
@@ -813,36 +815,96 @@ internal static class MenuEditor
     {
         var (main, more) = RobotMenu.Current;
         var panel = new StackPanel();
-        for (var i = 0; i < main.Count; i++) panel.Children.Add(Row(main[i], true, i == 0, i == main.Count - 1, refresh));
+        for (var i = 0; i < main.Count; i++) panel.Children.Add(Row(main[i], i, refresh));
+        var tools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 4) };
+        tools.Children.Add(Ui.Button(L("Çizgi ekle", "Add a line"), () => { RobotMenu.AddSeparator(); refresh(); }));
+        tools.Children.Add(Ui.Button(L("Varsayılana dön", "Reset to default"), () => { RobotMenu.Reset(); refresh(); }));
+        panel.Children.Add(tools);
         if (more.Count > 0)
         {
-            panel.Children.Add(Ui.Section(L("Diğer'in içinde", "Under More")));
-            foreach (var id in more) panel.Children.Add(Row(id, false, true, true, refresh));
+            panel.Children.Add(Ui.Section(L("Diğer'in içinde · işaretlersen menüye eklenir", "Under More · check to add to the menu")));
+            foreach (var id in more)
+            {
+                var info = RobotMenu.Find(id)!;
+                var check = new CheckBox { IsChecked = false, VerticalAlignment = VerticalAlignment.Center };
+                check.Click += (_, _) => { RobotMenu.SetShown(id, true); refresh(); };
+                var card = Ui.Card(info.Title, null, check, info.Glyph, () => { RobotMenu.SetShown(id, true); refresh(); });
+                Compact(card);
+                panel.Children.Add(card);
+            }
         }
-        panel.Children.Add(Ui.Card(L("Ayarlar her zaman menüde kalır", "Settings always stays in the menu"), null,
-            Ui.Button(L("Varsayılana dön", "Reset to default"), () => { RobotMenu.Reset(); refresh(); }), "\uE713"));
         return panel;
     }
 
-    private static UIElement Row(string id, bool shown, bool first, bool last, Action refresh)
+    private static void Compact(Border card)
     {
-        var info = RobotMenu.Find(id)!;
-        var check = new CheckBox { IsChecked = shown, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
-        check.Click += (_, _) => { RobotMenu.SetShown(id, check.IsChecked == true); refresh(); };
-        var right = new StackPanel { Orientation = Orientation.Horizontal };
-        if (shown)
+        card.MinHeight = 40;
+        card.Padding = new Thickness(14, 5, 14, 5);
+    }
+
+    /// <summary>Ana menüdeki bir satır ya da çizgi: tutup sürükleyerek başka bir satırın üstüne bırakılır</summary>
+    private static UIElement Row(string token, int index, Action refresh)
+    {
+        Border card;
+        if (token == RobotMenu.Separator)
         {
-            var up = Ui.Button("\u25B2", () => { RobotMenu.Move(id, -1); refresh(); });
-            up.IsEnabled = !first;
-            var down = Ui.Button("\u25BC", () => { RobotMenu.Move(id, 1); refresh(); });
-            down.IsEnabled = !last;
-            right.Children.Add(up);
-            right.Children.Add(down);
+            var remove = Ui.Button("\u2715", () => { RobotMenu.RemoveAt(index); refresh(); });
+            remove.ToolTip = L("Çizgiyi sil", "Remove line");
+            card = Ui.Card("──────  " + L("çizgi", "line"), null, remove, "\uE76F");
         }
-        right.Children.Add(check);
-        var card = Ui.Card(info.Title, null, right, info.Glyph, () => { RobotMenu.SetShown(id, !shown); refresh(); });
-        card.MinHeight = 44;
-        card.Padding = new Thickness(14, 6, 14, 6);
+        else if (token == RobotMenu.SettingsId)
+        {
+            card = Ui.Card(L("Ayarlar", "Settings"), L("her zaman menüde", "always in the menu"), null, "\uE76F");
+        }
+        else
+        {
+            var info = RobotMenu.Find(token)!;
+            var check = new CheckBox { IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
+            check.Click += (_, _) => { RobotMenu.SetShown(token, false); refresh(); };
+            card = Ui.Card(info.Title, null, check, "\uE76F");
+        }
+        Compact(card);
+        card.Cursor = Cursors.SizeNS;
+        card.ToolTip = L("Sürükleyip sırala", "Drag to reorder");
+        card.AllowDrop = true;
+        Point? start = null;
+        card.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            start = e.OriginalSource is DependencyObject d && IsInsideButton(d) ? null : e.GetPosition(card);
+        };
+        card.PreviewMouseMove += (_, e) =>
+        {
+            if (start is not { } p || e.LeftButton != MouseButtonState.Pressed) return;
+            var now = e.GetPosition(card);
+            if (Math.Abs(now.Y - p.Y) < 6 && Math.Abs(now.X - p.X) < 6) return;
+            start = null;
+            card.Opacity = 0.5;
+            DragDrop.DoDragDrop(card, new DataObject(DragFormat, index), DragDropEffects.Move);
+            card.Opacity = 1;
+        };
+        card.PreviewMouseLeftButtonUp += (_, _) => start = null;
+        card.DragOver += (_, e) =>
+        {
+            e.Effects = e.Data.GetDataPresent(DragFormat) ? DragDropEffects.Move : DragDropEffects.None;
+            if (e.Effects == DragDropEffects.Move) card.SetResourceReference(Border.BorderBrushProperty, "Accent");
+            e.Handled = true;
+        };
+        card.DragLeave += (_, _) => card.SetResourceReference(Border.BorderBrushProperty, "CardBorder");
+        card.Drop += (_, e) =>
+        {
+            card.SetResourceReference(Border.BorderBrushProperty, "CardBorder");
+            if (e.Data.GetData(DragFormat) is not int from || from == index) return;
+            e.Handled = true;
+            RobotMenu.MoveTo(from, index);
+            refresh();
+        };
         return card;
+    }
+
+    private static bool IsInsideButton(DependencyObject d)
+    {
+        for (var x = d; x != null; x = x is Visual ? VisualTreeHelper.GetParent(x) : LogicalTreeHelper.GetParent(x))
+            if (x is ButtonBase) return true;
+        return false;
     }
 }

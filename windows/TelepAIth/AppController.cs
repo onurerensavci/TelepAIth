@@ -213,22 +213,24 @@ internal sealed class AppController : ISettingsHost
         }
         // Düzen Ayarlar → Sağ tık menüsü'nden: işaretliler ana menüde (seçilen sırayla), gerisi "Diğer" altında; Ayarlar her zaman menüde
         var (main, more) = RobotMenu.Current;
-        void Fill(List<MenuEntry?> target, IEnumerable<string> ids)
+        // Ana menü: kullanıcının sırası ve çizgileri (o an gösterilemeyen satırlar atlanır, fazla çizgiler toplanır)
+        var shown = RobotMenu.Normalize(main.Where(t => t == RobotMenu.Separator || t == RobotMenu.SettingsId || RobotMenuEntry(t, current) != null));
+        foreach (var token in shown)
         {
-            int? lastGroup = null;
-            foreach (var id in ids)
-            {
-                if (RobotMenu.Find(id) is not { } info || RobotMenuEntry(id, current) is not { } entry) continue;
-                if (lastGroup is { } g && g != info.Group) target.Add(null);
-                target.Add(entry);
-                lastGroup = info.Group;
-            }
+            if (token == RobotMenu.Separator) entries.Add(null);
+            else if (token == RobotMenu.SettingsId) entries.Add(new MenuEntry(L("Ayarlar", "Settings"), () => SettingsWindow.Show(this), Icon: "\uE713"));
+            else entries.Add(RobotMenuEntry(token, current));
         }
-        Fill(entries, main);
-        if (entries.Count > 0 && entries[^1] != null) entries.Add(null);
-        entries.Add(new MenuEntry(L("Ayarlar", "Settings"), () => SettingsWindow.Show(this), Icon: "\uE713"));
+        // Diğer: işaretsizler, gruplara göre çizgili
         var moreEntries = new List<MenuEntry?>();
-        Fill(moreEntries, more);
+        int? lastGroup = null;
+        foreach (var id in more)
+        {
+            if (RobotMenu.Find(id) is not { } info || RobotMenuEntry(id, current) is not { } entry) continue;
+            if (lastGroup is { } g && g != info.Group) moreEntries.Add(null);
+            moreEntries.Add(entry);
+            lastGroup = info.Group;
+        }
         if (moreEntries.Count > 0) entries.Add(new MenuEntry(L("Diğer", "More"), Icon: "\uE712", Children: moreEntries));
         // En üstte: robotun şu an gösterdiği AI ve ne yaptığı
         if (current != null)

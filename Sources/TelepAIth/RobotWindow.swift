@@ -717,20 +717,22 @@ final class AvatarWindowController: NSObject {
             menu.addItem(.separator())
         }
         let layout = RobotMenu.current()
-        func fill(_ target: NSMenu, _ ids: [String]) {
-            var lastGroup: Int?
-            for id in ids {
-                guard let info = RobotMenu.find(id), let item = robotMenuItem(id) else { continue }
-                if let g = lastGroup, g != info.group { target.addItem(.separator()) }
-                target.addItem(item)
-                lastGroup = info.group
-            }
+        // Ana menü: kullanıcının sırası ve çizgileri (o an gösterilemeyen satırlar atlanır, fazla çizgiler toplanır)
+        let shown = RobotMenu.normalize(layout.main.filter { $0 == RobotMenu.separator || $0 == RobotMenu.settingsID || robotMenuItem($0) != nil })
+        for token in shown {
+            if token == RobotMenu.separator { menu.addItem(.separator()) }
+            else if token == RobotMenu.settingsID { menu.addItem(menuItem("⚙️ " + loc("Ayarlar", "Settings"), #selector(settingsAction))) }
+            else if let item = robotMenuItem(token) { menu.addItem(item) }
         }
-        fill(menu, layout.main)
-        if !menu.items.isEmpty && !(menu.items.last?.isSeparatorItem ?? false) { menu.addItem(.separator()) }
-        menu.addItem(menuItem("⚙️ " + loc("Ayarlar", "Settings"), #selector(settingsAction)))
+        // Diğer: işaretsizler, gruplara göre çizgili
         let more = NSMenu()
-        fill(more, layout.more)
+        var lastGroup: Int?
+        for id in layout.more {
+            guard let info = RobotMenu.find(id), let item = robotMenuItem(id) else { continue }
+            if let g = lastGroup, g != info.group { more.addItem(.separator()) }
+            more.addItem(item)
+            lastGroup = info.group
+        }
         if !more.items.isEmpty {
             let moreItem = NSMenuItem(title: "🧰 " + loc("Diğer", "More"), action: nil, keyEquivalent: "")
             moreItem.submenu = more

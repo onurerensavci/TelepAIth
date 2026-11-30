@@ -66,7 +66,7 @@
 - **Daily summary:** in the evening, a short recap like "Claude: 14 tasks, 2 h 10 min, 31 edits". On **Monday morning** it also sums up last week: total time, finished tasks, top project, busiest day.
 - **Line counts:** while Claude Code edits a file, the bubble shows how many lines were added and removed (*Editing RobotView.swift +12 −3*).
 - Each of these can be turned off in Settings → General → *New features*.
-- **Edit the right-click menu:** in Settings → *Right-click menu*, check what goes in the main menu and reorder it with the arrows; unchecked items move under *More*. The setup assistant asks on first launch too.
+- **Edit the right-click menu:** in Settings → *Right-click menu*, check what goes in the main menu, drag rows and divider lines to reorder, and add or remove lines wherever you like; unchecked items move under *More*. The setup assistant asks on first launch too.
 - **Shield:** before Claude Code runs something risky like `rm -rf`, `git push --force`, `git reset --hard`, `DROP TABLE`, `curl … | sh` or `terraform destroy`, it asks you first (it doesn't block, it just asks).
 - **Safe approvals from the bubble:** *Allow* only shows for a short, one-line command you can read whole in the bubble. A file edit or a long command can only be denied from the bubble; to approve it, go to the terminal.
 - **Usage limits:** Claude Code's session (5-hour) and weekly limits become two small rings at the robot's feet, and the chat list starts with *Session 42% · full at 16:40*. It tells you at 80%, at 95% and when a limit resets. Settings → Coding agents → *Usage limits* (uses Claude Code's status line; yours keeps showing).

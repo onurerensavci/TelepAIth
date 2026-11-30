@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// Odak turu (pomodoro): 25 dakika çalış, 5 dakika mola. Robot başında ve sonunda söyler. (Windows'ta FocusTimer)
 final class FocusTimer {
@@ -71,8 +72,9 @@ enum WeeklyRecap {
     }
 }
 
-/// Robotun sağ tık menüsü: hangi satırlar ana menüde ve hangi sırayla; işaretsizler "Diğer"in içinde.
-/// Ayarlar → Sağ tık menüsü'nden ve kurulum sihirbazında düzenlenir. Güncelle (varsa) en üstte, Ayarlar her zaman menüde. (Windows'ta RobotMenu)
+/// Robotun sağ tık menüsü: ana menüdeki satırlar ve çizgiler, sırasıyla; işaretsizler "Diğer"in içinde.
+/// Ayarlar → Sağ tık menüsü'nden ve kurulum sihirbazında sürükle-bırakla düzenlenir.
+/// "-" bir çizgi, "settings" Ayarlar satırı (her zaman menüde, yeri değişebilir). Güncelle (varsa) en üstte. (Windows'ta RobotMenu)
 enum RobotMenu {
     struct Item {
         let id: String
@@ -83,6 +85,9 @@ enum RobotMenu {
         let defaultMain: Bool
         var title: String { loc(tr, en) }
     }
+
+    static let separator = "-"
+    static let settingsID = "settings"
 
     static let all: [Item] = [
         Item(id: "lock", emoji: "🔒", tr: "Kilitle", en: "Lock", group: 0, defaultMain: true),
@@ -99,46 +104,109 @@ enum RobotMenu {
         Item(id: "diagnostics", emoji: "🩺", tr: "Teşhis", en: "Diagnostics", group: 4, defaultMain: false),
         Item(id: "bug", emoji: "🐞", tr: "Hata bildir", en: "Report a problem", group: 4, defaultMain: false),
         Item(id: "hide", emoji: "🙈", tr: "Robotu gizle", en: "Hide robot", group: 5, defaultMain: false),
+        Item(id: settingsID, emoji: "⚙️", tr: "Ayarlar", en: "Settings", group: 9, defaultMain: true),
     ]
 
     private static let extras: Set<String> = ["newchat", "screenshot", "pomodoro"]
 
     static func find(_ id: String) -> Item? { all.first { $0.id == id } }
 
-    /// Kayıttan menü düzeni: ana menüdekiler (sırasıyla) ve Diğer'dekiler (katalog sırasıyla).
-    /// Kayıtta bilinmeyen yeni satırlar varsayılan yerine gider. extrasOff: eski "Sağ tık menüsünde yeni sohbet…" anahtarı kapalıydı.
+    /// Gruplara göre çizgili liste (varsayılan düzen ve eski kayıtların çevrilmesi için)
+    private static func withGroupSeparators(_ ids: [String]) -> [String] {
+        var list: [String] = []
+        var last: Int?
+        for id in ids {
+            guard let info = find(id) else { continue }
+            if let g = last, g != info.group { list.append(separator) }
+            list.append(id)
+            last = info.group
+        }
+        return list
+    }
+
+    /// Yeni bir satırı Ayarlar'dan (ve üstündeki çizgiden) önceye koy
+    private static func insertBeforeSettings(_ main: inout [String], _ id: String) {
+        guard var at = main.firstIndex(of: settingsID) else { main.append(id); return }
+        if at > 0 && main[at - 1] == separator { at -= 1 }
+        main.insert(id, at: at)
+    }
+
+    /// Kayıttan menü düzeni: ana menü (satırlar ve "-" çizgiler, sırasıyla) ve Diğer'dekiler (katalog sırasıyla).
+    /// Kayıt yoksa varsayılan; eski biçim (çizgisiz) gruplara göre çizgiyle çevrilir; kayıtta bilinmeyen yeni satırlar
+    /// varsayılan yerine (Ayarlar'dan önce) gider. extrasOff: eski "Sağ tık menüsünde yeni sohbet…" anahtarı kapalıydı.
     static func parse(_ raw: String?, extrasOff: Bool = false) -> (main: [String], more: [String]) {
         var main: [String] = []
         var known = Set<String>()
         if let raw = raw, !raw.trimmingCharacters(in: .whitespaces).isEmpty {
             let parts = raw.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-            for id in parts[0].split(separator: ",").map(String.init) where find(id) != nil && !main.contains(id) { main.append(id) }
-            if parts.count > 1 { known.formUnion(parts[1].split(separator: ",").map(String.init)) }
+            let v2 = parts[0] == "2"
+            let tokenPart = v2 ? (parts.count > 1 ? parts[1] : "") : parts[0]
+            let knownPart = v2 ? (parts.count > 2 ? parts[2] : "") : (parts.count > 1 ? parts[1] : "")
+            for t in tokenPart.split(separator: ",").map(String.init) where t == separator || (find(t) != nil && !main.contains(t)) {
+                main.append(t)
+            }
+            if !v2 {
+                main = withGroupSeparators(main.filter { $0 != separator })
+                if !main.contains(settingsID) { main += [separator, settingsID] }
+                known.insert(settingsID)
+            }
+            known.formUnion(knownPart.split(separator: ",").map(String.init))
             known.formUnion(main)
+        } else {
+            main = withGroupSeparators(all.filter { $0.defaultMain && !(extrasOff && extras.contains($0.id)) }.map(\.id))
+            known.formUnion(all.map(\.id))
         }
-        for i in all where !known.contains(i.id) && !main.contains(i.id) {
-            if i.defaultMain && !(raw == nil && extrasOff && extras.contains(i.id)) { main.append(i.id) }
-        }
-        return (main, all.map(\.id).filter { !main.contains($0) })
+        for i in all where !known.contains(i.id) && !main.contains(i.id) && i.defaultMain { insertBeforeSettings(&main, i.id) }
+        if !main.contains(settingsID) { main += [separator, settingsID] }
+        return (main, all.map(\.id).filter { $0 != settingsID && !main.contains($0) })
     }
 
-    static func serialize(_ main: [String]) -> String { main.joined(separator: ",") + "|" + all.map(\.id).joined(separator: ",") }
+    static func serialize(_ main: [String]) -> String {
+        "2|" + main.joined(separator: ",") + "|" + all.map(\.id).joined(separator: ",")
+    }
+
+    /// Menüde gösterilecek hâl: art arda, en baştaki ve en sondaki çizgiler atılır
+    static func normalize(_ tokens: [String]) -> [String] {
+        var list: [String] = []
+        for t in tokens {
+            if t == separator && (list.isEmpty || list.last == separator) { continue }
+            list.append(t)
+        }
+        while list.last == separator { list.removeLast() }
+        return list
+    }
 
     static func current() -> (main: [String], more: [String]) { parse(Preferences.robotMenu, extrasOff: !Preferences.extraMenu) }
+    private static func save(_ main: [String]) { Preferences.robotMenu = serialize(main) }
 
-    /// Satırı ana menüye al (sona) ya da Diğer'e gönder
+    /// Satırı ana menüye al (Ayarlar'dan önce) ya da Diğer'e gönder; Ayarlar her zaman menüde kalır
     static func setShown(_ id: String, _ shown: Bool) {
+        guard id != settingsID, find(id) != nil else { return }
         var list = current().main.filter { $0 != id }
-        if shown && find(id) != nil { list.append(id) }
-        Preferences.robotMenu = serialize(list)
+        if shown { insertBeforeSettings(&list, id) }
+        save(list)
     }
 
-    /// Ana menüde bir satırı yukarı (-1) ya da aşağı (+1) taşı
-    static func move(_ id: String, _ delta: Int) {
+    /// Sürükle-bırak (SwiftUI onMove)
+    static func move(fromOffsets: IndexSet, toOffset: Int) {
         var list = current().main
-        guard let i = list.firstIndex(of: id), list.indices.contains(i + delta) else { return }
-        list.swapAt(i, i + delta)
-        Preferences.robotMenu = serialize(list)
+        list.move(fromOffsets: fromOffsets, toOffset: toOffset)
+        save(list)
+    }
+
+    /// Çizgi ekle (Ayarlar'dan önce; sonra sürükleyip yerine koyulur)
+    static func addSeparator() {
+        var list = current().main
+        list.insert(separator, at: list.firstIndex(of: settingsID) ?? list.count)
+        save(list)
+    }
+
+    /// Bir çizgiyi sil
+    static func remove(at index: Int) {
+        var list = current().main
+        guard list.indices.contains(index), list[index] == separator else { return }
+        list.remove(at: index)
+        save(list)
     }
 
     static func reset() {

@@ -1,5 +1,16 @@
 [
  {
+  "version": "0.26.2",
+  "tr": [
+   "Sağ tık menüsü sürükle-bırakla sıralanıyor (oklar yerine)",
+   "Menüdeki ayırıcı çizgiler de düzenlenebilir: istediğin yere çizgi ekle, istemediğini sil; Ayarlar satırının yeri de değişebilir"
+  ],
+  "en": [
+   "Reorder the right-click menu by drag and drop (instead of arrows)",
+   "Divider lines are editable too: add a line anywhere, remove the ones you don't want; the Settings row can move as well"
+  ]
+ },
+ {
   "version": "0.26.1",
   "tr": [
    "Sağ tık menüsünü düzenleyebilirsin: Ayarlar → Sağ tık menüsü'nde ana menüde ne olacağını seç ve sırala; işaretini kaldırdıkların Diğer'in içine gider",

@@ -123,14 +123,16 @@ struct SettingsView: View {
     // MARK: Sağ tık menüsü
 
     private var menuPage: some View {
-        Form {
-            Section(footer: Text(loc("İşaretliler robota sağ tıklayınca ana menüde, oklarla seçtiğin sırada çıkar. İşaretini kaldırdıkların Diğer'in içine gider; hiçbiri kaybolmaz.",
-                                     "Checked items appear in the main right-click menu in the order you set with the arrows. Unchecked ones move under More; nothing disappears."))
-                        .font(.caption).foregroundColor(.secondary)) {
-                MenuEditor(model: model)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(loc("Satırları ve çizgileri sürükleyip sırala. İşaretini kaldırdıkların Diğer'in içine gider; hiçbiri kaybolmaz.",
+                         "Drag rows and lines to reorder them. Unchecked items move under More; nothing disappears."))
+                    .font(.callout).foregroundColor(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                MenuEditor(model: model, listHeight: 300)
             }
+            .padding(20)
         }
-        .formStyle(.grouped)
     }
 
     // MARK: Genel
@@ -556,10 +558,10 @@ struct OnboardingView: View {
             Text(loc("Bunu sonradan Ayarlar → Sağ tık menüsü'nden istediğin zaman değiştirebilirsin.",
                      "You can change this any time later in Settings → Right-click menu."))
                 .font(.callout.weight(.semibold)).foregroundColor(.accentColor)
-            para(loc("Robota sağ tıklayınca açılan menüde neler olsun? İşaretliler ana menüde, oklarla sırasını değiştir. İşaretini kaldırdıkların Diğer'in içine gider.",
-                     "What should the robot's right-click menu show? Checked items are in the main menu; use the arrows to reorder. Unchecked ones move under More."))
+            para(loc("Robota sağ tıklayınca açılan menüde neler olsun? Satırları ve çizgileri sürükleyip sırala; işaretini kaldırdıkların Diğer'in içine gider.",
+                     "What should the robot's right-click menu show? Drag rows and lines to reorder; unchecked items move under More."))
             ScrollView {
-                MenuEditor(model: model).padding(.trailing, 10)
+                MenuEditor(model: model, listHeight: 210).padding(.trailing, 10)
             }
             .frame(maxHeight: .infinity)
         }
@@ -694,60 +696,86 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
     }
 }
 
-/// Sağ tık menüsünü düzenle: işaretliler ana menüde (sırası oklarla), işaretsizler "Diğer"in içinde.
+/// Sağ tık menüsünü düzenle: satırlar ve çizgiler sürükle-bırakla sıralanır, işaretsizler "Diğer"in içinde.
 /// Ayarlar'da ve kurulum sihirbazında kullanılır. (Windows'ta MenuEditor)
 struct MenuEditor: View {
     @ObservedObject var model: SettingsModel
+    var listHeight: CGFloat = 300
+
+    private struct Row: Identifiable {
+        let index: Int
+        let token: String
+        var id: String { token == RobotMenu.separator ? "sep-\(index)" : token }
+    }
 
     var body: some View {
         let layout = RobotMenu.current()
-        return VStack(alignment: .leading, spacing: 5) {
-            ForEach(Array(layout.main.enumerated()), id: \.element) { i, id in
-                row(id, shown: true, first: i == 0, last: i == layout.main.count - 1)
+        let rows = layout.main.enumerated().map { Row(index: $0.offset, token: $0.element) }
+        return VStack(alignment: .leading, spacing: 8) {
+            List {
+                ForEach(rows) { r in row(r) }
+                    .onMove { from, to in
+                        RobotMenu.move(fromOffsets: from, toOffset: to)
+                        model.changed()
+                    }
             }
-            if !layout.more.isEmpty {
-                Text(loc("Diğer'in içinde", "Under More")).font(.caption).foregroundColor(.secondary).padding(.top, 8)
-                ForEach(layout.more, id: \.self) { id in row(id, shown: false, first: true, last: true) }
-            }
+            .frame(height: listHeight)
             HStack {
-                Text("⚙️ " + loc("Ayarlar her zaman menüde kalır.", "Settings always stays in the menu."))
-                    .font(.caption).foregroundColor(.secondary)
+                Button {
+                    RobotMenu.addSeparator()
+                    model.changed()
+                } label: { Label(loc("Çizgi ekle", "Add a line"), systemImage: "minus") }
                 Spacer()
                 Button(loc("Varsayılana dön", "Reset to default")) {
                     RobotMenu.reset()
                     model.changed()
                 }
             }
-            .padding(.top, 8)
+            if !layout.more.isEmpty {
+                Text(loc("Diğer'in içinde · işaretlersen menüye eklenir", "Under More · check to add to the menu"))
+                    .font(.caption).foregroundColor(.secondary).padding(.top, 4)
+                ForEach(layout.more, id: \.self) { id in
+                    let info = RobotMenu.find(id)
+                    Toggle(isOn: Binding(get: { false }, set: { value in
+                        guard value else { return }
+                        RobotMenu.setShown(id, true)
+                        model.changed()
+                    })) { Text((info?.emoji ?? "") + "  " + (info?.title ?? id)) }
+                    .toggleStyle(.checkbox)
+                }
+            }
         }
         .id(model.revision)
     }
 
-    private func row(_ id: String, shown: Bool, first: Bool, last: Bool) -> some View {
-        let info = RobotMenu.find(id)
-        return HStack(spacing: 6) {
-            Toggle(isOn: Binding(get: { shown }, set: { value in
-                RobotMenu.setShown(id, value)
-                model.changed()
-            })) {
-                Text((info?.emoji ?? "") + "  " + (info?.title ?? id))
-            }
-            .toggleStyle(.checkbox)
-            Spacer()
-            if shown {
+    @ViewBuilder
+    private func row(_ r: Row) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "line.3.horizontal").foregroundColor(.secondary)
+            if r.token == RobotMenu.separator {
+                Rectangle().fill(Color.secondary.opacity(0.45)).frame(height: 1)
+                Text(loc("çizgi", "line")).font(.caption).foregroundColor(.secondary)
                 Button {
-                    RobotMenu.move(id, -1)
+                    RobotMenu.remove(at: r.index)
                     model.changed()
-                } label: { Image(systemName: "chevron.up") }
+                } label: { Image(systemName: "xmark.circle.fill").foregroundColor(.secondary) }
                 .buttonStyle(.borderless)
-                .disabled(first)
-                Button {
-                    RobotMenu.move(id, 1)
+                .help(loc("Çizgiyi sil", "Remove line"))
+            } else if r.token == RobotMenu.settingsID {
+                Text("⚙️  " + loc("Ayarlar", "Settings"))
+                Spacer()
+                Text(loc("her zaman menüde", "always in the menu")).font(.caption).foregroundColor(.secondary)
+            } else {
+                let info = RobotMenu.find(r.token)
+                Toggle(isOn: Binding(get: { true }, set: { value in
+                    guard !value else { return }
+                    RobotMenu.setShown(r.token, false)
                     model.changed()
-                } label: { Image(systemName: "chevron.down") }
-                .buttonStyle(.borderless)
-                .disabled(last)
+                })) { Text((info?.emoji ?? "") + "  " + (info?.title ?? r.token)) }
+                .toggleStyle(.checkbox)
+                Spacer()
             }
         }
+        .padding(.vertical, 2)
     }
 }

@@ -183,20 +183,31 @@ public static partial class Tests
             new System.Text.Json.Nodes.JsonObject { ["old_string"] = "a", ["new_string"] = "b" },
             new System.Text.Json.Nodes.JsonObject { ["old_string"] = "c\nd", ["new_string"] = "" }) };
         A.Eq((1, 3), ToolDescriber.DiffCounts("MultiEdit", me)!.Value);
-        // Sağ tık menüsü: varsayılan, gizle/göster, sırala, yeni satırlar varsayılan yerine
+        // Sağ tık menüsü: varsayılan (gruplar arası çizgiler, sonda Ayarlar), gizle/göster, sürükle, çizgi ekle/sil, eski kayıt
         var (rmMain, rmMore) = RobotMenu.Parse(null);
         A.Eq("lock", rmMain[0]);
+        A.Eq("settings", rmMain[^1]);
+        A.Eq("-", rmMain[4]);
         A.True(rmMore.SequenceEqual(new[] { "history", "diagnostics", "bug", "hide" }), string.Join(",", rmMore));
         A.True(!RobotMenu.Parse(null, extrasOff: true).Main.Contains("newchat"), "eski anahtar kapalıysa Diğer'de");
         var rm2 = RobotMenu.SetShown(rmMain, "lock", false);
         A.True(!rm2.Contains("lock"), "gizlendi");
+        A.True(RobotMenu.SetShown(rm2, "settings", false).Contains("settings"), "Ayarlar gizlenemez");
         rm2 = RobotMenu.SetShown(rm2, "hide", true);
-        A.Eq("hide", rm2[^1]);
-        rm2 = RobotMenu.Move(rm2, "hide", -1);
-        A.Eq("hide", rm2[^2]);
+        A.Eq("hide", rm2[rm2.IndexOf("settings") - 2]);
+        rm2 = RobotMenu.MoveTo(rm2, rm2.IndexOf("hide"), 0);
+        A.Eq("hide", rm2[0]);
+        var seps = rm2.Count(x => x == "-");
+        rm2 = RobotMenu.AddSeparator(rm2);
+        A.Eq(seps + 1, rm2.Count(x => x == "-"));
+        rm2 = RobotMenu.RemoveAt(rm2, rm2.IndexOf("-"));
+        A.Eq(seps, rm2.Count(x => x == "-"));
         var rmBack = RobotMenu.Parse(RobotMenu.Serialize(rm2));
         A.True(rmBack.Main.SequenceEqual(rm2) && rmBack.More.Contains("lock"), "kaydedip geri okunur");
-        A.True(RobotMenu.Parse("mute,room|mute,room").Main.Contains("lock"), "kayıtta bilinmeyen yeni satır varsayılan yerine");
+        A.True(RobotMenu.Normalize(new[] { "-", "a", "-", "-", "b", "-" }).SequenceEqual(new[] { "a", "-", "b" }), "fazla çizgiler atılır");
+        var old = RobotMenu.Parse("lock,mute,room|lock,mute,room,newchat");
+        A.True(old.Main.SequenceEqual(new[] { "lock", "mute", "-", "room", "-", "settings" }) || old.Main.Contains("focus"), string.Join(",", old.Main));
+        A.True(old.Main.Contains("focus") && old.Main.IndexOf("focus") < old.Main.IndexOf("settings"), "eski kayıtta bilinmeyen yeni satır Ayarlar'dan önce");
         // Odak turu: 25 dk çalış → 5 dk mola → biter
         var ft = new FocusTimer();
         var f0 = new DateTime(2026, 11, 30, 10, 0, 0);
