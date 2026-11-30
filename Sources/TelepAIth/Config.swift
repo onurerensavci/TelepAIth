@@ -264,6 +264,11 @@ enum Preferences {
         get { defaults.string(forKey: "lastProjectDir").flatMap { $0.isEmpty ? nil : $0 } }
         set { defaults.set(newValue ?? "", forKey: "lastProjectDir") }
     }
+    /// Robotun ayaklarının dibindeki kullanım halkaları (oturum ve haftalık sınır); Ayarlar → Genel (Windows'ta Prefs.ShowUsageRings)
+    static var showUsageRings: Bool {
+        get { defaults.object(forKey: "showUsageRings") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "showUsageRings") }
+    }
     /// Sağ tık menüsünün düzeni (RobotMenu): "lock,mute,…|bilinen satırlar"; boşsa varsayılan
     static var robotMenu: String? {
         get { defaults.string(forKey: "robotMenu").flatMap { $0.isEmpty ? nil : $0 } }

@@ -176,6 +176,13 @@ struct SettingsView: View {
                            model.host?.followSettingChanged()
                        }))
                 VStack(alignment: .leading, spacing: 2) {
+                    Toggle(loc("Kullanım halkalarını göster", "Show usage rings"),
+                           isOn: model.toggle({ Preferences.showUsageRings }, { Preferences.showUsageRings = $0 }))
+                    Text(loc("Robotun ayaklarının dibindeki iki küçük halka: solda 5 saatlik, sağda haftalık kullanım sınırı.",
+                             "The two small rings at the robot's feet: the 5-hour limit on the left, the weekly limit on the right."))
+                        .font(.caption).foregroundColor(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 2) {
                     Toggle(loc("Güncellemeleri otomatik kur", "Install updates automatically"),
                            isOn: model.toggle({ Preferences.autoUpdate }, { Preferences.autoUpdate = $0 }))
                     Text(loc("Yeni sürüm çıkınca, hiçbir sohbet çalışmıyor ya da seni beklemiyorken kendini günceller ve neyin yeni olduğunu söyler.",

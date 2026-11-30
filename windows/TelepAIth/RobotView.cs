@@ -695,7 +695,7 @@ internal sealed class RobotView : FrameworkElement
             dc.Pop();
         }
         // Kullanım sınırları: ayaklarının dibinde iki küçük halka (solda oturum, sağda hafta)
-        foreach (var w in _avatar.Usage)
+        foreach (var w in Prefs.ShowUsageRings ? _avatar.Usage : new List<UsageWindow>())
         {
             var center = new Point(w.Kind == "five_hour" ? 14 : 86, 94);
             DrawRing(dc, center, 5.5, w.Percent / 100.0, UsageColor(w.Percent, baseColor.Mix(Rgb.White, 0.2)));

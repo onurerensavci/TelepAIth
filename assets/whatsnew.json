@@ -1,5 +1,14 @@
 [
  {
+  "version": "0.26.3",
+  "tr": [
+   "Robotun ayaklarının dibindeki kullanım halkaları açılıp kapatılabiliyor: Ayarlar → Genel → Kullanım halkalarını göster"
+  ],
+  "en": [
+   "The usage rings at the robot's feet can be turned on or off: Settings → General → Show usage rings"
+  ]
+ },
+ {
   "version": "0.26.2",
   "tr": [
    "Sağ tık menüsü sürükle-bırakla sıralanıyor (oklar yerine)",
