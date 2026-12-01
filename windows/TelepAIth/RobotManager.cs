@@ -328,9 +328,18 @@ internal sealed class RobotManager
         }
     }
 
+    /// <summary>Balona tıklayınca: seni bekleyen bir sohbet varsa tam o sohbeti aç (önce büyük kafadaki AI'ınki),
+    /// yoksa büyük kafanın gösterdiği sohbeti; o da yoksa oturumun penceresine git (Mac'te bubbleClicked)</summary>
     private void BubbleClicked()
     {
-        if (_avatar?.Current.Target is { IsEmpty: false } t) Activate(t);
+        if (_avatar == null) return;
+        var now = DateTime.Now;
+        var rows = _avatar.Current.ChatRows(now);
+        var row = rows.FirstOrDefault(r => r.Tone == "waiting")
+                  ?? DisplayPicker.AllChatRows(AllModels, now).FirstOrDefault(r => r.Tone == "waiting")
+                  ?? rows.FirstOrDefault(r => r.SessionId == _avatar.Current.BestSessionId);
+        if (row != null) { OpenChat(row); return; }
+        if (_avatar.Current.Target is { IsEmpty: false } t) Activate(t);
         else OpenCurrentApp();
     }
 

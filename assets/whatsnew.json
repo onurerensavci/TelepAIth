@@ -1,5 +1,14 @@
 [
  {
+  "version": "0.27.2",
+  "tr": [
+   "\"Seni bekliyor\" balonuna tıklayınca tam o bekleyen sohbet açılıyor (eskiden sadece uygulama öne geliyordu)"
+  ],
+  "en": [
+   "Clicking the \"needs you\" bubble opens the exact chat that's waiting (it used to just bring the app forward)"
+  ]
+ },
+ {
   "version": "0.27.1",
   "tr": [
    "Windows'ta da robotun sağ tık menüsündeki satırlar emojili (Mac'teki gibi)"

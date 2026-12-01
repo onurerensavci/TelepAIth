@@ -311,9 +311,17 @@ final class RobotManager {
         }
     }
 
-    /// Balona tıklayınca: o oturumun penceresine/terminaline git; bilinmiyorsa AI uygulamasını aç.
+    /// Balona tıklayınca: seni bekleyen bir sohbet varsa tam o sohbeti aç (önce büyük kafadaki AI'ınki),
+    /// yoksa büyük kafanın gösterdiği sohbeti; o da yoksa oturumun penceresine/terminaline git, bilinmiyorsa AI uygulamasını aç.
     private func bubbleClicked() {
         guard let avatar = avatar else { return }
+        let rows = avatar.current.chatRows()
+        if let row = rows.first(where: { $0.tone == "waiting" })
+            ?? RobotModel.allChatRows(allModels).first(where: { $0.tone == "waiting" })
+            ?? rows.first(where: { $0.sessionID == avatar.current.bestSessionID }) {
+            openChat(row)
+            return
+        }
         if let target = avatar.current.target, !target.isEmpty {
             RobotManager.activate(target)
         } else {
