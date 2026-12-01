@@ -299,6 +299,8 @@ public static class Prefs
     /// <summary>Robota bırakılan dosya sohbete eklenir</summary>
     public static bool DropToChat { get => GetBool("dropToChat", true); set => Set("dropToChat", value); }
     /// <summary>Pazartesi sabahı geçen haftanın özeti</summary>
+    /// <summary>Otomatik efekt gösterilen sohbetin konusuna göre değişsin (kod → kod yağmuru, video → sahne ışıkları…)</summary>
+    public static bool TopicEffects { get => GetBool("topicEffects", true); set => Set("topicEffects", value); }
     public static bool WeeklyRecap { get => GetBool("weeklyRecap", true); set => Set("weeklyRecap", value); }
     /// <summary>Sağ tık menüsünde yeni sohbet, ekran görüntüsü gönder ve odak turu</summary>
     public static bool ExtraMenu { get => GetBool("extraMenu", true); set => Set("extraMenu", value); }

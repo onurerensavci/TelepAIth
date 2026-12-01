@@ -491,14 +491,19 @@ struct EffectsTab: View {
                      "They float around the robot and light up when a task finishes, needs you or fails."))
                 .font(.system(size: 11.5)).foregroundColor(.secondary)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 118, maximum: 150), spacing: 10)], spacing: 10) {
-                card("auto", loc("Otomatik", "Automatic"), loc("Mevsim + duygular", "Season + feelings"), preview: Effects.season(Date()))
+                card("auto", loc("Otomatik", "Automatic"), loc("Sohbet + mevsim", "Chat + season"), preview: Effects.season(Date()))
                 card("off", loc("Kapalı", "Off"), nil, preview: nil)
                 ForEach(Effects.all) { fx in card(fx.id, fx.name, nil, preview: fx.id) }
             }
+            Toggle(loc("Otomatikte sohbetin konusuna göre değişsin", "In Automatic, change with the chat's topic"),
+                   isOn: Binding(get: { Preferences.topicEffects },
+                                 set: { Preferences.topicEffects = $0; model.objectWillChange.send() }))
+                .toggleStyle(.switch)
+                .font(.system(size: 12))
             VStack(alignment: .leading, spacing: 6) {
                 Text(loc("Otomatik mod nasıl seçer?", "How does Automatic choose?")).font(.system(size: 12.5, weight: .semibold))
-                Text(loc("• Mevsime göre: kışın kar, baharda gökkuşağı, yazın güneş, sonbaharda yapraklar. Yılbaşında konfeti, sevgililer gününde kalpler.\n• Sohbette bir duygu geçerse ona göre tepki verir: aşk → kalpler, kutlama → konfeti, övgü → yıldızlar, üzüntü → yağmur, iyi geceler → ateş böcekleri.\n• Robot bir şey yaparken görünür, boşta kalınca yavaşça söner.",
-                         "• By season: snow in winter, a rainbow in spring, sun in summer, leaves in autumn. Confetti on New Year's, hearts on Valentine's Day.\n• Reacts to feelings in a chat: love → hearts, celebration → confetti, praise → stars, sadness → rain, good night → fireflies.\n• Shows while the robot is busy and slowly fades when it's idle."))
+                Text(loc("• Gösterilen sohbetin konusuna göre: kod → kod yağmuru, video/kurgu → sahne ışıkları, müzik → notalar, oyun → pikseller, para → altın paralar, tasarım → boya damlaları, fikir → ampuller, bilim/yapay zekâ → atom, uzay/lansman → kayan yıldızlar, kahve/yemek → buhar, seyahat → bulutlar, doğa → sakura, acil → kıvılcımlar… Sohbet değişince efekt yumuşakça geçer; konusu belli olmayan her sohbete kendi efekti düşer.\n• Mevsime göre: kışın kar, baharda gökkuşağı, yazın güneş, sonbaharda yapraklar. Yılbaşında konfeti, sevgililer gününde kalpler.\n• Sohbette bir duygu geçerse ona göre tepki verir: aşk → kalpler, kutlama → konfeti, övgü → yıldızlar, üzüntü → yağmur, iyi geceler → ateş böcekleri.\n• Robot bir şey yaparken görünür, boşta kalınca yavaşça söner.",
+                         "• By the shown chat's topic: code → code rain, video/editing → spotlights, music → notes, games → pixels, money → gold coins, design → paint splashes, ideas → light bulbs, science/AI → atoms, space/launch → shooting stars, coffee/food → steam, travel → clouds, nature → cherry blossoms, urgent → sparks… When the chat changes, the effect cross-fades; a chat with no clear topic gets its own effect.\n• By season: snow in winter, a rainbow in spring, sun in summer, leaves in autumn. Confetti on New Year's, hearts on Valentine's Day.\n• Reacts to feelings in a chat: love → hearts, celebration → confetti, praise → stars, sadness → rain, good night → fireflies.\n• Shows while the robot is busy and slowly fades when it's idle."))
                     .font(.system(size: 11.5)).foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

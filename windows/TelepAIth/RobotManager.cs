@@ -190,6 +190,8 @@ internal sealed class RobotManager
         var m = Model(e.Source);
         // Otomatik efekt: sohbette bir duygu geçerse (aşk → kalpler, kutlama → konfeti…)
         Effects.Hear(string.Join(" ", new[] { e.Text, e.LastMessage, e.Project }.Where(s => s != null)), DateTime.Now);
+        // Sohbetin konusu: efekt o sohbete göre seçilsin (kod → kod yağmuru, video → sahne ışıkları…)
+        Effects.Learn(e.Source + "/" + e.SessionId, e.Project, string.Join(" ", new[] { e.Text, e.LastMessage }.Where(s => s != null)));
         if (m.Apply(e) is { } notice) Deliver(notice, e.QuietIfForegroundPid);
         ChooseDisplay();
         Changed?.Invoke();

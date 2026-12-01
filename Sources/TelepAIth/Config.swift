@@ -250,6 +250,12 @@ enum Preferences {
         set { defaults.set(newValue, forKey: "dropToChat") }
     }
     /// Pazartesi sabahı geçen haftanın özeti
+    /// Otomatik efekt gösterilen sohbetin konusuna göre değişsin (kod → kod yağmuru, video → sahne ışıkları…)
+    static var topicEffects: Bool {
+        get { defaults.object(forKey: "topicEffects") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "topicEffects") }
+    }
+
     static var weeklyRecap: Bool {
         get { defaults.object(forKey: "weeklyRecap") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "weeklyRecap") }

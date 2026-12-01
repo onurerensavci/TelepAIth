@@ -167,7 +167,8 @@ struct AvatarStage: View {
                        pointer: pointer,
                        bubbleBelow: bubbleBelow,
                        extras: extras,
-                       extrasPoppedAt: extrasPoppedAt)
+                       extrasPoppedAt: extrasPoppedAt,
+                       mainStage: true)
         }
         .frame(width: Layout.baseHeadSize.width, height: Layout.baseHeadSize.height)
         .overlay(alignment: .topTrailing) {
@@ -547,6 +548,8 @@ struct HeadFigure: View {
     var bubbleBelow = false
     var extras: [RobotState] = []
     var extrasPoppedAt: Date = .distantPast
+    /// Ekrandaki asıl robot mu (efekt geçişleri ve sohbete göre efekt sadece onda; odadaki önizleme sade)
+    var mainStage = false
 
     var body: some View {
         let state = model.state
@@ -574,10 +577,14 @@ struct HeadFigure: View {
         let winter = Preferences.winterActive   // kış beresi
         // Efektler (kar, güneş, kalpler…): görünürlüğüyle; robot ses çıkaran bir an yaşayınca canlanır
         let now = Date(timeIntervalSinceReferenceDate: time)
-        let fx = Effects.visible(now, working: state.isWorking)
-        let snow = fx?.id == "winter" ? fx?.alpha ?? 0 : 0
-        let effect = fx?.id == "winter" ? nil : fx
-        let energy = effect == nil ? 0 : Effects.energy(now, working: state.isWorking)
+        // Otomatikte gösterilen sohbetin konusuna göre; efekt değişince eskisi söner, yenisi belirir
+        let chat = model.bestSessionID.map { model.source + "/" + $0 }
+        let layers: [Effects.Layer] = mainStage
+            ? Effects.layers(now, working: state.isWorking, chat: chat)
+            : (Effects.visible(now, working: state.isWorking).map { [Effects.Layer(id: $0.id, alpha: $0.alpha)] } ?? [])
+        let snow = layers.filter { $0.id == "winter" }.reduce(0.0) { $0 + $1.alpha }
+        let effects = layers.filter { $0.id != "winter" }
+        let energy = effects.isEmpty ? 0 : Effects.energy(now, working: state.isWorking)
 
         return ZStack {
             // Gölge ve arkadaki efekt (güneş, gökkuşağı, kuzey ışıkları)
@@ -586,8 +593,8 @@ struct HeadFigure: View {
                     .fill(Color.black.opacity(0.14))
                     .frame(width: Swift.max(24, 58 - lift * 1.5), height: 6)
                     .position(x: 50, y: 96)
-                if let effect = effect, Effects.isBackground(effect.id) {
-                    EffectView(id: effect.id, time: time, energy: energy).opacity(effect.alpha)
+                ForEach(effects.filter { Effects.isBackground($0.id) }) { fx in
+                    EffectView(id: fx.id, time: time, energy: energy).opacity(fx.alpha)
                 }
             }
             .frame(width: 100, height: 100)
@@ -656,8 +663,8 @@ struct HeadFigure: View {
                         .position(x: 50, y: 45)
                         .opacity(snow)
                 }
-                if let effect = effect, !Effects.isBackground(effect.id) {
-                    EffectView(id: effect.id, time: time, energy: energy).opacity(effect.alpha)
+                ForEach(effects.filter { !Effects.isBackground($0.id) }) { fx in
+                    EffectView(id: fx.id, time: time, energy: energy).opacity(fx.alpha)
                 }
             }
             .frame(width: 100, height: 100)

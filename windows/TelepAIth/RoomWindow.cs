@@ -366,14 +366,17 @@ internal static class RoomWindow
             card.MouseLeftButtonUp += (_, _) => { Prefs.Costume = id; Rebuild(); };
             cards.Children.Add(card);
         }
-        Card("auto", L("Otomatik", "Automatic"), L("Mevsim + duygular", "Season + feelings"), Effects.Season(DateTime.Now));
+        Card("auto", L("Otomatik", "Automatic"), L("Sohbet + mevsim", "Chat + season"), Effects.Season(DateTime.Now));
         Card("off", L("Kapalı", "Off"), null, null);
         foreach (var (id, name) in Effects.All) Card(id, name(), null, id);
         page.Children.Add(cards);
+        page.Children.Add(Ui.SwitchCard(L("Otomatikte sohbetin konusuna göre değişsin", "In Automatic, change with the chat's topic"),
+            L("Kapalıysa sadece mevsim ve duygular", "When off, only the season and feelings"), Prefs.TopicEffects, v => Prefs.TopicEffects = v)
+            .Also(b => b.Margin = new Thickness(0, 8, 0, 8)));
         var info = new StackPanel();
         info.Children.Add(T(L("Otomatik mod nasıl seçer?", "How does Automatic choose?"), 12.5, FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 0, 0, 6)));
-        info.Children.Add(T(L("• Mevsime göre: kışın kar, baharda gökkuşağı, yazın güneş, sonbaharda yapraklar. Yılbaşında konfeti, sevgililer gününde kalpler.\n• Sohbette bir duygu geçerse ona göre tepki verir: aşk → kalpler, kutlama → konfeti, övgü → yıldızlar, üzüntü → yağmur, iyi geceler → ateş böcekleri.\n• Robot bir şey yaparken görünür, boşta kalınca yavaşça söner.",
-            "• By season: snow in winter, a rainbow in spring, sun in summer, leaves in autumn. Confetti on New Year's, hearts on Valentine's Day.\n• Reacts to feelings in a chat: love → hearts, celebration → confetti, praise → stars, sadness → rain, good night → fireflies.\n• Shows while the robot is busy and slowly fades when it's idle."), 11.5, muted: true));
+        info.Children.Add(T(L("• Gösterilen sohbetin konusuna göre: kod → kod yağmuru, video/kurgu → sahne ışıkları, müzik → notalar, oyun → pikseller, para → altın paralar, tasarım → boya damlaları, fikir → ampuller, bilim/yapay zekâ → atom, uzay/lansman → kayan yıldızlar, kahve/yemek → buhar, seyahat → bulutlar, doğa → sakura, acil → kıvılcımlar… Sohbet değişince efekt yumuşakça geçer; konusu belli olmayan her sohbete kendi efekti düşer.\n• Mevsime göre: kışın kar, baharda gökkuşağı, yazın güneş, sonbaharda yapraklar. Yılbaşında konfeti, sevgililer gününde kalpler.\n• Sohbette bir duygu geçerse ona göre tepki verir: aşk → kalpler, kutlama → konfeti, övgü → yıldızlar, üzüntü → yağmur, iyi geceler → ateş böcekleri.\n• Robot bir şey yaparken görünür, boşta kalınca yavaşça söner.",
+            "• By the shown chat's topic: code → code rain, video/editing → spotlights, music → notes, games → pixels, money → gold coins, design → paint splashes, ideas → light bulbs, science/AI → atoms, space/launch → shooting stars, coffee/food → steam, travel → clouds, nature → cherry blossoms, urgent → sparks… When the chat changes, the effect cross-fades; a chat with no clear topic gets its own effect.\n• By season: snow in winter, a rainbow in spring, sun in summer, leaves in autumn. Confetti on New Year's, hearts on Valentine's Day.\n• Reacts to feelings in a chat: love → hearts, celebration → confetti, praise → stars, sadness → rain, good night → fireflies.\n• Shows while the robot is busy and slowly fades when it's idle."), 11.5, muted: true));
         page.Children.Add(CardBox(info).Also(b => b.Margin = new Thickness(0, 4, 0, 0)));
         return page;
     }

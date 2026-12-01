@@ -259,6 +259,9 @@ final class RobotManager {
         let m = model(for: event.source)
         // Otomatik efekt: sohbette bir duygu geçerse (aşk → kalpler, kutlama → konfeti…)
         Effects.hear([event.text, event.lastMessage, event.project].compactMap { $0 }.joined(separator: " "))
+        // Sohbetin konusu: efekt o sohbete göre seçilsin (kod → kod yağmuru, video → sahne ışıkları…)
+        Effects.learn(event.source + "/" + event.sessionID, title: event.project,
+                      text: [event.text, event.lastMessage].compactMap { $0 }.joined(separator: " "))
         if let notice = m.apply(event) {
             deliver(notice, quietPID: event.quietIfFrontmostPID)
         }

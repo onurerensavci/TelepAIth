@@ -1,5 +1,20 @@
 [
  {
+  "version": "0.28.0",
+  "tr": [
+   "13 yeni efekt: kod yağmuru, müzik notaları, altın paralar, kayan yıldızlar, pikseller, sahne ışıkları, boya damlaları, fikir ampulleri, kıvılcımlar, kahve buharı, bulutlar, atom ve sakura (toplam 24)",
+   "Otomatik efekt artık gösterilen sohbetin konusuna göre seçiliyor: kod → kod yağmuru, video → sahne ışıkları, müzik → notalar, oyun → pikseller, para → altın paralar…",
+   "Sohbet değişince efekt yumuşakça geçiyor; konusu belli olmayan her sohbete kendi efekti düşüyor",
+   "İstemezsen Robotun odası → Efektler'den konuya göre değişmeyi kapatabilirsin"
+  ],
+  "en": [
+   "13 new effects: code rain, music notes, gold coins, shooting stars, pixels, spotlights, paint splashes, light bulbs, sparks, coffee steam, clouds, atoms and cherry blossoms (24 in total)",
+   "Automatic effects now follow the topic of the chat on show: code → code rain, video → spotlights, music → notes, games → pixels, money → gold coins…",
+   "When the chat changes the effect cross-fades; a chat with no clear topic gets its own effect",
+   "Don't want it? Turn topic switching off in Robot's room → Effects"
+  ]
+ },
+ {
   "version": "0.27.2",
   "tr": [
    "\"Seni bekliyor\" balonuna tıklayınca tam o bekleyen sohbet açılıyor (eskiden sadece uygulama öne geliyordu)"
