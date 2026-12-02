@@ -1,5 +1,14 @@
 [
  {
+  "version": "0.32.1",
+  "tr": [
+   "Gözlüklerde sap ve kayışlar kalktı: yalnızca çerçeve görünüyor (50 gözlüğün hepsinde)"
+  ],
+  "en": [
+   "Glasses no longer have arms or straps: only the frame shows (all 50 pairs)"
+  ]
+ },
+ {
   "version": "0.32.0",
   "tr": [
    "Gardıroba 158 yeni parça: Baş, Gözlük, Yüz ve Yanında yuvalarının her birinde artık en az 50 parça var (toplam 267)",

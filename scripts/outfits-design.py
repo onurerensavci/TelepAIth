@@ -1431,6 +1431,19 @@ ex("trophy","side","Altın kupa","Gold trophy",[
 # Ek parçalar (baş, gözlük, yüz, yan): ayrı dosyada
 exec(open(ROOT / "scripts" / "outfits-more.py",encoding="utf-8").read())
 
+# Gözlüklerde sap ve kayış çizilmez, yalnızca çerçeve kalır: kulağa uzanan çizgiler (ve birkaç özel kayış) atılır
+_ARM=re.compile(r"^M [\d.]+,[\d.]+ L [\d.]+,[\d.]+ M [\d.]+,[\d.]+ L [\d.]+,[\d.]+$")
+_STRAPS={"vr":("rect",lambda r:r[2]==16 and r[3]==10),"eyepatch":("d",lambda d:d.startswith("M 9,37")),"loupe":("d",lambda d:d.startswith("M 9,41")),"sleepmask":("d",lambda d:d.startswith("M 22.6,37.4"))}
+def _is_arm(it,s):
+    if "d" in s and _ARM.match(s["d"]):
+        xs=[float(v) for v in re.findall(r"-?\d+\.?\d*",s["d"])][0::2]
+        if min(xs)<16 and max(xs)>84: return True
+    key,f=_STRAPS.get(it["id"],(None,None))
+    return bool(key and key in s and f(s[key]))
+for d in items:
+    if d["slot"]=="eyes":
+        n=len(d["shapes"]); d["shapes"]=[s for s in d["shapes"] if not _is_arm(d,s)]
+
 
 # Kıyafetler çene noktalarına (y 76…84,5) değmesin: hepsi kafanın biraz altına iner
 CLOTH_DY=4.2
