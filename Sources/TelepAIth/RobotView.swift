@@ -816,7 +816,7 @@ struct FaceView: View {
             VisorGlass()
             OutfitView(items: outfit.filter { ["neck", "face", "eyes"].contains($0.slot) }, theme: themeColor, time: itemTime)
             // Baş parçası (kışın şapka takılı değilse bere); alındaki sağlık ışığı her zaman üstte görünür:
-            // ışığı örten kep ve berede ışığın olduğu yerde delik var
+            // şapkalarda ışığın yeri, ışığın halkasıyla birebir aynı delik (OutfitView kesiyor)
             ZStack {
                 OutfitView(items: headItems, theme: themeColor, time: itemTime)
                 ledView
@@ -1487,6 +1487,13 @@ struct OutfitView: View {
                 return .color(.clear)
             }
             for item in items {
+                // Baş parçalarında alındaki ışığın yeri boş kalır: delik ışığın halkasıyla birebir aynı (Outfits.ledHole)
+                var itemCtx = ctx
+                if item.slot == "head" {
+                    let h = Outfits.ledHole
+                    itemCtx.clip(to: Path(ellipseIn: CGRect(x: h.x - h.r, y: h.y - h.r, width: h.r * 2, height: h.r * 2)),
+                                 options: .inverse)
+                }
                 for s in item.shapes {
                     var path: Path
                     if let d = s.path {
@@ -1498,7 +1505,7 @@ struct OutfitView: View {
                     } else {
                         continue
                     }
-                    var c = ctx
+                    var c = itemCtx
                     if let anim = s.anim {
                         // Hareket: pivot etrafında dönme/ölçek, kayma, saydamlık
                         let m = anim.at(time)

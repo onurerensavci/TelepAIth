@@ -4,7 +4,15 @@ public static partial class Tests
 {
     public static void OutfitsParseAndColors()
     {
-        A.Eq(35, Outfits.All.Count);
+        A.Eq(39, Outfits.All.Count);
+        // Kıyafetler: kraliyet pelerini + 10 yeni; eski boyunluklar yerine gelen kıyafete gider
+        A.Eq(11, Outfits.All.Count(i => i.Slot == "neck"));
+        A.Eq("flannel", Outfits.Find("scarf")!.Id);
+        A.Eq("neonjacket", Outfits.Find("camera")!.Id);
+        A.Eq(4, Outfits.All.Count(i => i.Type == "" || i.Type == null));
+        A.Eq("Kıyafet", Outfits.SlotName("neck"));
+        // Şapka deliği alındaki ışığa birebir oturur (ışığın halkası r 5,5)
+        A.True(Outfits.LedHole == (50, 22.5, 5.5));
         A.True(Outfits.All.All(i => Outfits.Slots.Contains(i.Slot) && i.Shapes.Count > 0 && i.Name.Length > 0));
         A.True(Outfits.All.Select(i => i.Id).Distinct().Count() == Outfits.All.Count);
         // Başarımla açılan parçaların başarımı var
@@ -70,7 +78,7 @@ public static partial class Tests
         var cap = Outfits.Find("beanie")!;
         A.True(!Outfits.Unlocked(cap, new ProgressData()));
         A.True(Outfits.Unlocked(cap, new ProgressData { Turns = 30 }));   // 300 XP = seviye 3
-        A.True(Outfits.UnlockHint(Outfits.Find("scarf")!).Contains("Erkenci"));
+        A.True(Outfits.UnlockHint(Outfits.Find("flannel")!).Contains("Erkenci"));
     }
 
     public static void OutfitTypesAndNews()
@@ -94,7 +102,7 @@ public static partial class Tests
         A.True(pr.TakeOutfitNews().Items.Count == 0);
         for (var i = 0; i < 30; i++) pr.Turn("claude", 60, 1, 1, DateTime.Now, 1);
         var news = pr.TakeOutfitNews();
-        A.True(news.Items.Any(i => i.Id == "beanie") && news.Items.Any(i => i.Id == "lanyard"));
+        A.True(news.Items.Any(i => i.Id == "beanie") && news.Items.Any(i => i.Id == "hoodie"));
         A.True(pr.TakeOutfitNews().Items.Count == 0);
         File.Delete(file);
         var lines = Outfits.NewsLines(news.Items, new List<OutfitType> { Outfits.FindType("king")! });

@@ -445,6 +445,8 @@ struct RoomMiniRobot: View {
             Capsule().fill(Color(nsColor: theme).opacity(0.9)).frame(width: 9, height: 16).position(x: 64, y: 52)
             VisorGlass()
             OutfitView(items: items, theme: theme)
+            // Alındaki ışık (halkası şapkadaki deliği tam doldurur)
+            Circle().fill(Color(red: 0.2, green: 0.83, blue: 0.47).opacity(0.3)).frame(width: 11, height: 11).position(x: 50, y: 22.5)
             Circle().fill(Color(red: 0.2, green: 0.83, blue: 0.47)).frame(width: 5, height: 5).position(x: 50, y: 22.5)
         }
         .frame(width: 100, height: 100)

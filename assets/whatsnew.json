@@ -1,5 +1,18 @@
 [
  {
+  "version": "0.29.0",
+  "tr": [
+   "Gardıropta \"Boyun\" artık \"Kıyafet\": kraliyet pelerininin yanına 10 yeni kıyafet geldi: hip-hop eşofmanı, kapüşonlu, oduncu gömleği, polis üniforması, takım elbise, çizgili tişört, neon ceket, kahraman pelerini, astronot giysisi ve büyücü cübbesi",
+   "Eski boyunluklar kalktı; takılı olan, yerine gelen kıyafetle değişiyor (atkı → oduncu gömleği, kravat → polis üniforması…)",
+   "Şapkaların deliği alındaki ışığa birebir oturuyor; taç ve çift anten ışığa değmiyor"
+  ],
+  "en": [
+   "\"Neck\" in the wardrobe is now \"Clothes\": 10 new outfits join the royal cape: hip-hop tracksuit, hoodie, flannel shirt, police uniform, sharp suit, Breton top, neon jacket, hero cape, space suit and wizard robe",
+   "The old neck pieces are gone; whatever you wore switches to the outfit that replaces it (scarf → flannel shirt, tie → police uniform…)",
+   "Hat holes now fit the forehead light exactly; the crown and twin antennas no longer touch it"
+  ]
+ },
+ {
   "version": "0.28.0",
   "tr": [
    "13 yeni efekt: kod yağmuru, müzik notaları, altın paralar, kayan yıldızlar, pikseller, sahne ışıkları, boya damlaları, fikir ampulleri, kıvılcımlar, kahve buharı, bulutlar, atom ve sakura (toplam 24)",

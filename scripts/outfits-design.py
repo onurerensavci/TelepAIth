@@ -3,7 +3,6 @@
 # 3B görünümlü gardırop: gradyanlar, parlamalar ve temas gölgeleri (100x100 kafa alanı; ışık sol üstten)
 import json, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HOLE=" M 55,22.5 C 55,25.26 52.76,27.5 50,27.5 C 47.24,27.5 45,25.26 45,22.5 C 45,19.74 47.24,17.5 50,17.5 C 52.76,17.5 55,19.74 55,22.5 Z"
 def lin(x1,y1,x2,y2,*stops): return {"lin":[x1,y1,x2,y2],"stops":[[o,c] for o,c in stops]}
 def rad(cx,cy,r,*stops): return {"rad":[cx,cy,r],"stops":[[o,c] for o,c in stops]}
 def P(d,fill=None,stroke=None,w=1):
@@ -31,7 +30,6 @@ THEME=lambda cx,cy,r: rad(cx,cy,r,(0,"theme-light"),(0.55,"theme"),(1,"theme-dar
 GOLD=lambda x1,y1,x2,y2: lin(x1,y1,x2,y2,(0,"#FFF1A8"),(0.35,"#F7CC4A"),(0.75,"#E0A526"),(1,"#A8701A"))
 CREAM=lin(0,14,0,28,(0,"#FFFFFF"),(1,"#DCD5E6"))
 SHADOW="#2A1F4A33"
-def eyelet(): return [E(50,22.5,5.6,5.6,stroke=lin(44,17,56,28,(0,"#FFFFFF"),(1,"#9C98AE")),w=1.8)]
 items=[]
 def item(id,slot,tr,en,shapes,level=None,ach=None,type=None,legendary=False):
     # type: hangi tipin parçası (polis, hipster…); legendary: tipin gizli ödülü (parıltılı, seviyeyle açılır)
@@ -47,8 +45,10 @@ def circ(cx,cy,r):
     k=0.5523*r
     return (f" M {cx+r},{cy} C {cx+r},{cy+k} {cx+k},{cy+r} {cx},{cy+r} C {cx-k},{cy+r} {cx-r},{cy+k} {cx-r},{cy}"
             f" C {cx-r},{cy-k} {cx-k},{cy-r} {cx},{cy-r} C {cx+k},{cy-r} {cx+r},{cy-k} {cx+r},{cy} Z")
-SMALLHOLE=circ(50,22.5,3.4)
-def grommet(): return [E(50,22.5,3.9,3.9,stroke=lin(46,18.5,54,26.5,(0,"#FFFFFF"),(0.5,"#C9C4D8"),(1,"#7E7896")),w=1.1)]
+# Alındaki ışık (50, 22.5) halkasıyla r 5.5: baş parçalarını uygulama bu dairede keser (Outfits.ledHole), delik ışığa birebir oturur.
+# Işığı örten şapkalarda deliğin hemen dışında ince metal halka (iç kenarı tam 5.5)
+LED_R=5.5
+def grommet(): return [E(50,22.5,LED_R+0.55,LED_R+0.55,stroke=lin(43,16,57,29,(0,"#FFFFFF"),(0.5,"#C9C4D8"),(1,"#7E7896")),w=1.1)]
 def _rp(x,y,a,cx,cy):
     r=math.radians(a); dx,dy=x-cx,y-cy
     return round(cx+dx*math.cos(r)-dy*math.sin(r),2), round(cy+dx*math.sin(r)+dy*math.cos(r),2)
@@ -138,7 +138,7 @@ def gem(x,y,r,c1,c2,c3): return E(x,y,r,r,fill=rad(x-r*0.35,y-r*0.4,r*1.3,(0,c1)
 RUBY=("#FFA0A8","#E5484D","#8E1424"); SAPPH=("#A8D4FF","#3E9BFF","#1A55A8"); EMER=("#B8FFD8","#2FBF71","#14713E")
 
 # =====================================================================
-# KODCU 💻 — kulaklık, mikrofon, yaka kartı, lastik ördek; gizli ödül: hacker vizörü
+# KODCU 💻 — kulaklık, mikrofon, kapüşonlu (kıyafetlerde), lastik ördek; gizli ödül: hacker vizörü
 # =====================================================================
 def cup(x,flip):
     return [
@@ -168,19 +168,6 @@ item("mic","face","Yayın mikrofonu","Headset mic",[
   A(E(38.6,74.4,0.8,0.8,fill="#FF5A5F"),"twinkle",1,0.5),
 ],level=2,type="coder")
 
-# Yaka kartı: AI renginde ip, gümüş klips, fotoğraflı kart
-item("lanyard","neck","Yaka kartı","Lanyard",[
-  P("M 27,80 C 33,88 42,90.5 50,90.5 M 73,80 C 67,88 58,90.5 50,90.5",stroke="theme-dark",w=3),
-  P("M 27.5,80.2 C 33.4,87.6 42,89.8 50,89.8 M 72.5,80.2 C 66.6,87.6 58,89.8 50,89.8",stroke="theme-light",w=1.2),
-  R(48.2,89,3.6,3.6,1,fill=SILVER(48,89,52,93)),
-  E(50,104.5,9,1.4,fill="#00000020"),
-  R(42,92,16,12,2.2,fill=lin(42,92,58,104,(0,"#FFFFFF"),(1,"#D6D0E2"))),
-  P("M 44.2,92 L 55.8,92 C 57,92 58,93 58,94.2 L 58,95.4 L 42,95.4 L 42,94.2 C 42,93 43,92 44.2,92 Z",fill="theme"),
-  R(44,97,4.6,5.2,1,fill=lin(44,97,48.6,102,(0,"#C9C4DA"),(1,"#8C88AA"))),
-  E(46.3,98.7,1.1,1.1,fill="#F2EEF8"),
-  P("M 50.4,98 L 56,98 M 50.4,100.2 L 54.6,100.2",stroke="#9C98AE",w=0.9),
-  P("M 43,92.9 L 52,92.9",stroke="#FFFFFF66",w=0.6),
-],ach="firsttouch",type="coder")
 
 # Lastik ördek: hata ayıklamanın sırdaşı; hafifçe sallanır
 DUCK=lambda x1,y1,x2,y2: lin(x1,y1,x2,y2,(0,"#FFF3A0"),(0.5,"#FFD234"),(1,"#E09A12"))
@@ -218,7 +205,7 @@ item("visor","eyes","Hacker vizörü","Hacker visor",[
 ],level=12,type="coder",legendary=True)
 
 # =====================================================================
-# HİPSTER ☕ — bere, yuvarlak gözlük, bıyık, ekose atkı; gizli ödül: gramofon
+# HİPSTER ☕ — bere, yuvarlak gözlük, bıyık, oduncu gömleği (kıyafetlerde); gizli ödül: gramofon
 # =====================================================================
 cuff="M 12,16 L 88,16 C 92.5,16 95.5,19.5 95.5,23 C 95.5,27 92.5,30 88,30 C 70,31.6 30,31.6 12,30 C 7.5,30 4.5,27 4.5,23 C 4.5,19.5 7.5,16 12,16 Z"
 ribs=" ".join(f"M {x},18.6 L {x},28.4" for x in [9,13.5,18,22.5,27,31.5,36,40.5,59.5,64,68.5,73,77.5,82,86.5,91])
@@ -240,7 +227,6 @@ band=shift([
   P("M 11,17.4 L 89,17.4",stroke="#FFFFFF66",w=1.1),
   P("M 9,16.8 C 30,14.6 70,14.6 91,16.8",stroke="#00000026",w=1.2),
 ],0,2)
-band[0]["d"]+=SMALLHOLE
 item("beanie","head","Örgü bere","Beanie",[E(50,32.5,41,3,fill=SHADOW),*dome,*band,*grommet(),*pomp],level=3,type="hipster")
 
 item("round","eyes","Yuvarlak gözlük","Round glasses",[
@@ -257,25 +243,6 @@ item("mustache","face","Gür bıyık","Bushy mustache",[
   P("M 40,65.5 C 43,64.5 46,65 48.5,66.5 M 60,65.5 C 57,64.5 54,65 51.5,66.5",stroke="#FFFFFF33",w=1),
   P("M 34,69 C 36,70.4 39,70.8 41.5,70 M 66,69 C 64,70.4 61,70.8 58.5,70",stroke="#00000033",w=0.8),
 ],level=7,type="hipster")
-
-# Ekose atkı: boynu saran kırmızı ekose, yandan sarkan saçaklı uç
-PLAID=lin(0,80,0,95,(0,"#D9504E"),(0.5,"#B23A3A"),(1,"#7E2228"))
-item("scarf","neck","Ekose atkı","Plaid scarf",[
-  E(50,94,34,2.4,fill=SHADOW),
-  P("M 61,88 L 72,88 L 74.5,104 L 62.5,104 Z",fill=lin(61,88,74,104,(0,"#C24644"),(1,"#7A2026"))),
-  P("M 64.6,88 L 65.5,104 M 69,88 L 70.4,104",stroke="#4E101655",w=1.8),
-  P("M 61.6,93 L 72.8,93 M 62.2,98.6 L 73.6,98.6",stroke="#4E101655",w=1.6),
-  P("M 66.8,88 L 68,104 M 62,95.8 L 73.2,95.8",stroke="#F2C14E77",w=0.6),
-  P("M 63.5,104 L 63.3,107.4 M 66,104 L 66,107.8 M 68.5,104 L 68.7,107.4 M 71,104 L 71.3,107.8 M 73.4,104 L 73.8,107.2",stroke="#9A2C32",w=1.1),
-  P("M 13,84 C 30,79.6 70,79.6 87,84 L 88,90.5 C 70,95 30,95 12,90.5 Z",fill=PLAID),
-  P("M 22,82.4 L 21.4,92.4 M 32,81.4 L 31.7,93.4 M 42,81 L 41.9,93.9 M 58,81 L 58.1,93.9 M 68,81.4 L 68.3,93.4 M 78,82.4 L 78.6,92.4",stroke="#4E101655",w=2.4),
-  P("M 13,87.2 C 30,83.2 70,83.2 87,87.2",stroke="#4E101655",w=2.2),
-  P("M 27,81.9 L 26.6,92.9 M 50,80.9 L 50,94.1 M 73,81.9 L 73.4,92.9",stroke="#F2C14E77",w=0.7),
-  P("M 12.6,89.4 C 30,85.6 70,85.6 87.4,89.4",stroke="#F2C14E66",w=0.7),
-  E(66.5,89.2,6.2,4.6,fill=rad(64.5,87.6,7.5,(0,"#E2605C"),(0.6,"#B23A3A"),(1,"#6E1C22"))),
-  P("M 63,87.4 L 70,91 M 62.4,90.4 L 68.6,87.2",stroke="#4E101644",w=1.2),
-  P("M 17,83.2 C 32,80 68,80 83,83.2",stroke="#FFFFFF44",w=1),
-],ach="early",type="hipster")
 
 # Gizli ödül — Gramofon: ahşap kutu, pirinç boru, borudan yükselen notalar
 BRASS=lambda x1,y1,x2,y2: lin(x1,y1,x2,y2,(0,"#FFF1B0"),(0.35,"#E8C25A"),(0.75,"#C08A2A"),(1,"#7A5214"))
@@ -298,7 +265,7 @@ item("gramophone","side","Gramofon","Gramophone",[
 ],level=15,type="hipster",legendary=True)
 
 # =====================================================================
-# POLİS 🚓 — pilot gözlüğü, düdük, rozetli kravat, telsiz; gizli ödül: sirenli polis şapkası
+# POLİS 🚓 — pilot gözlüğü, düdük, polis üniforması (kıyafetlerde), telsiz; gizli ödül: sirenli polis şapkası
 # =====================================================================
 AVI=lin(0,40,0,63,(0,"#5C8FD0F2"),(0.45,"#1E3550F5"),(1,"#B07A44F0"))
 lens_l="M 19,44 C 19,41.5 21,40.5 24,40.5 L 41,40.5 C 44.5,40.5 46.5,42.5 46.5,46 C 46.5,54 43,62.5 34,62.5 C 25,62.5 19,56 19,48 Z"
@@ -323,19 +290,6 @@ item("whistle","face","Düdük","Whistle",[
   A(P("M 61.2,66.6 L 60.4,63.8 M 63.6,66.4 L 64.6,63.6 M 58.8,67.4 L 56.8,65.6",stroke="#FFFFFFCC",w=0.9),"twinkle",1,0.7),
 ],ach="chatty",type="police")
 
-# Rozetli kravat: beyaz yaka, lacivert kravat, altın iğne; göğüste polis rozeti
-collar=[P("M 39,83.2 L 46.4,83.2 L 48,89.6 L 41.6,88.4 Z",fill=lin(39,83,48,90,(0,"#FFFFFF"),(1,"#CFC8DC")))]
-item("tie","neck","Rozetli kravat","Badge & tie",[
-  E(50,96,14,1.6,fill="#00000022"),
-  *collar, *mirror(collar),
-  P("M 47.4,88.8 L 52.6,88.8 L 55.2,101.4 L 50,106 L 44.8,101.4 Z",fill=NAVY(44,88,56,106)),
-  P("M 46,84 L 54,84 L 52.8,89.4 L 47.2,89.4 Z",fill=NAVY(46,84,54,90)),
-  P("M 48.4,90 L 47,100.6",stroke="#FFFFFF33",w=0.8),
-  R(44.6,94.4,10.8,1.5,0.7,fill=GOLD(44,94,56,96)),
-  P("M 28.6,86.6 L 35.4,86.6 L 35.4,90 C 35.4,92.8 33.4,94.4 32,95 C 30.6,94.4 28.6,92.8 28.6,90 Z",fill=GOLD(28,86,36,95),stroke="#9A6516",w=0.5),
-  P(star(32,90.4,2.2),fill="#FFF6D0"),
-],level=9,type="police")
-
 # Telsiz: siyah gövde, anten, yeşil ekran, yanıp sönen mavi ışık
 item("radio","side","Telsiz","Walkie-talkie",[
   E(107.5,101,7.5,1.5,fill="#00000026"),
@@ -357,7 +311,7 @@ item("sirencap","head","Sirenli polis şapkası","Siren police cap",[
   P("M 13,12 C 30,17 70,17 87,12 L 85,20 C 70,23 30,23 15,20 Z",fill=NAVY(15,12,85,22)),
   P("M 9,11 C 5,3 22,-4 50,-4 C 78,-4 95,3 91,11 C 85,16.5 15,16.5 9,11 Z",fill=rad(40,0,52,(0,"#5A7CD0"),(0.55,"#22377A"),(1,"#101A40"))),
   P("M 14,6 C 24,0 38,-2 50,-2.4",stroke="#FFFFFF44",w=1.8),
-  P("M 15,19 C 30,21.8 70,21.8 85,19 L 85,26 C 70,28.8 30,28.8 15,26 Z"+SMALLHOLE,fill=lin(0,19,0,28,(0,"#3A3A48"),(1,"#0E0E14"))),
+  P("M 15,19 C 30,21.8 70,21.8 85,19 L 85,26 C 70,28.8 30,28.8 15,26 Z",fill=lin(0,19,0,28,(0,"#3A3A48"),(1,"#0E0E14"))),
   P("M 15.6,20.4 C 30,23.2 70,23.2 84.4,20.4",stroke=GOLD(15,20,85,23),w=1),
   P("M 15,26 C 30,28.8 70,28.8 85,26 C 88,28.6 86,31.6 80,33 C 65,35.4 35,35.4 20,33 C 14,31.6 12,28.6 15,26 Z",fill=lin(0,26,0,35,(0,"#4A4A5A"),(1,"#050508"))),
   P("M 24,30.4 C 38,32.4 62,32.4 76,30.4",stroke="#FFFFFF55",w=1),
@@ -374,7 +328,7 @@ item("sirencap","head","Sirenli polis şapkası","Siren police cap",[
 ],level=18,type="police",legendary=True)
 
 # =====================================================================
-# PAZARLAMACI 📣 — fikir ampulü, kalın çerçeve, megafon, ipek fular; gizli ödül: roket
+# PAZARLAMACI 📣 — fikir ampulü, kalın çerçeve, megafon, takım elbise (kıyafetlerde); gizli ödül: roket
 # =====================================================================
 bulb=[
   E(50,-3,13,13,fill=rad(50,-3,13,(0,"#FFE46B66"),(1,"#FFE46B00"))),
@@ -415,18 +369,6 @@ item("megaphone","face","Megafon","Megaphone",[
   *waves,
 ],ach="bigday",type="marketing")
 
-# İpek fular: AI renginde puantiyeli, önde düğümlü
-SILK=lin(26,84,74,104,(0,"theme-light"),(0.5,"theme"),(1,"theme-dark"))
-tails=[P("M 48,92 C 44.6,96.6 41.6,100 38,103 L 43.6,104.6 C 45.8,100.6 48.4,96.6 50,93 Z",fill=SILK)]
-item("silk","neck","İpek fular","Silk scarf",[
-  E(50,95,24,2,fill=SHADOW),
-  P("M 25,83.6 C 37,88.6 63,88.6 75,83.6 L 73.4,89.4 C 62,93 38,93 26.6,89.4 Z",fill=SILK),
-  *tails, *mirror(tails),
-  *[E(x,y,0.9,0.9,fill="#FFFFFF99") for x,y in [(31,87.4),(38,89.4),(45,90.2),(55,90.2),(62,89.4),(69,87.4),(43.4,99.6),(56.6,99.6),(46,95.4),(54,95.4)]],
-  E(50,91,4.6,3.6,fill=rad(48.6,89.8,5.4,(0,"theme-light"),(0.6,"theme"),(1,"theme-dark"))),
-  P("M 28,84.6 C 39,88.6 61,88.6 72,84.6",stroke="#FFFFFF55",w=0.9),
-],ach="polyglot",type="marketing")
-
 # Gizli ödül — Roket: "aya kadar" büyüme; titreyen alev, duman, parıltılar
 item("rocket","side","Roket","Rocket",[
   E(107,101,9,1.5,fill="#00000020"),
@@ -445,15 +387,15 @@ item("rocket","side","Roket","Rocket",[
 ],level=21,type="marketing",legendary=True)
 
 # =====================================================================
-# SANATÇI 🎨 — ressam beresi, kedi göz gözlük, boya lekeleri, çizgili fular; gizli ödül: sihirli palet
+# SANATÇI 🎨 — ressam beresi, kedi göz gözlük, boya lekeleri, çizgili tişört (kıyafetlerde); gizli ödül: sihirli palet
 # =====================================================================
 BERET=rad(36,4,64,(0,"#F07A7A"),(0.55,"#C8323A"),(1,"#701018"))
 item("beret","head","Ressam beresi","Beret",[
-  E(50,31,38,2.6,fill=SHADOW),
+  E(50,32.6,38,2.6,fill=SHADOW),
   P("M 8,18.6 C 4,8.6 20,-0.4 46,-0.4 C 74,-0.4 96,5.6 95,14.6 C 94.4,19.6 86,22 72,22.4 L 28,22.4 C 16,22.4 9,21.6 8,18.6 Z",fill=BERET),
   P("M 14,16.4 C 30,20 70,20 90,15",stroke="#00000030",w=2),
   P("M 18,7.6 C 28,2.6 40,1.4 50,1.4",stroke="#FFFFFF55",w=2.4),
-  P("M 16,20.2 C 32,22.8 68,22.8 84,20.2 L 84.4,26 C 68,28.6 32,28.6 15.6,26 Z"+SMALLHOLE,fill=lin(0,20,0,28,(0,"#A8222C"),(1,"#5A0C14"))),
+  P("M 16,20.2 C 32,22.8 68,22.8 84,20.2 L 84.4,27.6 C 68,30.6 32,30.6 15.6,27.6 Z",fill=lin(0,20,0,30,(0,"#A8222C"),(1,"#5A0C14"))),
   P("M 17,21.4 C 32,24 68,24 83.4,21.4",stroke="#FFFFFF33",w=0.8),
   P("M 55,0 C 55.4,-3 57,-4.6 59.2,-5",stroke="#7A141C",w=2.4),
   *grommet(),
@@ -480,17 +422,6 @@ item("paint","face","Boya lekeleri","Paint splashes",[
   P("M 79.4,72.6 C 79.6,74.6 79.4,76 79,77",stroke="#F2C14E",w=1.4),
 ],level=11,type="artist")
 
-# Çizgili fular: lacivert-beyaz çizgili yaka, yanda düğümlü kırmızı boyunluk
-item("stripes","neck","Çizgili fular","Striped neckerchief",[
-  E(50,96,30,2.2,fill=SHADOW),
-  P("M 20,84 C 36,90 64,90 80,84 L 81.6,92 C 64,97.6 36,97.6 18.4,92 Z",fill=lin(0,84,0,97,(0,"#FFFFFF"),(1,"#D8D2E4"))),
-  P("M 19.4,86.8 C 36,92.6 64,92.6 80.6,86.8 M 18.8,89.6 C 36,95.2 64,95.2 81.2,89.6",stroke="#22377A",w=1.4),
-  P("M 30,86.6 C 38,90 46,90.8 52,90.6 L 50,93.4 C 44,93.6 36,92.6 29,89.6 Z",fill=lin(29,86,52,94,(0,"#FF6A6A"),(1,"#A8202A"))),
-  P("M 31,90.6 C 29,95 27.6,98.6 27,102 L 31.4,101 C 32,97.6 33,94.6 34.4,91.6 Z",fill=lin(27,90,35,102,(0,"#E5383F"),(1,"#8E1420"))),
-  P("M 33.6,91.4 C 34.6,95.6 36.4,98.8 38.6,101.4 L 41,98.4 C 39.2,96.4 37.8,94 37,91.2 Z",fill=lin(33,91,41,101,(0,"#E5383F"),(1,"#8E1420"))),
-  E(33,90.4,3.4,2.8,fill=rad(32,89.4,4,(0,"#FF7A7A"),(0.6,"#D0282F"),(1,"#7A1018"))),
-  P("M 22,85.2 C 37,90.6 63,90.6 78,85.2",stroke="#FFFFFF88",w=0.8),
-],ach="tenhours",type="artist")
 
 # Gizli ödül — Sihirli palet: ahşap palet, gökkuşağı boyalar, sallanan fırçanın ucunda parıltı
 pal_d=("M 100,84 C 104,79.5 113,79 116.5,84 C 119,88 118,95 113,98.5 C 109,101 101,100.5 98.5,96 C 97,93 99.5,91.5 101.5,92 C 103.5,92.5 104.5,90 103,88.5 C 101.5,87.2 99,87 100,84 Z")
@@ -562,7 +493,7 @@ item("scepter","side","Kraliyet asası","Royal scepter",[
 # Gizli ödül — Taç: kadife iç, inciler, mücevherler, arkasında altın ışıltı
 crown=[
   A(E(50,3,30,12,fill=rad(50,3,30,(0,"#FFE08A55"),(1,"#FFE08A00"))),"beat",0.08,0.6,p=[50,3]),
-  E(50,17,23,2.5,fill=SHADOW),
+  E(50,17,23,2,fill=SHADOW),
   P("M 30,12 C 30,1 39,-3 50,-3 C 61,-3 70,1 70,12 Z",fill=rad(44,-1,24,(0,"#E2475E"),(0.6,"#A81E36"),(1,"#5E0F1E"))),
   P("M 28,11 L 26,-1 L 37,6 L 43.5,-4 L 50,-10 L 56.5,-4 L 63,6 L 74,-1 L 72,11 Z",fill=GOLD(28,-10,72,11),stroke="#9A6516",w=0.9),
   P("M 29.5,9 L 28.2,1.6 L 36.4,7.6 M 44.6,-2.8 L 50,-7.8",stroke="#FFFFFF80",w=1.1),
@@ -576,11 +507,12 @@ crown=[
   A(P(sparkle(33,2.7,2.4),fill="#FFFFFF"),"twinkle",1,0.35,p=[33,2.7],o=0.5),
   A(P(sparkle(50,-15.5,2),fill="#FFF6C8"),"twinkle",1,0.35,p=[50,-15.5],o=0.25),
 ]
-item("crown","head","Taç","Crown",crown,level=30,type="king",legendary=True)
+# Taç başın tepesinde oturur, alındaki ışığa değmez
+item("crown","head","Taç","Crown",shift(crown,0,-2),level=30,type="king",legendary=True)
 
 # =====================================================================
 # TEKNOLOG 📡 — kulaklık işçiliğinde cihazlar: metal gövde, AI renginde parlayan parçalar, üstten ışık
-# çift anten, VR gözlüğü, neon maske, retro fotoğraf makinesi, boombox (gizli ödül yok; seviyeyle açılır)
+# çift anten, VR gözlüğü, neon maske, neon ceket (kıyafetlerde), boombox (gizli ödül yok; seviyeyle açılır)
 # =====================================================================
 METAL=lambda x1,y1,x2,y2: lin(x1,y1,x2,y2,(0,"#8C88AA"),(1,"#3C3954"))
 DARKM=lambda x1,y1,x2,y2: lin(x1,y1,x2,y2,(0,"#5A5674"),(1,"#1A1826"))
@@ -604,8 +536,8 @@ def antenna(bx,tx,ty,o):
         *glowball(tx,ty,3.3,o)]
     return [A(x,"sway",5,0.5,p=[bx,13],o=o) for x in sh]
 item("antenna","head","Çift anten","Twin antennas",[
-  P("M 9,38 C 9,8 91,8 91,38",stroke=DARKM(0,10,0,38),w=4.4),
-  P("M 9,38 C 9,8 91,8 91,38",stroke=lin(0,0,100,0,(0,"#6E6A88"),(0.5,"#C9C4DA"),(1,"#5A5674")),w=2),
+  P("M 9,38 C 9,6.6 91,6.6 91,38",stroke=DARKM(0,10,0,38),w=4.4),
+  P("M 9,38 C 9,6.6 91,6.6 91,38",stroke=lin(0,0,100,0,(0,"#6E6A88"),(0.5,"#C9C4DA"),(1,"#5A5674")),w=2),
   P("M 18,22 C 28,14 72,14 82,22",stroke="#FFFFFF44",w=0.9),
   R(3.5,33,10,12,3.5,fill=METAL(3.5,33,13.5,45)), R(5.5,35.5,6,7,2,fill=THEME(7,37,8)),
   R(86.5,33,10,12,3.5,fill=METAL(86.5,33,96.5,45)), R(88.5,35.5,6,7,2,fill=THEME(90,37,8)),
@@ -646,24 +578,6 @@ item("neonmask","face","Neon maske","Neon mask",[
   *filt(26.5), *filt(73.5),
 ],level=22,type="techie")
 
-# Retro fotoğraf makinesi: AI renginde askı, gümüş üst kapak, AI renginde deri kaplama, parlak lens, ara sıra flaş parıltısı
-item("camera","neck","Fotoğraf makinesi","Retro camera",[
-  P("M 27,80 C 30,86 34,89.6 38,91 M 73,80 C 70,86 66,89.6 62,91",stroke="theme-dark",w=2.6),
-  P("M 27.6,80.4 C 30.4,85.8 34.2,89 37.8,90.4 M 72.4,80.4 C 69.6,85.8 65.8,89 62.2,90.4",stroke="theme-light",w=0.8),
-  E(50,106.2,15,1.4,fill="#00000024"),
-  R(35,89,30,16.5,3.2,fill=lin(0,89,0,105.5,(0,"#3A3850"),(1,"#121119"))),
-  R(35,89,30,5.6,2.4,fill=SILVER(35,89,65,95)),
-  R(35,94,30,11.5,2.6,fill=THEME(40,96,26)),
-  P("M 35.6,95.6 L 64.4,95.6",stroke="#00000040",w=0.6),
-  R(38.4,87.4,4.6,2.2,0.8,fill=SILVER(38,87,43,90)),
-  R(55.6,90.2,5.4,2.6,0.8,fill=lin(0,90,0,93,(0,"#A8D4FF"),(1,"#1A3A6A"))),
-  E(50,98.2,7,7,fill=rad(48,96,9,(0,"#E4E0EE"),(0.5,"#8C88AA"),(1,"#2A283C"))),
-  E(50,98.2,5,5,fill=rad(50,98.2,5,(0,"#3A3850"),(1,"#0B0A14"))),
-  E(50,98.2,3.2,3.2,fill=rad(49,97,4.2,(0,"#7FA8E8"),(0.6,"#23407A"),(1,"#0B1020"))),
-  E(48.6,96.8,1.3,0.9,fill="#FFFFFFCC"),
-  P("M 36.4,90.4 L 63.6,90.4",stroke="#FFFFFFCC",w=0.6),
-  A(P(sparkle(59.4,91.4,2.6),fill="#FFFFFF"),"twinkle",1,0.3,p=[59.4,91.4]),
-],level=24,type="techie")
 
 # Boombox: metal kasa, tutma kolu, AI renginde iki hoparlör (bas vurdukça büyür), ışıklı ekolayzer, yükselen notalar
 def speaker(x,o):
@@ -683,7 +597,227 @@ item("boombox","side","Boombox","Boombox",[
   *[A(sh,"rise",9,0.45) for sh in note(118,72)],
 ],level=27,type="techie")
 
+# =====================================================================
+# KIYAFETLER 👕 — kafanın altında omuzlara oturan giysiler (kraliyet pelerini gibi; 100×100 kafa alanında y 80…108)
+# Altısı tiplerin parçası (eski boyunlukların yerine, aynı koşulla açılır), dördü tek başına seviyeyle açılır
+# =====================================================================
+TORSO="M 6,107.5 C 9,95 20,87 33,84.2 L 67,84.2 C 80,87 91,95 94,107.5 Z"
+def _bez(p0,p1,p2,p3,n=24):
+    return [((1-t)**3*p0[0]+3*(1-t)**2*t*p1[0]+3*(1-t)*t*t*p2[0]+t**3*p3[0],
+             (1-t)**3*p0[1]+3*(1-t)**2*t*p1[1]+3*(1-t)*t*t*p2[1]+t**3*p3[1]) for t in [i/n for i in range(1,n+1)]]
+def _poly(d):
+    # M/L/C yolunu çokgene çevir (desen çizgilerini gövdenin içinde tutmak için)
+    toks=re.findall(r"[MLCZ]|-?\d+(?:\.\d+)?",d); pts=[]; i=0; cmd=None
+    while i<len(toks):
+        t=toks[i]
+        if t.isalpha(): cmd=t; i+=1; continue
+        if cmd in("M","L"): pts.append((float(toks[i]),float(toks[i+1]))); i+=2
+        elif cmd=="C":
+            c=[(float(toks[i+k]),float(toks[i+k+1])) for k in (0,2,4)]; pts+=_bez(pts[-1],*c); i+=6
+    return pts
+def _cuts(poly,horizontal,v):
+    out=[]
+    for (x1,y1),(x2,y2) in zip(poly,poly[1:]+poly[:1]):
+        a,b=(y1,y2) if horizontal else (x1,x2)
+        if (a-v)*(b-v)<0:
+            k=(v-a)/(b-a); out.append(x1+(x2-x1)*k if horizontal else y1+(y2-y1)*k)
+    return sorted(out)
+def hlines(d,ys,pad=1.2):
+    # Gövdenin içinde kalan yatay çizgiler
+    poly=_poly(d); seg=[]
+    for y in ys:
+        c=_cuts(poly,True,y)
+        for a,b in zip(c[::2],c[1::2]):
+            if b-a>2*pad: seg.append(f"M {round(a+pad,2)},{y} L {round(b-pad,2)},{y}")
+    return " ".join(seg)
+def vlines(d,xs,pad=1.2,top=None):
+    poly=_poly(d); seg=[]
+    for x in xs:
+        c=_cuts(poly,False,x)
+        for a,b in zip(c[::2],c[1::2]):
+            if top is not None: a=max(a,top)
+            if b-a>2*pad: seg.append(f"M {x},{round(a+pad,2)} L {x},{round(b-pad,2)}")
+    return " ".join(seg)
+def shoulder_light(): return P("M 11,103 C 14,95.6 21,90 29.6,87.4",stroke="#FFFFFF2E",w=1.3)
+
+# Kapüşonlu (kodcu): AI renginde, ensede katlanmış kapüşon, sallanan bağcıklar, göğüste </>
+lace=[A(P("M 45.2,91.6 C 44.8,95 44.6,98 44.2,101",stroke="#F4F1FA",w=1.1),"sway",4,0.6,p=[45.2,91.6]),
+      A(R(43.4,100.6,1.6,3,0.6,fill=SILVER(43,100,45,104)),"sway",4,0.6,p=[45.2,91.6])]
+item("hoodie","neck","Kapüşonlu","Hoodie",[
+  P(TORSO,fill=rad(42,88,52,(0,"theme-light"),(0.5,"theme"),(1,"theme-dark"))),
+  shoulder_light(),
+  P("M 21,89.4 C 27,83.6 38,82.2 50,82.2 C 62,82.2 73,83.6 79,89.4 C 71,93.8 61,95 50,95 C 39,95 29,93.8 21,89.4 Z",fill=lin(0,82,0,95,(0,"theme"),(1,"theme-dark"))),
+  P("M 30,88.8 C 36,86.2 43,85.6 50,85.6 C 57,85.6 64,86.2 70,88.8 C 63.6,91.2 57,91.8 50,91.8 C 43,91.8 36.4,91.2 30,88.8 Z",fill="#00000026"),
+  P("M 23.6,88.4 C 30,84.4 40,83.4 50,83.4",stroke="#FFFFFF44",w=1),
+  *lace, *mirror(lace),
+  E(45.2,91.6,0.9,0.9,fill="#E6E2EE"), E(54.8,91.6,0.9,0.9,fill="#E6E2EE"),
+  P("M 25.6,97.6 L 23.8,99.6 L 25.6,101.6 M 31.4,97.6 L 33.2,99.6 L 31.4,101.6 M 29.4,97.2 L 27.6,102",stroke="#FFFFFFCC",w=0.9),
+  P("M 34,105.2 C 42,103.8 58,103.8 66,105.2",stroke="#00000030",w=1),
+],ach="firsttouch",type="coder")
+
+# Oduncu gömleği (hipster): kırmızı ekose, açık yaka, içinde beyaz tişört
+FLANNEL=lin(0,84,0,108,(0,"#D9504E"),(0.5,"#B23A3A"),(1,"#7E2228"))
+fcol=[P("M 33,83.8 L 43.4,84.2 L 46.2,93.8 L 39.4,89.6 Z",fill=lin(33,84,46,94,(0,"#E2605C"),(1,"#9A2C32")),stroke="#5A121A88",w=0.6)]
+item("flannel","neck","Oduncu gömleği","Flannel shirt",[
+  P(TORSO,fill=FLANNEL),
+  P(vlines(TORSO,[13,20,27,34,66,73,80,87]),stroke="#4E101660",w=2.4),
+  P(hlines(TORSO,[91,97,103]),stroke="#4E101660",w=2.2),
+  P(vlines(TORSO,[16.5,23.5,30.5,69.5,76.5,83.5]),stroke="#F2C14E50",w=0.6),
+  P(hlines(TORSO,[94,100,106]),stroke="#F2C14E44",w=0.6),
+  shoulder_light(),
+  P("M 40.6,84.2 L 59.4,84.2 L 54.6,99.4 C 52,101.8 48,101.8 45.4,99.4 Z",fill=lin(0,84,0,102,(0,"#FFFFFF"),(1,"#DDD6E8"))),
+  P("M 43.2,85.4 C 46,87.4 54,87.4 56.8,85.4",stroke="#00000022",w=0.8),
+  *fcol, *mirror(fcol),
+  E(45.6,103.4,0.85,0.85,fill="#F4EFE6"), E(54.4,103.4,0.85,0.85,fill="#F4EFE6"),
+  R(22.4,94.4,8.6,7.4,1.2,fill="#00000022"), P("M 22.4,96.6 L 31,96.6",stroke="#4E101688",w=0.8),
+],ach="early",type="hipster")
+
+# Polis üniforması: lacivert gömlek, apoletler, sivri yaka, siyah kravat, altın rozet, isimlik
+ep=[P("M 12.6,95.4 L 24.6,89.2 L 27.2,92.6 L 15.4,99.2 Z",fill=lin(12,89,27,99,(0,"#22377A"),(1,"#0A1230"))),
+    P("M 14.6,96.2 L 25.2,90.8",stroke=GOLD(14,90,25,96),w=0.8),
+    E(24.6,91.6,0.95,0.95,fill=GOLD(23.6,90.6,25.6,92.6))]
+pcol=[P("M 34,83.6 L 45.4,84.2 L 48.4,92.8 L 40.2,90.2 Z",fill=lin(34,84,48,93,(0,"#4A6BC0"),(1,"#1A2A60")),stroke="#0A123088",w=0.5)]
+item("uniform","neck","Polis üniforması","Police uniform",[
+  P(TORSO,fill=rad(40,88,54,(0,"#3E5CB0"),(0.55,"#22377A"),(1,"#0C1638"))),
+  shoulder_light(),
+  *ep, *mirror(ep),
+  P("M 47.6,88.4 L 52.4,88.4 L 54.2,102.8 L 50,106.8 L 45.8,102.8 Z",fill=lin(0,88,0,107,(0,"#2E2E3A"),(1,"#08080C"))),
+  P("M 46.6,84.4 L 53.4,84.4 L 52.4,88.8 L 47.6,88.8 Z",fill="#14141C"),
+  *pcol, *mirror(pcol),
+  R(45.6,96.6,8.8,1.3,0.6,fill=GOLD(45,96,55,98)),
+  P("M 26.4,92.6 L 33.6,92.6 L 33.6,96.2 C 33.6,99 31.4,100.6 30,101.2 C 28.6,100.6 26.4,99 26.4,96.2 Z",fill=GOLD(26,92,34,101),stroke="#9A6516",w=0.5),
+  P(star(30,96.2,2),fill="#FFF6D0"),
+  R(64.4,94.8,10.4,2.8,0.8,fill=SILVER(64,94,75,98)),
+  P("M 65.6,96.2 L 72.6,96.2",stroke="#3A385066",w=0.7),
+  A(P(sparkle(33.4,93,1.8),fill="#FFFFFF"),"twinkle",1,0.35,p=[33.4,93]),
+],level=9,type="police")
+
+# Takım elbise (pazarlamacı): AI renginde ceket, çentikli yaka, beyaz gömlek, ince kravat, mendil
+lap=[P("M 33.4,84 L 41.4,84 L 48.6,103.8 L 45.2,104.6 L 37.6,95 L 39.8,92.2 L 34.6,90.2 Z",
+       fill=lin(33,84,48,105,(0,"theme-light"),(0.55,"theme"),(1,"theme-dark")),stroke="#00000030",w=0.6)]
+item("suit","neck","Takım elbise","Sharp suit",[
+  P(TORSO,fill=rad(42,90,52,(0,"theme"),(0.6,"theme-dark"),(1,"#1A1826"))),
+  shoulder_light(),
+  P("M 41,84 L 59,84 L 52.6,101.4 L 50,104.4 L 47.4,101.4 Z",fill=lin(0,84,0,104,(0,"#FFFFFF"),(1,"#DCD6E6"))),
+  P("M 48.4,88.2 L 51.6,88.2 L 52.6,99.8 L 50,103.2 L 47.4,99.8 Z",fill=lin(0,88,0,103,(0,"#3A3850"),(1,"#121119"))),
+  P("M 47.6,84.6 L 52.4,84.6 L 51.6,88.4 L 48.4,88.4 Z",fill="#1A1826"),
+  *lap, *mirror(lap),
+  E(50,106,1.1,1.1,fill="#1A1826"),
+  P("M 22.6,97.8 L 32.6,97.2",stroke="#00000040",w=0.8),
+  P("M 24.4,97.6 L 26.2,94 L 28.2,96.2 L 30.2,93.4 L 31.8,97.2 Z",fill="#FFFFFF"),
+  E(38.4,90.4,0.9,0.9,fill=GOLD(37.4,89.4,39.4,91.4)),
+],ach="polyglot",type="marketing")
+
+# Çizgili tişört (sanatçı): beyaz-lacivert çizgili kayık yaka, yanda düğümlü kırmızı fular, üstünde boya damlaları
+kerchief=[A(P("M 64.4,90.4 L 70.4,99.6 L 66.8,100.2 L 62.8,91.6 Z",fill=lin(62,90,71,100,(0,"#E2475E"),(1,"#8E1424"))),"sway",4,0.5,p=[64,89.4]),
+          A(P("M 63.2,91 L 61.4,100.6 L 58.4,99.2 L 61.6,90.6 Z",fill=lin(58,90,64,101,(0,"#E2475E"),(1,"#8E1424"))),"sway",4,0.5,p=[64,89.4],o=0.3)]
+item("breton","neck","Çizgili tişört","Breton top",[
+  P(TORSO,fill=lin(0,84,0,108,(0,"#FFFFFF"),(1,"#DDD8E8"))),
+  P(hlines(TORSO,[89.5,93.5,97.5,101.5,105.5],pad=1.4),stroke="#22377A",w=1.9),
+  shoulder_light(),
+  P("M 30,83.4 C 40,86.6 60,86.6 70,83.4 L 69.2,87.6 C 60,90.4 40,90.4 30.8,87.6 Z",fill=lin(0,83,0,90,(0,"#E2475E"),(1,"#9A1E30"))),
+  P("M 31.6,84.8 C 41,87.4 59,87.4 68.4,84.8",stroke="#FFFFFF44",w=0.7),
+  *kerchief,
+  E(64,89.4,2.7,2.3,fill=rad(63,88.6,3.2,(0,"#F07A86"),(0.6,"#C8323A"),(1,"#701018"))),
+  P(blob(27,100.6,1.8,3),fill="#3E9BFF"), P(blob(74.6,104,1.5,7),fill="#FFC23E"), P(blob(36.4,105.2,1.2,11),fill="#E5484D"),
+],ach="tenhours",type="artist")
+
+# Neon ceket (teknolog): koyu teknik ceket, dik yaka, fermuar, AI renginde parlayan devre çizgileri ve ışıklı rozet
+circ_l=[P("M 13.6,104.6 L 19.6,97 L 28.4,97 L 32.6,92.4",stroke="theme",w=1.1),
+        A(P("M 13.6,104.6 L 19.6,97 L 28.4,97 L 32.6,92.4",stroke="theme-light",w=1.5),"twinkle",1,0.6),
+        E(32.6,92.4,1.2,1.2,fill="theme-light"),
+        P("M 24,107 L 26.6,101.6 L 36,101.6",stroke="theme",w=0.9),
+        E(36,101.6,0.9,0.9,fill="theme-light")]
+item("neonjacket","neck","Neon ceket","Neon jacket",[
+  P(TORSO,fill=rad(42,90,52,(0,"#4A4760"),(0.6,"#24223A"),(1,"#0E0C18"))),
+  P("M 11,103 C 14,95.6 21,90 29.6,87.4",stroke="#FFFFFF22",w=1.3),
+  *circ_l, *[A(dict(x),"twinkle",1,0.6,o=0.5) if "anim" in x else x for x in mirror(circ_l)],
+  P("M 29.6,84 C 38,82.2 46,81.8 50,81.8 C 54,81.8 62,82.2 70.4,84 L 71,87.8 C 62,90 38,90 29,87.8 Z",fill=lin(0,81,0,90,(0,"#5A5674"),(1,"#1A1826"))),
+  P("M 31,84.8 C 38.6,83.2 45.6,82.9 50,82.9 C 54.4,82.9 61.4,83.2 69,84.8",stroke="#FFFFFF33",w=0.7),
+  P("M 29.6,87 C 38,89 62,89 70.4,87",stroke="theme",w=0.6),
+  P("M 50,87.6 L 50,107.4",stroke="#8C88AA",w=0.9),
+  R(48.8,88.6,2.4,3.6,0.8,fill=SILVER(48,88,51,92)),
+  R(61.8,95.4,9,4.4,1.2,fill="#0E0C18",stroke="theme",sw=0.6),
+  *[A(R(63+i*1.6,98.6-h,0.9,h,0.3,fill="theme-light"),"twinkle",1,1.2,o=i*0.2) for i,h in enumerate([1.6,2.6,1.8,2.8,2])],
+],level=24,type="techie")
+
+# Hip-hop: bol siyah eşofman üstü, omuzlarda beyaz şerit, kalın altın zincir ve pırlantalı madalyon
+def chain(qy,n,y0=85.2,x0=34,x1=66):
+    out=[]
+    for i in range(n+1):
+        t=i/n; x=(1-t)**2*x0+2*(1-t)*t*50+t*t*x1; y=(1-t)**2*y0+2*(1-t)*t*qy+t*t*y0
+        out.append(E(round(x,2),round(y,2),1.05,0.8,fill=GOLD(x-1,y-1,x+1,y+1),stroke="#8A5A12",w=0.3))
+    return out
+hstripe=[P("M 9.4,104.6 C 12,96.4 18.6,90.6 26.4,87.6",stroke="#FFFFFF",w=1.2),
+         P("M 12.4,105.6 C 15,98 21.2,92.6 28.4,89.8",stroke="#FFFFFF",w=1.2)]
+item("hiphop","neck","Hip-hop eşofmanı","Hip-hop tracksuit",[
+  P("M 4,108 C 7,94.6 19,86.4 33,83.6 L 67,83.6 C 81,86.4 93,94.6 96,108 Z",fill=rad(42,90,54,(0,"#4A4A5A"),(0.55,"#24242E"),(1,"#0A0A10"))),
+  *hstripe, *mirror(hstripe),
+  P("M 33.4,84 C 40,88.8 60,88.8 66.6,84",stroke="#5A5A6E",w=1.8),
+  P("M 50,88.4 L 50,107.6",stroke="#5A5A6E",w=0.8),
+  *chain(98,16,x0=37,x1=63),
+  *chain(110,20),
+  R(48.8,95.6,2.4,2.6,0.8,fill=GOLD(48,95,51,98)),
+  E(50,101.6,5.4,5.4,fill=rad(48.4,99.8,6.6,(0,"#FFF6C8"),(0.5,"#E8B83A"),(1,"#8A5A12"))),
+  E(50,101.6,4.1,4.1,stroke="#9A6516",w=0.6),
+  P("M 50,98.6 L 52.8,101.4 L 50,104.8 L 47.2,101.4 Z",fill=rad(49.2,100.4,4,(0,"#FFFFFF"),(0.5,"#BFE0FF"),(1,"#5A8AD0"))),
+  P("M 47.2,101.4 L 52.8,101.4 M 50,98.6 L 48.8,101.4 L 50,104.8 L 51.2,101.4 Z",stroke="#FFFFFF88",w=0.4),
+  A(P(sparkle(53.6,98.2,2.4),fill="#FFFFFF"),"twinkle",1,0.4,p=[53.6,98.2]),
+  A(P(sparkle(41,91.4,1.6),fill="#FFF6C8"),"twinkle",1,0.4,p=[41,91.4],o=0.5),
+],level=20)
+
+# Kahraman pelerini: AI renginde dalgalanan pelerin, lacivert kostüm, altın tokalar, göğüste şimşekli arma
+item("herocape","neck","Kahraman pelerini","Hero cape",[
+  A(P("M -5,110 C -1,96 12,86.4 30,83.4 L 70,83.4 C 88,86.4 101,96 105,110 Z",fill=rad(50,88,58,(0,"theme-light"),(0.45,"theme"),(1,"theme-dark"))),"sway",1.6,0.35,p=[50,84]),
+  A(P("M 4,106 C 8,98 14,92 22,88 M 96,106 C 92,98 86,92 78,88",stroke="#00000026",w=1.4),"sway",1.6,0.35,p=[50,84]),
+  P("M 15,108 C 17.6,96 26,88.4 36,85.6 L 64,85.6 C 74,88.4 82.4,96 85,108 Z",fill=rad(44,92,40,(0,"#4A5E9E"),(0.55,"#26346A"),(1,"#121A3A"))),
+  P("M 19.6,104 C 22,96.4 28,91 35,88.4",stroke="#FFFFFF2E",w=1.1),
+  P("M 50,90.4 L 58.4,96.4 L 50,105.6 L 41.6,96.4 Z",fill=GOLD(42,90,58,106),stroke="#9A6516",w=0.6),
+  P("M 51.6,92.8 L 46.4,98.4 L 49.8,98.4 L 48.2,103.6 L 53.8,97.2 L 50.4,97.2 Z",fill="theme-dark"),
+  E(32.6,86.6,2.2,2.2,fill=rad(31.8,85.8,2.8,(0,"#FFF6C8"),(0.55,"#E8B83A"),(1,"#8A5A12"))),
+  E(67.4,86.6,2.2,2.2,fill=rad(66.6,85.8,2.8,(0,"#FFF6C8"),(0.55,"#E8B83A"),(1,"#8A5A12"))),
+  A(P(sparkle(57,92.4,1.8),fill="#FFFFFF"),"twinkle",1,0.4,p=[57,92.4]),
+],level=23)
+
+# Astronot giysisi: beyaz giysi, gümüş boyun halkası, AI renginde görev arması, yanıp sönen kontrol paneli, hortum
+item("spacesuit","neck","Astronot giysisi","Space suit",[
+  P(TORSO,fill=lin(0,84,0,108,(0,"#FFFFFF"),(0.6,"#E6E2EE"),(1,"#B4AECB"))),
+  P("M 14,101 C 18,95 24,90.6 32,88.4 M 86,101 C 82,95 76,90.6 68,88.4 M 18,105.4 C 36,103.4 64,103.4 82,105.4",stroke="#9C98AE99",w=0.8),
+  shoulder_light(),
+  P("M 25.6,87.4 C 31.6,82.6 41,81.4 50,81.4 C 59,81.4 68.4,82.6 74.4,87.4 C 66.4,91.2 58,92.2 50,92.2 C 42,92.2 33.6,91.2 25.6,87.4 Z",fill=lin(0,81,0,92,(0,"#FFFFFF"),(0.45,"#C9C6D6"),(1,"#6E6A88"))),
+  P("M 29,87 C 35,83.8 42,83 50,83 C 58,83 65,83.8 71,87",stroke="#FFFFFFCC",w=0.8),
+  P("M 27.4,88.6 C 34,91.4 42,92.2 50,92.2 C 58,92.2 66,91.4 72.6,88.6",stroke="#5A5674",w=0.7),
+  R(40.6,94.2,18.8,9.4,2,fill=lin(0,94,0,104,(0,"#E4E0EE"),(1,"#9C98AE")),stroke="#6E6A88",sw=0.5),
+  A(E(44.4,97.4,1.15,1.15,fill="#FF5A5F"),"twinkle",1,0.7),
+  A(E(48.2,97.4,1.15,1.15,fill="#3DDC84"),"twinkle",1,0.7,o=0.5),
+  R(51.4,95.8,6,3.4,0.6,fill="#0E0C18"),
+  *[A(R(52.2+i*1.3,98.6-h,0.8,h,0.2,fill="theme-light"),"twinkle",1,1.1,o=i*0.25) for i,h in enumerate([1.2,2.2,1.6,2.4])],
+  E(44.8,100.8,1.3,1.3,stroke="#5A5674",w=0.6), P("M 44.8,100.8 L 45.6,100",stroke="#5A5674",w=0.5),
+  P("M 49,101.6 L 57.6,101.6",stroke="#6E6A88",w=0.7),
+  E(24,95.6,3.6,3.6,fill=THEME(23,94.6,4.4),stroke="#FFFFFF",w=0.6),
+  P(star(24,95.8,1.9),fill="#FFFFFF"),
+  P("M 60.4,104.4 C 66,107.4 72,106.6 76,102.6",stroke="#6E6A88",w=1.8),
+  P("M 60.8,103.8 C 66,106.6 71.6,105.8 75.4,102.2",stroke="#FFFFFF66",w=0.6),
+],level=26)
+
+# Büyücü cübbesi: lacivert-mor cübbe, dik yaka, altın şerit ve toka, işlemeli ay ve parlayan yıldızlar
+wcol=[P("M 30,84.4 L 45.4,84.4 L 39.4,95.6 C 34,94.6 27,93.2 21.4,91.4 Z",fill=lin(22,84,45,96,(0,"#8A6EE0"),(1,"#2A1A6A")),stroke=GOLD(22,84,45,96),w=0.7)]
+item("wizard","neck","Büyücü cübbesi","Wizard robe",[
+  P(TORSO,fill=rad(42,90,54,(0,"#6E52C8"),(0.55,"#3A2490"),(1,"#160C44"))),
+  shoulder_light(),
+  P("M 45.4,84.4 L 54.6,84.4 L 56.4,107.6 L 43.6,107.6 Z",fill=lin(0,84,0,108,(0,"#2A1A6A"),(1,"#0E0630"))),
+  P("M 45.4,84.4 L 43.6,107.6 M 54.6,84.4 L 56.4,107.6",stroke=GOLD(44,84,56,108),w=1.4),
+  *wcol, *mirror(wcol),
+  P("M 42,86.6 C 45.4,88.4 54.6,88.4 58,86.6",stroke=GOLD(42,86,58,89),w=0.8),
+  E(50,87.6,2.3,2.3,fill=rad(49.2,86.8,2.9,(0,"#FFF6C8"),(0.55,"#E8B83A"),(1,"#8A5A12"))),
+  gem(50,87.6,1.1,*SAPPH),
+  P("M 27.6,89.8 C 24.6,90.6 23.2,93.2 23.8,95.6 C 24.4,97.8 27,99.2 29.4,98.4 C 27,97.6 25.6,95.4 26.2,93 C 26.6,91.6 27.2,90.6 27.6,89.8 Z",fill=GOLD(23,89,30,99)),
+  *[A(P(sparkle(x,y,r),fill="#FFF1B0"),"twinkle",1,0.35,p=[x,y],o=o) for x,y,r,o in [(33.6,101.6,1.8,0),(20.6,103.4,1.4,0.35),(70.4,93.6,1.9,0.15),(78.6,101.4,1.5,0.6),(64.6,104.6,1.3,0.8)]],
+  *[E(x,y,0.55,0.55,fill="#FFF1B0AA") for x,y in [(38,95),(74,98.6),(29,105.6),(61,98)]],
+],level=28)
+
 order={"coder":0,"hipster":1,"police":2,"marketing":3,"artist":4,"king":5,"techie":6}
-items.sort(key=lambda d:(order[d["type"]],d.get("legendary",False),d.get("level",0)))
+# Tipsiz parçalar (tek başına kıyafetler) en sonda, seviyeye göre
+items.sort(key=lambda d:(order.get(d["type"] or "",7),d.get("legendary",False),d.get("level",0)))
 json.dump(items,open(ROOT / 'assets/outfits.json','w',encoding='utf-8'),ensure_ascii=False,indent=1)
 print(len(items))

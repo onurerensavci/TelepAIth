@@ -69,6 +69,7 @@ final class RobotManager {
     }
 
     func start() {
+        Outfits.migrateWorn()
         let sources = Preferences.knownSources.isEmpty ? ["claude"] : Preferences.knownSources
         for source in sources { model(for: source) }
 

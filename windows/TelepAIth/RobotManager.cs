@@ -68,6 +68,7 @@ internal sealed class RobotManager
 
     public void Start()
     {
+        Outfits.MigrateWorn();
         var known = KnownSources;
         if (known.Count == 0) known.Add("claude");
         foreach (var s in known) Model(s);

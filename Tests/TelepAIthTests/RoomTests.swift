@@ -9,7 +9,14 @@ final class RoomTests: XCTestCase {
     }
 
     func testOutfitsParseAndColors() {
-        XCTAssertEqual(Outfits.all.count, 35)
+        XCTAssertEqual(Outfits.all.count, 39)
+        // Kıyafetler: kraliyet pelerini + 10 yeni; eski boyunluklar yerine gelen kıyafete gider
+        XCTAssertEqual(Outfits.all.filter { $0.slot == "neck" }.count, 11)
+        XCTAssertEqual(Outfits.find("scarf")?.id, "flannel")
+        XCTAssertEqual(Outfits.find("camera")?.id, "neonjacket")
+        XCTAssertEqual(Outfits.all.filter { $0.type.isEmpty }.count, 4)
+        // Şapka deliği alındaki ışığa birebir oturur (ışığın halkası r 5,5)
+        XCTAssertTrue(Outfits.ledHole == (50, 22.5, 5.5))
         XCTAssertTrue(Outfits.all.allSatisfy { Outfits.slots.contains($0.slot) && !$0.shapes.isEmpty && !$0.name.isEmpty })
         XCTAssertEqual(Set(Outfits.all.map(\.id)).count, Outfits.all.count)
         XCTAssertTrue(Outfits.all.compactMap(\.achievement).allSatisfy { Achievements.find($0) != nil })
@@ -69,7 +76,7 @@ final class RoomTests: XCTestCase {
         var rich = ProgressData()
         rich.turns = 30
         XCTAssertTrue(Outfits.unlocked(cap, rich))
-        XCTAssertTrue(Outfits.unlockHint(Outfits.find("scarf")!).contains("Erkenci"))
+        XCTAssertTrue(Outfits.unlockHint(Outfits.find("flannel")!).contains("Erkenci"))
         // Eski kayıt (eksik alanlar) okunur
         let old = try! JSONDecoder().decode(ProgressData.self, from: Data(#"{"turns":5}"#.utf8))
         XCTAssertEqual(old.turns, 5)
@@ -94,7 +101,7 @@ final class RoomTests: XCTestCase {
         XCTAssertTrue(pr.takeOutfitNews().items.isEmpty)
         for _ in 0..<30 { pr.turn(source: "claude", seconds: 60, tools: 1, edits: 1, at: Date(), todayTurns: 1) }
         let news = pr.takeOutfitNews()
-        XCTAssertTrue(news.items.contains { $0.id == "beanie" } && news.items.contains { $0.id == "lanyard" })
+        XCTAssertTrue(news.items.contains { $0.id == "beanie" } && news.items.contains { $0.id == "hoodie" })
         XCTAssertTrue(pr.takeOutfitNews().items.isEmpty)
         let lines = Outfits.newsLines(news.items, [Outfits.findType("king")!])
         XCTAssertTrue(lines.first!.hasPrefix("🎉 Gardıropta açıldı: "))

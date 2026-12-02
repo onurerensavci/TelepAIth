@@ -100,12 +100,15 @@ struct OutfitType: Identifiable {
 enum Outfits {
     static let slots = ["head", "eyes", "face", "neck", "side"]
 
+    /// Alındaki sağlık ışığı (halkasıyla): baş parçaları burada delik bırakır, delik ışığa birebir oturur
+    static let ledHole = (x: 50.0, y: 22.5, r: 5.5)
+
     static func slotName(_ slot: String) -> String {
         switch slot {
         case "head": return loc("Baş", "Head")
         case "eyes": return loc("Gözlük", "Glasses")
         case "face": return loc("Yüz", "Face")
-        case "neck": return loc("Boyun", "Neck")
+        case "neck": return loc("Kıyafet", "Clothes")
         default: return loc("Yanında", "Beside")
         }
     }
@@ -174,7 +177,22 @@ enum Outfits {
 
     static let all: [OutfitItem] = parse(OutfitData.json)
 
-    static func find(_ id: String?) -> OutfitItem? { id.flatMap { id in all.first { $0.id == id } } }
+    /// Kaldırılan boyunlukların yerine gelen kıyafetler (takılı olan kaybolmasın; Windows'ta Outfits.Renamed)
+    static let renamed = ["lanyard": "hoodie", "scarf": "flannel", "tie": "uniform", "silk": "suit", "stripes": "breton",
+                          "camera": "neonjacket"]
+
+    /// Takılı eski boyunluğu yerine gelen kıyafetle değiştir (açılışta bir kez)
+    static func migrateWorn() {
+        for slot in slots {
+            if let id = Preferences.outfit(slot), let real = renamed[id] { Preferences.setOutfit(slot, real) }
+        }
+    }
+
+    static func find(_ id: String?) -> OutfitItem? {
+        guard let id = id else { return nil }
+        let real = renamed[id] ?? id
+        return all.first { $0.id == real }
+    }
 
     static func parse(_ json: String) -> [OutfitItem] {
         guard let items = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [[String: Any]] else { return [] }

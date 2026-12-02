@@ -787,7 +787,7 @@ internal sealed class RobotView : FrameworkElement
         DrawOutfit(dc, worn.Where(i => i.Slot is "neck" or "face" or "eyes"), themeRgb, itemTime);
 
         // Baş parçası (kışın şapka takılı değilse bere); alındaki sağlık ışığı her zaman üstte görünür:
-        // ışığı örten kep ve berede ışığın olduğu yerde delik var
+        // şapkalarda ışığın yeri, ışığın halkasıyla birebir aynı delik (DrawOutfit kesiyor)
         if (hasHat) DrawOutfit(dc, worn.Where(i => i.Slot == "head"), themeRgb, itemTime);
         else if (f.Winter && Outfits.Find("beanie") is { } beanie) DrawOutfit(dc, new[] { beanie }, themeRgb, itemTime);
         var (led, op) = _avatar.Health switch
@@ -878,48 +878,59 @@ internal sealed class RobotView : FrameworkElement
             return Brushes.Transparent;
         }
         foreach (var item in items)
-        foreach (var s in item.Shapes)
         {
-            var fill = s.Fill is { } f ? Paint(f) : null;
-            var pen = s.Stroke is { } st
-                ? new Pen(Paint(st), s.Width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }
-                : null;
-            // Hareket: ponpon sallanır, buhar yükselir, yıldız parlar… (pivot etrafında)
-            var moved = false;
-            if (s.Anim is { } anim)
+            // Baş parçalarında alındaki ışığın yeri boş kalır: delik ışığın halkasıyla birebir aynı (Outfits.LedHole)
+            var holed = item.Slot == "head";
+            if (holed) dc.PushClip(LedHoleClip);
+            foreach (var s in item.Shapes)
             {
-                var m = anim.At(time);
-                if (m.Opacity <= 0.01) continue;
-                var px = anim.Pivot is { Length: 2 } pv ? pv[0] : 50;
-                var py = anim.Pivot is { Length: 2 } pv2 ? pv2[1] : 50;
-                var tg = new TransformGroup();
-                tg.Children.Add(new ScaleTransform(m.Scale, m.Scale, px, py));
-                tg.Children.Add(new RotateTransform(m.Rotate, px, py));
-                tg.Children.Add(new TranslateTransform(m.Dx, m.Dy));
-                dc.PushTransform(tg);
-                dc.PushOpacity(m.Opacity);
-                moved = true;
-            }
-            if (s.Path is { } d)
-            {
-                if (!OutfitPaths.TryGetValue(d, out var g))
+                var fill = s.Fill is { } f ? Paint(f) : null;
+                var pen = s.Stroke is { } st
+                    ? new Pen(Paint(st), s.Width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }
+                    : null;
+                // Hareket: ponpon sallanır, buhar yükselir, yıldız parlar… (pivot etrafında)
+                var moved = false;
+                if (s.Anim is { } anim)
                 {
-                    try { g = Frozen(Geometry.Parse(d)); } catch { g = Geometry.Empty; }
-                    OutfitPaths[d] = g;
+                    var m = anim.At(time);
+                    if (m.Opacity <= 0.01) continue;
+                    var px = anim.Pivot is { Length: 2 } pv ? pv[0] : 50;
+                    var py = anim.Pivot is { Length: 2 } pv2 ? pv2[1] : 50;
+                    var tg = new TransformGroup();
+                    tg.Children.Add(new ScaleTransform(m.Scale, m.Scale, px, py));
+                    tg.Children.Add(new RotateTransform(m.Rotate, px, py));
+                    tg.Children.Add(new TranslateTransform(m.Dx, m.Dy));
+                    dc.PushTransform(tg);
+                    dc.PushOpacity(m.Opacity);
+                    moved = true;
                 }
-                dc.DrawGeometry(fill, pen, g);
+                if (s.Path is { } d)
+                {
+                    if (!OutfitPaths.TryGetValue(d, out var g))
+                    {
+                        try { g = Frozen(Geometry.Parse(d)); } catch { g = Geometry.Empty; }
+                        OutfitPaths[d] = g;
+                    }
+                    dc.DrawGeometry(fill, pen, g);
+                }
+                else if (s.Ellipse is { Length: 4 } e)
+                    dc.DrawEllipse(fill, pen, new Point(e[0], e[1]), e[2], e[3]);
+                else if (s.Rect is { Length: 5 } r)
+                    dc.DrawRoundedRectangle(fill, pen, new Rect(r[0], r[1], r[2], r[3]), r[4], r[4]);
+                if (moved)
+                {
+                    dc.Pop();
+                    dc.Pop();
+                }
             }
-            else if (s.Ellipse is { Length: 4 } e)
-                dc.DrawEllipse(fill, pen, new Point(e[0], e[1]), e[2], e[3]);
-            else if (s.Rect is { Length: 5 } r)
-                dc.DrawRoundedRectangle(fill, pen, new Rect(r[0], r[1], r[2], r[3]), r[4], r[4]);
-            if (moved)
-            {
-                dc.Pop();
-                dc.Pop();
-            }
+            if (holed) dc.Pop();
         }
     }
+
+    /// <summary>Şapka çizilirken ışığın olduğu daire dışında her yer (ışığın halkasıyla aynı ölçü)</summary>
+    private static readonly Geometry LedHoleClip = Frozen(new CombinedGeometry(GeometryCombineMode.Exclude,
+        new RectangleGeometry(new Rect(-80, -80, 260, 260)),
+        new EllipseGeometry(new Point(Outfits.LedHole.X, Outfits.LedHole.Y), Outfits.LedHole.R, Outfits.LedHole.R)));
 
     // MARK: Efektler (Mac'te EffectView.swift, aynı şekiller; kafa alanında, -20…120 × -25…125)
 

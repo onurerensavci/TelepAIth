@@ -84,12 +84,15 @@ public static class Outfits
 {
     public static readonly string[] Slots = { "head", "eyes", "face", "neck", "side" };
 
+    /// <summary>Alındaki sağlık ışığı (halkasıyla): baş parçaları burada delik bırakır, delik ışığa birebir oturur</summary>
+    public static readonly (double X, double Y, double R) LedHole = (50, 22.5, 5.5);
+
     public static string SlotName(string slot) => slot switch
     {
         "head" => L("Baş", "Head"),
         "eyes" => L("Gözlük", "Glasses"),
         "face" => L("Yüz", "Face"),
-        "neck" => L("Boyun", "Neck"),
+        "neck" => L("Kıyafet", "Clothes"),
         _ => L("Yanında", "Beside"),
     };
 
@@ -151,7 +154,25 @@ public static class Outfits
     private static IReadOnlyList<OutfitItem>? _all;
     public static IReadOnlyList<OutfitItem> All => _all ??= Parse(OutfitData.Json);
 
-    public static OutfitItem? Find(string? id) => id == null ? null : All.FirstOrDefault(i => i.Id == id);
+    /// <summary>Kaldırılan boyunlukların yerine gelen kıyafetler (takılı olan kaybolmasın; Mac'te Outfits.renamed)</summary>
+    public static readonly IReadOnlyDictionary<string, string> Renamed = new Dictionary<string, string>
+    {
+        ["lanyard"] = "hoodie", ["scarf"] = "flannel", ["tie"] = "uniform", ["silk"] = "suit", ["stripes"] = "breton", ["camera"] = "neonjacket",
+    };
+
+    /// <summary>Takılı eski boyunluğu yerine gelen kıyafetle değiştir (açılışta bir kez)</summary>
+    public static void MigrateWorn()
+    {
+        foreach (var slot in Slots)
+            if (Prefs.Outfit(slot) is { } id && Renamed.TryGetValue(id, out var real)) Prefs.SetOutfit(slot, real);
+    }
+
+    public static OutfitItem? Find(string? id)
+    {
+        if (id == null) return null;
+        var real = Renamed.TryGetValue(id, out var r) ? r : id;
+        return All.FirstOrDefault(i => i.Id == real);
+    }
 
     public static List<OutfitItem> Parse(string json)
     {
