@@ -22,6 +22,9 @@ internal sealed class RobotView : FrameworkElement
     private const double W = RobotAvatar.BaseWindowW, H = RobotAvatar.BaseWindowH, M = RobotAvatar.BaseMargin, Head = RobotAvatar.BaseHead;
     private const double BubbleMaxW = 220, TailW = 14, TailH = 8, Gap = 2;
 
+    /// <summary>Alttaki balonun ucu (kafa alanında): kıyafet yoksa kafaya yakın, kıyafet varsa onun altında (Mac'te de 92 / 110)</summary>
+    private double BelowTip => _avatar.Outfit.Any(i => i.Slot == "neck") ? 110 : 92;
+
     private readonly RobotAvatar _avatar;
     private static readonly DateTime Epoch = new(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
@@ -219,7 +222,7 @@ internal sealed class RobotView : FrameworkElement
         var cardX = alignLeft ? M : W - M - cardW;
         double cardY;
         if (below)
-            cardY = headY + Head + Gap + TailH;
+            cardY = headY + BelowTip + TailH;
         else
             cardY = headY - Gap - TailH - cardH;
 
@@ -354,7 +357,7 @@ internal sealed class RobotView : FrameworkElement
         var cardH = padY + titleH + usage.Count * usageH + 3 + (rows.Count == 0 ? emptyH : shown.Count * ChatRowH)
                     + (above > 0 ? moreH : 0) + (more > 0 ? moreH : 0) + padY - 2;
         var cardX = alignLeft ? M : W - M - cardW;
-        var cardY = below ? headY + Head + Gap + TailH : headY - Gap - TailH - cardH;
+        var cardY = below ? headY + BelowTip + TailH : headY - Gap - TailH - cardH;
         var full = DrawCard(dc, new Rect(cardX, cardY, cardW, cardH), alignLeft, below, fill, accent);
 
         // Başlık: "Sohbetler" ve özet ("1 bekliyor · 1 yeni · 2 çalışıyor")
@@ -556,7 +559,7 @@ internal sealed class RobotView : FrameworkElement
         var cardH = padY + titleH + actionH + (code != null ? 5 + codeH : 0) + gap + 1 + buttonH + padY;
 
         var cardX = alignLeft ? M : W - M - cardW;
-        var cardY = below ? headY + Head + Gap + TailH : Math.Max(2, headY - Gap - TailH - cardH);
+        var cardY = below ? headY + BelowTip + TailH : Math.Max(2, headY - Gap - TailH - cardH);
         var full = DrawCard(dc, new Rect(cardX, cardY, cardW, cardH), alignLeft, below, fill, color);
 
         var tx = cardX + padX;

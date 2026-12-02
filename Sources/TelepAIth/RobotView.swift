@@ -95,7 +95,8 @@ struct AvatarStage: View {
         VStack(alignment: alignLeft ? .leading : .trailing, spacing: 2) {
             if bubbleBelow {
                 headRow
-                bubble
+                // Alttaki balon: kıyafet yoksa kafaya yakın (ucu 92'de), kıyafet varsa onun altında (ucu 110'da)
+                bubble.padding(.top, outfit.contains { $0.slot == "neck" } ? 8 : -10)
             } else {
                 bubble
                 headRow

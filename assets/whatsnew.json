@@ -1,5 +1,14 @@
 [
  {
+  "version": "0.30.2",
+  "tr": [
+   "Balon robotun altındayken kıyafet giymiyorsan kafaya daha yakın duruyor; kıyafet giyince kıyafetin altına iniyor"
+  ],
+  "en": [
+   "When the bubble sits below the robot it's closer to the head if you wear no clothes, and moves below the clothes when you do"
+  ]
+ },
+ {
   "version": "0.30.1",
   "tr": [
    "Robot \"!\" diyorken sohbet listesinde neyin beklediği görünüyor: Anlatıcı \"bekliyorum\" dediyse o cümle turuncu \"!\" işaretiyle listenin en üstünde",
