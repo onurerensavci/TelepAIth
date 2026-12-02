@@ -48,8 +48,8 @@ def robot(theme,worn):
 <circle cx="6" cy="50" r="6" fill="#BDB5D6"/><circle cx="94" cy="50" r="6" fill="#BDB5D6"/>
 <rect x="7" y="15" width="86" height="70" rx="24" fill="url(#shell)"/><rect x="15" y="30" width="70" height="44" rx="18" fill="#17142A"/>{eyes(theme)}'''
     led='<circle cx="50" cy="22.5" r="5.5" fill="#33D478" fill-opacity="0.3"/><circle cx="50" cy="22.5" r="2.5" fill="#33D478"/>'
-    # Baş parçaları alındaki ışığın yerinde kesilir (uygulamadaki Outfits.ledHole gibi: r 5.5)
-    hole='<mask id="ledhole" maskUnits="userSpaceOnUse" x="-60" y="-60" width="220" height="220"><rect x="-60" y="-60" width="220" height="220" fill="#fff"/><circle cx="50" cy="22.5" r="5.5" fill="#000"/></mask>'
+    # Baş parçaları alındaki ışığın yerinde kesilir (uygulamadaki Outfits.ledHole gibi: r 2.5)
+    hole='<mask id="ledhole" maskUnits="userSpaceOnUse" x="-60" y="-60" width="220" height="220"><rect x="-60" y="-60" width="220" height="220" fill="#fff"/><circle cx="50" cy="22.5" r="2.5" fill="#000"/></mask>'
     return f'<svg viewBox="-26 -30 152 146" width="230" height="221"><defs><linearGradient id="shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAF7F2"/><stop offset="1" stop-color="#DBD6EB"/></linearGradient>{hole}{"".join(defs)}</defs>{side}{base}{body}<g mask="url(#ledhole)">{head}</g>{led}</svg>'
 cards=''
 types=['coder','hipster','police','marketing','artist','king','techie']

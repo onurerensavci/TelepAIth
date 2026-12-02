@@ -84,7 +84,7 @@ struct OutfitView: View {
                 return .color(.clear)
             }
             for item in items {
-                // Baş parçalarında alındaki ışığın yeri boş kalır: delik ışığın halkasıyla birebir aynı (Outfits.ledHole)
+                // Baş parçalarında alındaki ışığın yeri boş kalır: delik ışığın yeşil yuvarlağıyla birebir aynı (r 2,5; robotun beyazı görünmez) (Outfits.ledHole)
                 var itemCtx = ctx
                 if item.slot == "head" {
                     let h = Outfits.ledHole

@@ -28,7 +28,7 @@ swift test                    # birim testleri
 | `AppWatcher.swift` | Claude/ChatGPT masaüstü uygulamalarını Erişilebilirlik ile izleme |
 | `EventServer.swift` / `AgentEvent.swift` | Yerel HTTP sunucusu, hook/ClaudeBar/genel olay ayrıştırma |
 | `HookInstaller.swift` | Claude Code ve Codex hook'ları, Kalkan, kullanım sınırları için durum satırı (`UsageLine`) |
-| `Room.swift` / `RoomView.swift` | Robotun odası: gardırop, seviye ve başarımlar, emek, kullanım (Windows: `TelepAIth.Core/Room.cs`, `RoomWindow.cs`). Gardırop parçalarının kaynağı `scripts/outfits-design.py` (ışık geçişleri, parlamalar, gölgeler) → `assets/outfits.json` → `python3 scripts/gen-outfits.py`; önizleme `scripts/outfits-preview.py` |
+| `Room.swift` / `RoomView.swift` | Robotun odası: gardırop, seviye ve başarımlar, emek, kullanım (Windows: `TelepAIth.Core/Room.cs`, `RoomWindow.cs`). Gardırop parçalarının kaynağı `scripts/outfits-design.py` (ışık geçişleri, parlamalar, gölgeler; baş, gözlük, yüz ve yan yuvasının ek parçaları `scripts/outfits-more.py`) → `assets/outfits.json` → `python3 scripts/gen-outfits.py`; önizleme `scripts/outfits-preview.py` |
 | `Insights.swift` / `InsightJobs.swift` | Akıllı uyarılar (takıldı, aynı dosya, CI, commit), kullanım sınırları, sakin çizim kuralı (Windows: `TelepAIth.Core/Insights.cs`) |
 | `MCPServer.swift` | `telepaith_say` anlatıcı aracı ve Claude masaüstü kurulumu |
 | `Updater.swift` | GitHub Releases'tan güncelleme |

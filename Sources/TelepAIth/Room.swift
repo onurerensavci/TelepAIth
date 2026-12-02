@@ -103,7 +103,7 @@ enum Outfits {
     static let slots = ["head", "eyes", "face", "neck", "side"]
 
     /// Alındaki sağlık ışığı (halkasıyla): baş parçaları burada delik bırakır, delik ışığa birebir oturur
-    static let ledHole = (x: 50.0, y: 22.5, r: 5.5)
+    static let ledHole = (x: 50.0, y: 22.5, r: 2.5)
 
     static func slotName(_ slot: String) -> String {
         switch slot {

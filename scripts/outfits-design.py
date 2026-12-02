@@ -46,9 +46,9 @@ def circ(cx,cy,r):
     k=0.5523*r
     return (f" M {cx+r},{cy} C {cx+r},{cy+k} {cx+k},{cy+r} {cx},{cy+r} C {cx-k},{cy+r} {cx-r},{cy+k} {cx-r},{cy}"
             f" C {cx-r},{cy-k} {cx-k},{cy-r} {cx},{cy-r} C {cx+k},{cy-r} {cx+r},{cy-k} {cx+r},{cy} Z")
-# Alındaki ışık (50, 22.5) halkasıyla r 5.5: baş parçalarını uygulama bu dairede keser (Outfits.ledHole), delik ışığa birebir oturur.
-# Işığı örten şapkalarda deliğin hemen dışında ince metal halka (iç kenarı tam 5.5)
-LED_R=5.5
+# Alındaki ışık (50, 22.5) yeşil yuvarlağı r 2.5: baş parçalarını uygulama bu dairede keser (Outfits.ledHole), delik ışığa birebir oturur.
+# Işığı örten şapkalarda deliğin hemen dışında ince metal halka (iç kenarı ışığın kenarında)
+LED_R=2.5
 def grommet(): return [E(50,22.5,LED_R+0.55,LED_R+0.55,stroke=lin(43,16,57,29,(0,"#FFFFFF"),(0.5,"#C9C4D8"),(1,"#7E7896")),w=1.1)]
 def _rp(x,y,a,cx,cy):
     r=math.radians(a); dx,dy=x-cx,y-cy
@@ -1427,6 +1427,9 @@ ex("trophy","side","Altın kupa","Gold trophy",[
   A(P(sparkle(114.6,77.6,2.2),fill="#FFFFFF"),"twinkle",1,0.4,p=[114.6,77.6]),
   A(P(sparkle(101,91.6,1.5),fill="#FFF6C8"),"twinkle",1,0.4,p=[101,91.6],o=0.5),
 ],28)
+
+# Ek parçalar (baş, gözlük, yüz, yan): ayrı dosyada
+exec(open(ROOT / "scripts" / "outfits-more.py",encoding="utf-8").read())
 
 
 # Kıyafetler çene noktalarına (y 76…84,5) değmesin: hepsi kafanın biraz altına iner

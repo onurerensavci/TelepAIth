@@ -1,5 +1,24 @@
 [
  {
+  "version": "0.32.0",
+  "tr": [
+   "Gardıroba 158 yeni parça: Baş, Gözlük, Yüz ve Yanında yuvalarının her birinde artık en az 50 parça var (toplam 267)",
+   "Baş: kovboy, cadı ve büyücü şapkası, Viking miğferi, tavşan ve kedi kulakları, mantar, UFO, gökkuşağı, yağmur bulutu ve daha fazlası",
+   "Gözlük: kelebek, alev, buz, gece görüş, lazer vizör, balo maskesi, hipnoz gözlüğü, uzun kirpikler…",
+   "Yüz: gülümseme, kedi ağzı, vampir dişleri, altın dişler, ekolayzer ağız, pizza, donut, ateş püskürtme…",
+   "Yanında: yavru köpek, tavşancık, penguen, baykuş, minik robot, atari makinesi, hazine sandığı, yavru ejderha…",
+   "Şapkalardaki delik alındaki yeşil ışığa birebir oturuyor: çevresinde robotun beyazı görünmüyor"
+  ],
+  "en": [
+   "158 new wardrobe pieces: Head, Glasses, Face and Beside now have at least 50 pieces each (267 in total)",
+   "Head: cowboy, witch and wizard hats, Viking helmet, bunny and cat ears, mushroom, UFO, rainbow, rain cloud and more",
+   "Glasses: butterfly, flame, frost, night vision, laser visor, masquerade mask, hypno glasses, long lashes…",
+   "Face: smile, cat mouth, fangs, gold grillz, equalizer mouth, pizza, donut, fire breath…",
+   "Beside: puppy, bunny, penguin, owl, mini robot, arcade cabinet, treasure chest, baby dragon…",
+   "The hole in hats now matches the green light on the forehead exactly: no white of the robot shows around it"
+  ]
+ },
+ {
   "version": "0.31.0",
   "tr": [
    "Otomatik efekt kalktı: efekti artık sen seçiyorsun (Robotun odası → Efektler). Otomatikte olanlar kapalıya döndü, istediğini seç",

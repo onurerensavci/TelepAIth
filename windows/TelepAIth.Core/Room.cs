@@ -85,7 +85,7 @@ public static class Outfits
     public static readonly string[] Slots = { "head", "eyes", "face", "neck", "side" };
 
     /// <summary>Alındaki sağlık ışığı (halkasıyla): baş parçaları burada delik bırakır, delik ışığa birebir oturur</summary>
-    public static readonly (double X, double Y, double R) LedHole = (50, 22.5, 5.5);
+    public static readonly (double X, double Y, double R) LedHole = (50, 22.5, 2.5);
 
     public static string SlotName(string slot) => slot switch
     {

@@ -44,7 +44,7 @@ internal sealed partial class RobotView
         }
         foreach (var item in items)
         {
-            // Baş parçalarında alındaki ışığın yeri boş kalır: delik ışığın halkasıyla birebir aynı (Outfits.LedHole)
+            // Baş parçalarında alındaki ışığın yeri boş kalır: delik ışığın yeşil yuvarlağıyla birebir aynı (r 2,5; robotun beyazı görünmez) (Outfits.LedHole)
             var holed = item.Slot == "head";
             if (holed) dc.PushClip(LedHoleClip);
             foreach (var s in item.Shapes)

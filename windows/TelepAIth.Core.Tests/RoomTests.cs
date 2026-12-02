@@ -4,20 +4,21 @@ public static partial class Tests
 {
     public static void OutfitsParseAndColors()
     {
-        A.Eq(109, Outfits.All.Count);
+        A.Eq(267, Outfits.All.Count);
         // Kıyafetler 5 grupta, hepsi bir grupta; diğer yuvalar grupsuz; en geç kıyafet seviye 28
         A.Eq(5, Outfits.Sections("neck").Count);
         A.Eq(61, Outfits.Sections("neck").Sum(x => x.Items.Count));
-        A.True(Outfits.Sections("head").Count == 1 && Outfits.Sections("head")[0].Items.Count == 12);
+        A.True(Outfits.Sections("head").Count == 1 && Outfits.Sections("head")[0].Items.Count == 56);
+        foreach (var slot in new[] { "eyes", "face", "side" }) A.Eq(50, Outfits.All.Count(i => i.Slot == slot));
         A.Eq(28, Outfits.All.Where(i => i.Slot == "neck").Max(i => i.Level));
         // Kıyafetler: kraliyet pelerini + 60 (0.29: 10, 0.30: 50); eski boyunluklar yerine gelen kıyafete gider
         A.Eq(61, Outfits.All.Count(i => i.Slot == "neck"));
         A.Eq("flannel", Outfits.Find("scarf")!.Id);
         A.Eq("neonjacket", Outfits.Find("camera")!.Id);
-        A.Eq(74, Outfits.All.Count(i => i.Type == "" || i.Type == null));
+        A.Eq(232, Outfits.All.Count(i => i.Type == "" || i.Type == null));
         A.Eq("Kıyafet", Outfits.SlotName("neck"));
-        // Şapka deliği alındaki ışığa birebir oturur (ışığın halkası r 5,5)
-        A.True(Outfits.LedHole == (50, 22.5, 5.5));
+        // Şapka deliği alındaki ışığa birebir oturur (yeşil yuvarlak r 2,5)
+        A.True(Outfits.LedHole == (50, 22.5, 2.5));
         A.True(Outfits.All.All(i => Outfits.Slots.Contains(i.Slot) && i.Shapes.Count > 0 && i.Name.Length > 0));
         A.True(Outfits.All.Select(i => i.Id).Distinct().Count() == Outfits.All.Count);
         // Başarımla açılan parçaların başarımı var
