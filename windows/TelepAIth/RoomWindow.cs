@@ -138,7 +138,7 @@ internal static class RoomWindow
     private static UIElement SidePanel(ProgressData p)
     {
         var panel = new StackPanel { Margin = new Thickness(22, 18, 22, 18) };
-        panel.Children.Add(new RobotPreview(ThemeRgb, Outfits.Worn(p), 1.6) { Height = 200, HorizontalAlignment = HorizontalAlignment.Center, Width = 216 });
+        panel.Children.Add(new RobotPreview(ThemeRgb, Outfits.Worn(p), 1.6) { Height = 214, HorizontalAlignment = HorizontalAlignment.Center, Width = 216 });
         panel.Children.Add(T(L($"Seviye {Levels.Level(p)}", $"Level {Levels.Level(p)}"), 24, FontWeights.Bold).Also(t => t.Margin = new Thickness(0, 6, 0, 8)));
         var (fraction, left) = Levels.Next(p);
         panel.Children.Add(Bar(fraction, Accent, 216));
@@ -646,7 +646,9 @@ internal static class RoomWindow
         {
             var w = ActualWidth;
             var h = ActualHeight;
-            dc.PushTransform(new TranslateTransform((w - 100 * _scale) / 2, (h - 100 * _scale) / 2 + (_simple ? 4 : 8)));
+            // Kıyafet kafanın altına sarktığı için kartta robot biraz yukarıda durur (kıyafet yazının üstüne taşmasın)
+            var lift = _simple && _items.Any(i => i.Slot == "neck") ? 0 : _simple ? 4 : 8;
+            dc.PushTransform(new TranslateTransform((w - 100 * _scale) / 2, (h - 100 * _scale) / 2 + lift));
             dc.PushTransform(new ScaleTransform(_scale, _scale));
             var t = (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds;
             var e = Math.Pow(Math.Max(0, Math.Sin(t * 1.1)), 3);

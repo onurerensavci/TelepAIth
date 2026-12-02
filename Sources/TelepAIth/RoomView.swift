@@ -161,7 +161,7 @@ struct RoomSidePanel: View {
         VStack(alignment: .leading, spacing: 14) {
             RoomRobotPreview(source: model.source, outfit: model.wornItems)
                 .frame(maxWidth: .infinity)
-                .frame(height: 190)
+                .frame(height: 198)
             Text(loc("Seviye \(Levels.level(p))", "Level \(Levels.level(p))"))
                 .font(.system(size: 24, weight: .bold))
             VStack(alignment: .leading, spacing: 4) {
@@ -451,6 +451,8 @@ struct RoomMiniRobot: View {
         }
         .frame(width: 100, height: 100)
         .scaleEffect(0.58)
+        // Kıyafet kafanın altına sarkıyor: kartta robot biraz yukarıda dursun, yazının üstüne taşmasın
+        .offset(y: items.contains { $0.slot == "neck" } ? -3 : 0)
         .frame(width: 70, height: 70)
     }
 }

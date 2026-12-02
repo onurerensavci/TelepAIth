@@ -784,7 +784,7 @@ item("spacesuit","neck","Astronot giysisi","Space suit",[
   P(TORSO,fill=lin(0,84,0,108,(0,"#FFFFFF"),(0.6,"#E6E2EE"),(1,"#B4AECB"))),
   P("M 14,101 C 18,95 24,90.6 32,88.4 M 86,101 C 82,95 76,90.6 68,88.4 M 18,105.4 C 36,103.4 64,103.4 82,105.4",stroke="#9C98AE99",w=0.8),
   shoulder_light(),
-  P("M 25.6,87.4 C 31.6,82.6 41,81.4 50,81.4 C 59,81.4 68.4,82.6 74.4,87.4 C 66.4,91.2 58,92.2 50,92.2 C 42,92.2 33.6,91.2 25.6,87.4 Z",fill=lin(0,81,0,92,(0,"#FFFFFF"),(0.45,"#C9C6D6"),(1,"#6E6A88"))),
+  P("M 25.6,87.6 C 31.6,83.2 41,82.2 50,82.2 C 59,82.2 68.4,83.2 74.4,87.6 C 66.4,91.2 58,92.2 50,92.2 C 42,92.2 33.6,91.2 25.6,87.6 Z",fill=lin(0,82,0,92,(0,"#FFFFFF"),(0.45,"#C9C6D6"),(1,"#6E6A88"))),
   P("M 29,87 C 35,83.8 42,83 50,83 C 58,83 65,83.8 71,87",stroke="#FFFFFFCC",w=0.8),
   P("M 27.4,88.6 C 34,91.4 42,92.2 50,92.2 C 58,92.2 66,91.4 72.6,88.6",stroke="#5A5674",w=0.7),
   R(40.6,94.2,18.8,9.4,2,fill=lin(0,94,0,104,(0,"#E4E0EE"),(1,"#9C98AE")),stroke="#6E6A88",sw=0.5),
@@ -815,6 +815,414 @@ item("wizard","neck","Büyücü cübbesi","Wizard robe",[
   *[A(P(sparkle(x,y,r),fill="#FFF1B0"),"twinkle",1,0.35,p=[x,y],o=o) for x,y,r,o in [(33.6,101.6,1.8,0),(20.6,103.4,1.4,0.35),(70.4,93.6,1.9,0.15),(78.6,101.4,1.5,0.6),(64.6,104.6,1.3,0.8)]],
   *[E(x,y,0.55,0.55,fill="#FFF1B0AA") for x,y in [(38,95),(74,98.6),(29,105.6),(61,98)]],
 ],level=28)
+
+
+# ---------- kıyafet yapı taşları (eski koordinatlarda çizilir; en sonda hepsi CLOTH_DY kadar aşağı alınır) ----------
+WIDE="M 4,108 C 7,94.6 19,86.4 33,83.6 L 67,83.6 C 81,86.4 93,94.6 96,108 Z"
+def fab(c1,c2,c3,cx=42,cy=90,r=52): return rad(cx,cy,r,(0,c1),(0.55,c2),(1,c3))
+def vgrad(c1,c2,y1=84,y2=108): return lin(0,y1,0,y2,(0,c1),(1,c2))
+def body(fill,sil=None,light=True):
+    out=[P(sil or TORSO,fill=fill)]
+    if light: out.append(shoulder_light())
+    return out
+def crew(color,w=2.2,inner="#00000030"):
+    return [P("M 32.6,84.4 C 40,89.8 60,89.8 67.4,84.4",stroke=color,w=w),
+            P("M 34.4,85.4 C 41,89.6 59,89.6 65.6,85.4",stroke=inner,w=0.6)]
+def vneck(fill,edge=None,depth=96,wtop=10):
+    out=[P(f"M {50-wtop},84.2 L {50+wtop},84.2 L 50,{depth} Z",fill=fill)]
+    if edge: out.append(P(f"M {50-wtop},84.2 L 50,{depth} L {50+wtop},84.2",stroke=edge,w=1.4))
+    return out
+def shirtcollar(fill,stroke="#00000044"):
+    c=[P("M 33,83.8 L 43.4,84.2 L 46.2,93.8 L 39.4,89.6 Z",fill=fill,stroke=stroke,w=0.6)]
+    return c+mirror(c)
+def lapels(fill,stroke="#00000030",low=103.8):
+    l=[P(f"M 33.4,84 L 41.4,84 L 48.6,{low} L 45.2,{low+0.8} L 37.6,95 L 39.8,92.2 L 34.6,90.2 Z",fill=fill,stroke=stroke,w=0.6)]
+    return l+mirror(l)
+def zipper(color="#8C88AA",top=86.6,x=50):
+    return [P(f"M {x},{top} L {x},107.4",stroke=color,w=0.9),R(x-1.2,top+1,2.4,3.6,0.8,fill=SILVER(x-1,top,x+1,top+4))]
+def buttons(pts,fill="#F4EFE6",r=0.9,stroke=None):
+    return [E(x,y,r,r,fill=fill,stroke=stroke,w=0.4) if stroke else E(x,y,r,r,fill=fill) for x,y in pts]
+def pocket(x,y,w,h,fill="#00000022",line="#00000044"):
+    return [R(x,y,w,h,1.2,fill=fill),P(f"M {x},{y+2.2} L {x+w},{y+2.2}",stroke=line,w=0.8)]
+def stripes_h(ys,color,w,sil=None,pad=1.3): return P(hlines(sil or TORSO,ys,pad=pad),stroke=color,w=w)
+def stripes_v(xs,color,w,sil=None,pad=1.3): return P(vlines(sil or TORSO,xs,pad=pad),stroke=color,w=w)
+def _inside(poly,x,y):
+    c=False
+    for (x1,y1),(x2,y2) in zip(poly,poly[1:]+poly[:1]):
+        if (y1>y)!=(y2>y) and x<(x2-x1)*(y-y1)/(y2-y1)+x1: c=not c
+    return c
+def grid_in(sil,step,off=(0,0),margin=1.6,stagger=True,y0=85,x0=2):
+    poly=_poly(sil); pts=[]
+    j=0; y=y0+off[1]
+    while y<108:
+        x=x0+off[0]+(step/2 if stagger and j%2 else 0)
+        while x<98:
+            if all(_inside(poly,x+dx,y+dy) for dx,dy in((margin,0),(-margin,0),(0,margin),(0,-margin))): pts.append((round(x,2),round(y,2)))
+            x+=step
+        y+=step*0.86; j+=1
+    return pts
+def heart(x,y,s):
+    return f"M {x},{y+s*0.9} C {x-s*1.6},{y-s*0.1} {x-s*0.9},{y-s*1.3} {x},{y-s*0.45} C {x+s*0.9},{y-s*1.3} {x+s*1.6},{y-s*0.1} {x},{y+s*0.9} Z"
+def bolt(x,y,s):
+    return f"M {x+s*0.3},{y-s} L {x-s*0.6},{y+s*0.15} L {x-s*0.05},{y+s*0.15} L {x-s*0.35},{y+s} L {x+s*0.6},{y-s*0.2} L {x+s*0.05},{y-s*0.2} Z"
+def smiley(x,y,r,face,ink):
+    return [E(x,y,r,r,fill=face,stroke=ink,w=0.5),E(x-r*0.35,y-r*0.25,r*0.12,r*0.2,fill=ink),E(x+r*0.35,y-r*0.25,r*0.12,r*0.2,fill=ink),
+            P(f"M {x-r*0.55},{y+r*0.15} C {x-r*0.3},{y+r*0.65} {x+r*0.3},{y+r*0.65} {x+r*0.55},{y+r*0.15}",stroke=ink,w=r*0.16)]
+def peace(x,y,r,col,w=0.9):
+    return [E(x,y,r,r,stroke=col,w=w),P(f"M {x},{y-r} L {x},{y+r} M {x},{y} L {x-r*0.7},{y+r*0.7} M {x},{y} L {x+r*0.7},{y+r*0.7}",stroke=col,w=w)]
+def flower(x,y,r,petal,center):
+    out=[]
+    for k in range(5):
+        a=math.radians(-90+72*k); out.append(E(round(x+math.cos(a)*r*0.62,2),round(y+math.sin(a)*r*0.62,2),r*0.5,r*0.5,fill=petal))
+    out.append(E(x,y,r*0.32,r*0.32,fill=center)); return out
+def snowflake(x,y,r,col,w=0.6):
+    d=""
+    for k in range(3):
+        a=math.radians(90+60*k); dx,dy=math.cos(a)*r,math.sin(a)*r; d+=f"M {x-dx:.2f},{y-dy:.2f} L {x+dx:.2f},{y+dy:.2f} "
+    return P(d.strip(),stroke=col,w=w)
+SEG={"0":"abcdef","1":"bc","2":"abged","3":"abgcd","4":"fgbc","5":"afgcd","6":"afgedc","7":"abc","8":"abcdefg","9":"abcdfg"}
+def digits(txt,x,y,h,col,w=1.6,gap=None):
+    # 7 bölmeli rakamlar (forma numarası); x sol üst, h yükseklik
+    ww=h*0.5; gap=gap or h*0.28; d=""
+    for i,ch in enumerate(txt):
+        X=x+i*(ww+gap); m=y+h/2; segs={"a":(X,y,X+ww,y),"b":(X+ww,y,X+ww,m),"c":(X+ww,m,X+ww,y+h),"d":(X,y+h,X+ww,y+h),"e":(X,m,X,y+h),"f":(X,y,X,m),"g":(X,m,X+ww,m)}
+        for s in SEG[ch]:
+            a,b,c,e=segs[s]; d+=f"M {a:.2f},{b:.2f} L {c:.2f},{e:.2f} "
+    return P(d.strip(),stroke=col,w=w)
+def pixheart(x,y,c,col):
+    rows=["0110110","1111111","1111111","0111110","0011100","0001000"]
+    return [R(round(x+i*c,2),round(y+j*c,2),c,c,0,fill=col) for j,row in enumerate(rows) for i,v in enumerate(row) if v=="1"]
+def wing(x,y,s,fill,stroke,flip=False):
+    k=-1 if flip else 1
+    d=(f"M {x},{y} C {x-k*4*s},{y-6*s} {x-k*12*s},{y-7*s} {x-k*14*s},{y-2*s} C {x-k*11*s},{y-1*s} {x-k*12*s},{y+2*s} {x-k*9*s},{y+3.4*s} "
+       f"C {x-k*10*s},{y+5*s} {x-k*6*s},{y+6.4*s} {x},{y+3*s} Z")
+    return P(d,fill=fill,stroke=stroke,w=0.6)
+def stud(x,y,r=0.9): return E(x,y,r,r,fill=rad(x-r*0.4,y-r*0.4,r*1.6,(0,"#FFFFFF"),(0.5,"#C9C6D6"),(1,"#5A5674")))
+def cl(id,tr,en,shapes,level): item(id,"neck",tr,en,shapes,level=level)
+
+# ======================= 50 YENİ KIYAFET (0.30.0) =======================
+CL=[]   # (id, tr, en, shapes) sırayla; seviye sırası 2, 3, 4…
+def C(id,tr,en,shapes): CL.append((id,tr,en,shapes))
+WHITE=lambda: vgrad("#FFFFFF","#DCD6E6")
+def band(top=81.8,bot=89,fill=None):
+    return P(f"M 30.4,{bot-3.8} C 30.6,{top+0.6} 40,{top} 50,{top} C 60,{top} 69.4,{top+0.6} 69.6,{bot-3.8} L 69.4,{bot} C 61,{bot+2.2} 39,{bot+2.2} 30.6,{bot} Z",fill=fill)
+def band_d(top=81.8,bot=89): return f"M 30.4,{bot-3.8} C 30.6,{top+0.6} 40,{top} 50,{top} C 60,{top} 69.4,{top+0.6} 69.6,{bot-3.8} L 69.4,{bot} C 61,{bot+2.2} 39,{bot+2.2} 30.6,{bot} Z"
+def hood(fill,shade="#00000026"):
+    return [P("M 21,89.4 C 27,83.6 38,82.2 50,82.2 C 62,82.2 73,83.6 79,89.4 C 71,93.8 61,95 50,95 C 39,95 29,93.8 21,89.4 Z",fill=fill),
+            P("M 30,88.8 C 36,86.2 43,85.6 50,85.6 C 57,85.6 64,86.2 70,88.8 C 63.6,91.2 57,91.8 50,91.8 C 43,91.8 36.4,91.2 30,88.8 Z",fill=shade)]
+def zigzag(sil,y,amp,step,col,w):
+    c=_cuts(_poly(sil),True,y)
+    if len(c)<2: return P("M 0,0",stroke=col,w=w)
+    x=c[0]+1.4; d=f"M {x:.2f},{y}"; up=True
+    while x+step<c[-1]-1.4:
+        x+=step; d+=f" L {x:.2f},{y-amp if up else y+amp}"; up=not up
+    return P(d,stroke=col,w=w)
+def star6(x,y,r):
+    pts=[]
+    for i in range(12):
+        a=math.radians(-90+30*i); rr=r if i%2==0 else r*0.55
+        pts.append(f"{x+rr*math.cos(a):.2f},{y+rr*math.sin(a):.2f}")
+    return "M "+" L ".join(pts)+" Z"
+
+# 1 Basic tişört
+C("tee","Basic tişört","Basic tee",[*body(WHITE()),*crew("#E4DFEE"),P(heart(28.6,96.4,1.9),fill="theme")])
+# 2 Rock tişörtü
+C("rocktee","Rock tişörtü","Rock tee",[*body(fab("#3A3A48","#1E1E28","#0A0A10")),*crew("#2E2E3A"),
+  P(bolt(50,98.4,5.8),fill=lin(44,92,56,104,(0,"#FFF06A"),(1,"#F2A10F")),stroke="#0A0A10",w=0.4),
+  P("M 43.4,93.2 L 45.6,92.6 M 55.4,102.4 L 57.6,101.6 M 41,101 L 42.6,100.8",stroke="#0A0A10",w=0.7),
+  A(P(sparkle(58.6,93.4,1.8),fill="#FFF6C8"),"twinkle",1,0.4,p=[58.6,93.4])])
+# 3 Gülen yüz tişörtü
+C("smiletee","Gülen yüz tişörtü","Smiley tee",[*body(fab("#FFD0E0","#F59ABC","#B8507A")),*crew("#F7B8CE"),*smiley(50,98.6,5.2,"#FFD84A","#3A2A1A")])
+# 4 Batik tişört
+C("tiedye","Batik tişört","Tie-dye tee",[*body(rad(50,98,44,(0,"#FF5FA2"),(0.22,"#FFB84A"),(0.42,"#FFF06A"),(0.62,"#5FE0A0"),(0.8,"#4AA8FF"),(1,"#9A6AFF"))),
+  P("M 50,98 C 56,92 65,96 61,102.6 C 57,108 42,106.4 40,98 C 38.4,90.6 50,85.6 60.6,87",stroke="#FFFFFF55",w=1.3),
+  *crew("#FFFFFF99"),*peace(50,98.2,3.8,"#FFFFFFEE",0.9)])
+# 5 Hawaii gömleği
+hfl=[(15.6,101.6,2.7,"#FF6A8A"),(26.6,93.4,2.4,"#FFD84A"),(33.6,104.2,2.3,"#FF6A8A"),(66.6,93.8,2.4,"#FF6A8A"),(74,102.4,2.7,"#FFD84A"),(85,100,2.2,"#FF6A8A"),(58.4,106,1.8,"#FFD84A")]
+C("hawaii","Hawaii gömleği","Hawaiian shirt",[*body(fab("#3FD0C8","#16A3A0","#0A6A70")),
+  *[E(x+2.4,y+1.6,1.4,0.8,fill="#0E8A5A") for x,y,r,c in hfl],
+  *[s for x,y,r,c in hfl for s in flower(x,y,r,c,"#FFF6C8")],
+  *vneck(vgrad("#FFFFFF","#DDD6E8",84,96),depth=95,wtop=8),*shirtcollar(lin(33,84,46,94,(0,"#6AEAE2"),(1,"#1A8A88"))),
+  *buttons([(50,99),(50,103.4)])])
+# 6 Polo tişört
+C("polo","Polo tişört","Polo shirt",[*body(fab("theme-light","theme","theme-dark")),
+  R(48.4,84.6,3.2,9.4,0.8,fill="theme-dark"),*buttons([(50,87.4),(50,91.2)],fill="#FFFFFF"),
+  *shirtcollar(lin(33,84,46,94,(0,"theme-light"),(1,"theme")),stroke="#00000040"),
+  P("M 35,85 L 42.8,85.3 M 65,85 L 57.2,85.3",stroke="#FFFFFF66",w=0.7),P(star(28.6,95.6,1.7),fill="#FFFFFF")])
+# 7 Balıkçı yaka
+C("turtleneck","Balıkçı yaka","Turtleneck",[*body(fab("#3A3850","#1E1C2C","#0A0914")),
+  band(fill=vgrad("#4A4760","#1A1826",81.8,91)),P(vlines(band_d(),[33.5+2.6*i for i in range(14)],pad=0.8),stroke="#00000044",w=0.7),
+  P("M 32,83.6 C 38,82.6 44,82.4 50,82.4",stroke="#FFFFFF2E",w=0.8),
+  P("M 40,90 Q 50,101 60,90",stroke=GOLD(40,90,60,100),w=0.5),E(50,95.6,1.4,1.4,fill=rad(49.4,95,1.8,(0,"#FFF6C8"),(0.6,"#E8B83A"),(1,"#8A5A12")))])
+# 8 Örgü kazak
+def cable(x):
+    c=_cuts(_poly(TORSO),False,x); top=(c[0] if c else 86)+1.6; d=f"M {x},{top:.2f}"; y=top; k=1
+    while y+2.6<106.6:
+        d+=f" C {x+2*k},{y+0.9:.2f} {x+2*k},{y+1.7:.2f} {x},{y+2.6:.2f}"; y+=2.6; k=-k
+    return d
+cabs=[cable(x) for x in (20,35,65,80)]
+C("sweater","Örgü kazak","Cable-knit sweater",[*body(fab("#FFF6E6","#EADBC0","#B8A27A")),
+  P(" ".join(cabs),stroke="#B8A27A",w=1.5),P(" ".join(_map_d(c,lambda x,y:(x+0.5,y-0.4)) for c in cabs),stroke="#FFFFFF88",w=0.6),
+  P(vlines(TORSO,[27.5,42.5,57.5,72.5],pad=2),stroke="#C9B48A88",w=0.7),*crew("#E2D2B4",w=2.8)])
+# 9 Yılbaşı kazağı
+xs_tree=[(30.6,96),(43,96),(57,96),(69.4,96)]
+C("xmas","Yılbaşı kazağı","Holiday sweater",[*body(fab("#E2475E","#B8202E","#6E0E18")),
+  stripes_h([96],"#FFF4F4",5),zigzag(TORSO,93.2,0.9,2,"#2FA35A",0.8),zigzag(TORSO,98.8,0.9,2,"#2FA35A",0.8),
+  *[P(f"M {x},{y-2} L {x+1.8},{y+1.4} L {x-1.8},{y+1.4} Z",fill="#2FA35A") for x,y in xs_tree],
+  *[snowflake(x,y,1.7,"#FFFFFF") for x,y in [(20.4,102.6),(79.6,102.6),(36,105),(64,105),(50,104)]],
+  *crew("#2FA35A",w=2.6),A(P(sparkle(50,91.4,1.5),fill="#FFF6C8"),"twinkle",1,0.4,p=[50,91.4])])
+# 10 Hırka
+C("cardigan","Hırka","Cardigan",[*body(fab("#F2C14E","#D9A12A","#8A5A12")),
+  *vneck(WHITE(),depth=106,wtop=9.4),P("M 40.6,84.2 L 49,107.4 M 59.4,84.2 L 51,107.4",stroke="#B8861E",w=2.2),
+  *buttons([(45.6,94.6),(46.8,98.6),(48,102.6)],fill="#6E4A1A",r=0.95),
+  P(vlines(TORSO,[18,26,34,66,74,82],pad=2),stroke="#B8861E66",w=0.7),*pocket(19,100,9,6.4,fill="#00000018"),*pocket(72,100,9,6.4,fill="#00000018")])
+# 11 Kolej ceketi
+rag=[P("M 6,107.5 C 9,95 20,87 33,84.2 L 36.6,84.2 C 28,90.4 22.4,98.4 21.4,107.5 Z",fill=vgrad("#FFF6E6","#DCCDB0"))]
+C("varsity","Kolej ceketi","Varsity jacket",[*body(fab("theme-light","theme","theme-dark")),*rag,*mirror(rag),
+  P("M 32.6,84.6 C 40,90 60,90 67.4,84.6",stroke="#1A1826",w=2.8),P("M 33.4,86.2 C 40.4,90.8 59.6,90.8 66.6,86.2",stroke="#FFF6E6",w=0.6),
+  *[stud(50,y,1) for y in (93.4,98.4,103.4)],
+  P("M 24,93 L 34,93 L 34,95.6 L 30.4,95.6 L 30.4,104 L 27.6,104 L 27.6,95.6 L 24,95.6 Z",fill="#FFF6E6",stroke="theme-dark",w=0.8),
+  P(star(70.6,96.4,2),fill="#FFF6E6")])
+# 12 Bomber ceket
+C("bomber","Bomber ceket","Bomber jacket",[*body(fab("#8A9A5A","#55632E","#2A3214")),
+  P("M 30.6,85.2 C 38,90.6 62,90.6 69.4,85.2",stroke="#1E2410",w=3),P("M 44,87.4 L 50,89.2 L 56,87.4",stroke="#F07A2A",w=0.8),
+  *zipper(top=88.6),R(13.6,94,6,8.6,1.2,fill="#00000030"),P("M 14.6,95.6 L 18.6,95.6",stroke="#C9C6D6",w=0.6),
+  E(69,96.6,3.2,3.2,fill=THEME(68,95.6,4)),P(star(69,96.8,1.9),fill="#FFFFFF")])
+# 13 Kot ceket
+dp=[R(21.4,95.4,10,7.4,1.2,fill="#00000022"),P("M 21,95 L 31.8,95 L 31.4,98.4 L 26.4,99.6 L 21.4,98.4 Z",fill=lin(21,95,32,100,(0,"#7AAAE8"),(1,"#3A6AB0"))),E(26.4,98.2,0.8,0.8,fill="#C88A4A")]
+C("denim","Kot ceket","Denim jacket",[*body(fab("#6A9AD8","#3A6AB0","#1A3A70")),
+  P("M 11.6,98.4 C 24,94 40,93.6 47,94.6 M 53,94.6 C 60,93.6 76,94 88.4,98.4",stroke="#F2C14E99",w=0.5),
+  *dp,*mirror(dp),P("M 50,88 L 50,107.4",stroke="#1A3A70",w=1),*buttons([(50,92),(50,97),(50,102)],fill="#C88A4A"),
+  *shirtcollar(lin(33,84,46,94,(0,"#8ABAF0"),(1,"#3A6AB0")),stroke="#1A3A7088")])
+# 14 Deri ceket
+llap=[P("M 33,83.8 L 42,84 L 44.4,92 L 38.4,97.6 L 30.6,90 Z",fill=lin(30,84,44,98,(0,"#4A4A56"),(1,"#121216")),stroke="#FFFFFF2A",w=0.6)]
+C("leather","Deri ceket","Leather jacket",[*body(fab("#4A4A56","#22222A","#0A0A0E")),P("M 11,103 C 14,95.6 21,90 29.6,87.4",stroke="#FFFFFF44",w=1.6),
+  *llap,*mirror(llap),P("M 56,88 L 46.6,107.4",stroke="#C9C6D6",w=1),R(53.4,90,2.4,3.6,0.8,fill=SILVER(53,90,56,94)),
+  P("M 62,96 L 74,94.4",stroke=SILVER(62,94,74,96),w=0.9),*[stud(x,y,0.75) for x,y in [(34.6,88.6),(37.2,92.4),(65.4,88.6),(62.8,92.4)]]])
+# 15 Şişme mont
+C("puffer","Şişme mont","Puffer jacket",[P(WIDE,fill=fab("theme-light","theme","theme-dark")),
+  stripes_h([90.6,95.6,100.6,105.6],"#00000038",0.9,sil=WIDE),stripes_h([88.4,93.2,98.2,103.2],"#FFFFFF33",2.4,sil=WIDE),
+  band(fill=vgrad("theme","theme-dark",81.8,91)),P("M 32,83.6 C 38,82.6 44,82.4 50,82.4",stroke="#FFFFFF44",w=0.8),*zipper(top=90.4)])
+# 16 Rüzgârlık
+C("windbreaker","Rüzgârlık","Windbreaker",[*body(fab("#9A7AF0","#6A48C8","#3A2290")),
+  P("M 6,107.5 C 9,95 20,87 33,84.2 L 46,84.2 L 22.4,107.5 Z",fill=lin(10,90,40,107,(0,"#4AE6D6"),(1,"#12908A"))),
+  P("M 94,107.5 C 91,95 80,87 67,84.2 L 62,88.4 L 77.6,107.5 Z",fill=lin(60,88,94,107,(0,"#FFE46B"),(1,"#E0A526"))),
+  P("M 46,84.2 L 22.4,107.5 M 62,88.4 L 77.6,107.5",stroke="#FFFFFF",w=0.8),band(top=82.2,bot=88.4,fill=vgrad("#6A48C8","#3A2290",82,90)),
+  *zipper(top=88.6),E(45.6,90.6,0.8,1.3,fill="#1A1826"),E(54.4,90.6,0.8,1.3,fill="#1A1826")])
+# 17 Yağmurluk
+C("raincoat","Yağmurluk","Raincoat",[*body(fab("#FFE46B","#F7C21A","#B8860A")),*hood(lin(0,82,0,95,(0,"#F7C21A"),(1,"#B8860A"))),
+  P("M 50.4,92 L 48.6,107.4",stroke="#B8860A",w=1),
+  *[R(43.6,y,3.2,1.4,0.6,fill="#7A4A1E") for y in (96,101)],*[P(f"M 46.8,{y+0.7} L 51,{y+0.7}",stroke="#3A2A1A",w=0.5) for y in (96,101)],
+  P("M 14,100 C 17,94 22,90.6 27,89",stroke="#FFFFFF77",w=1.4),
+  *[A(E(x,y,0.7,1,fill="#BFE0FF"),"rise",-6,0.6,o=o) for x,y,o in [(30,96,0),(66,95,0.4),(74,100,0.7)]]])
+# 18 Dedektif trençkotu
+ep2=[P("M 13.4,95 L 24.6,89.6 L 26.4,92 L 15.4,97.8 Z",fill="#B89A6A"),E(24.4,91,0.8,0.8,fill="#5A3E1E")]
+C("trench","Dedektif trençkotu","Detective trench coat",[*body(fab("#E8D2AA","#C2A272","#7A5E36")),
+  *vneck(WHITE(),depth=99,wtop=7.4),P("M 48.6,88 L 51.4,88 L 52.6,98 L 50,100.4 L 47.4,98 Z",fill="#5A3E1E"),
+  *lapels(lin(33,84,48,105,(0,"#F0DCB6"),(1,"#A88A5A")),low=100),*ep2,*mirror(ep2),
+  *buttons([(41.6,99.4),(41.6,104.4),(58.4,99.4),(58.4,104.4)],fill="#5A3E1E",r=1)])
+# 19 Salopet
+strap=[P("M 36,93 L 26.6,85.8 L 31.2,85.2 L 39.6,92.4 Z",fill=lin(26,85,40,93,(0,"#5A8AD0"),(1,"#2A4A8A")))]
+C("overalls","Salopet","Overalls",[*body(WHITE()),stripes_h([88,91.6,95.2,98.8,102.4,106],"#E5484D",1.5),*crew("#E4DFEE"),
+  P("M 35,92.4 L 65,92.4 L 66.6,107.5 L 33.4,107.5 Z",fill=fab("#6A9AD8","#3A6AB0","#1A3A70",50,96,26)),*strap,*mirror(strap),
+  R(35.8,92.4,3.2,2.6,0.6,fill=GOLD(35,92,39,95)),R(61,92.4,3.2,2.6,0.6,fill=GOLD(61,92,64,95)),
+  R(44,96.4,12,7,1.2,fill="#00000022"),P("M 44.4,97.6 L 55.6,97.6",stroke="#F2C14E99",w=0.5)])
+# 20 Oyuncu kapüşonlusu
+RGB=lin(20,0,80,0,(0,"#FF4A6A"),(0.25,"#FFD84A"),(0.5,"#4AE6A0"),(0.75,"#4AA8FF"),(1,"#B06AFF"))
+C("gamer","Oyuncu kapüşonlusu","Gamer hoodie",[*body(fab("#3A3850","#1E1C2C","#0A0914")),*hood(lin(0,82,0,95,(0,"#2E2C3E"),(1,"#121119"))),
+  A(P("M 21,89.4 C 27,83.6 38,82.2 50,82.2 C 62,82.2 73,83.6 79,89.4",stroke=RGB,w=0.9),"twinkle",1,0.5),
+  P("M 21,89.4 C 27,83.6 38,82.2 50,82.2 C 62,82.2 73,83.6 79,89.4",stroke=RGB,w=0.5),
+  *pixheart(23.4,95,1.1,"#FF4A6A"),P("M 45.2,91.6 L 44.4,101 M 54.8,91.6 L 55.6,101",stroke=RGB,w=1)])
+# 21 Futbol forması
+C("soccer","Futbol forması","Soccer jersey",[*body(fab("theme-light","theme","theme-dark")),
+  P("M 9.6,104.6 C 12,96.4 18.6,90.6 26.4,87.6 M 90.4,104.6 C 88,96.4 81.4,90.6 73.6,87.6",stroke="#FFFFFF",w=1.4),
+  *vneck("theme-dark","#FFFFFF",depth=91,wtop=7),digits("10",44.3,94,9,"#FFFFFF",w=1.9),
+  P("M 22.6,93 L 28.4,93 L 28.4,96 C 28.4,98.4 26.6,99.6 25.5,100.2 C 24.4,99.6 22.6,98.4 22.6,96 Z",fill="#FFFFFF",stroke="theme-dark",w=0.4)])
+# 22 Basketbol forması
+C("basket","Basketbol forması","Basketball jersey",[*body(fab("#F05A5A","#C8202E","#6E0E18")),
+  P("M 30,84.6 C 36,94.6 64,94.6 70,84.6",stroke="#FFFFFF",w=2.6),P("M 13.4,98 C 18.6,92.6 24.6,88.6 30,85.4 M 86.6,98 C 81.4,92.6 75.4,88.6 70,85.4",stroke="#FFFFFF",w=2.2),
+  digits("23",44.3,95.4,9,"#FFFFFF",w=2),P("M 16,107.4 L 22,99 M 84,107.4 L 78,99",stroke="#FFD84A",w=1.4)])
+# 23 Denizci üstü
+sail=[P("M 31,84 L 41.4,84 L 50,99.6 L 47.6,101.4 L 30,91.6 Z",fill=vgrad("#2A4A9A","#16285A",84,101)),P("M 32.4,86.4 L 46.8,98.8",stroke="#FFFFFF",w=0.6),P("M 31.4,89.4 L 45.4,100.4",stroke="#FFFFFF",w=0.6)]
+C("sailor","Denizci üstü","Sailor top",[*body(WHITE()),*sail,*mirror(sail),
+  P("M 49.2,101.4 L 46.6,106.6 L 48.8,106.8 L 50,102.6 Z M 50.8,101.4 L 53.4,106.6 L 51.2,106.8 L 50,102.6 Z",fill="#E5484D"),
+  E(50,100.8,2.2,1.6,fill=rad(49.4,100.2,2.6,(0,"#FF8A8A"),(1,"#B8202E"))),
+  P("M 25.6,96 L 25.6,101.6 M 23.2,97.4 L 28,97.4 M 22.8,100 C 23.6,102.4 27.6,102.4 28.4,100",stroke="#2A4A9A",w=0.8)])
+# 24 Panço
+PON="M 0,108 C 6,98 18,88 33,84 L 67,84 C 82,88 94,98 100,108 Z"
+C("poncho","Panço","Poncho",[P(PON,fill=fab("#E2475E","#C8323A","#7A1018")),
+  stripes_h([91.4],"#FFD84A",2.2,sil=PON),stripes_h([94.4],"#2FA35A",1.2,sil=PON),zigzag(PON,98,1.2,2.2,"#FFFFFF",0.9),
+  stripes_h([101.8],"#2FC8D0",2.2,sil=PON),stripes_h([104.8],"#FFD84A",1.2,sil=PON),
+  P("M 34,84.4 C 40,88.6 60,88.6 66,84.4",stroke="#5A0C14",w=1.6)])
+# 25 Kimono
+kfl=[(18.6,101.4),(25.6,94.6),(31.4,104.6),(70.4,98),(78,103.6),(83.4,97.2),(66,105.6)]
+C("kimono","Kimono","Kimono",[*body(fab("#4A5AB0","#22307A","#101A44")),
+  *[s for i,(x,y) in enumerate(kfl) for s in flower(x,y,1.6,"#FFB0C8" if i%2==0 else "#FFFFFF","#FFD84A")],
+  P("M 55,84 L 62,84 L 50.6,99.4 L 46.8,94.2 Z",fill="#F4F1FA"),P("M 38,84 L 45,84 L 60.4,107.5 L 53.4,107.5 Z",fill=lin(38,84,61,108,(0,"#F07A86"),(1,"#B8202E"))),
+  P("M 45,84 L 60.4,107.5",stroke="#FFFFFF66",w=0.5)])
+# 26 Yarış tulumu
+C("racer","Yarış tulumu","Racing suit",[*body(fab("#F05A5A","#C8202E","#6E0E18")),stripes_v([44.6,55.4],"#FFFFFF",2.2),
+  band(top=82.4,bot=87.6,fill=WHITE()),*zipper(top=88.4),R(19.4,93,10,4,1.2,fill="#FFD84A"),R(67.6,92.6,11,3.4,1.2,fill="#3E8BFF"),
+  R(64.6,98.4,8,3,1,fill="#FFFFFF"),*[R(20+i*1.6,99.6+j*1.6,1.6,1.6,0,fill="#1A1826" if (i+j)%2==0 else "#FFFFFF") for i in range(5) for j in range(2)]])
+# 27 Aşçı ceketi
+C("chef","Aşçı ceketi","Chef jacket",[*body(WHITE()),P("M 58,86.6 C 60,92 60,100 58.4,107.4",stroke="#C9C4D8",w=0.9),
+  band(top=82.6,bot=87.6,fill=vgrad("#FFFFFF","#E6E2EE",82,90)),
+  *buttons([(42,93),(42,98.6),(42,104.2),(64,93),(64,98.6),(64,104.2)],fill="#2A2838",r=1.1),
+  E(50,88.8,2.6,1.9,fill=rad(49.4,88.2,3,(0,"#FF8A8A"),(1,"#B8202E"))),P("M 49,90.2 L 47.4,94 L 49.6,93.8 Z M 51,90.2 L 52.6,94 L 50.4,93.8 Z",fill="#B8202E"),
+  R(25,92.6,1.3,4.8,0.5,fill="#3E8BFF")])
+# 28 Doktor önlüğü
+C("doctor","Doktor önlüğü","Doctor's coat",[*body(WHITE()),*vneck(vgrad("#4AC8B8","#1A8A7A",84,100),depth=100,wtop=9),
+  *lapels(lin(33,84,48,105,(0,"#FFFFFF"),(1,"#CFC8DC"))),
+  P("M 38.4,85.4 C 30,92 31.6,100.6 40,102.4 C 46,103.6 48.4,100.4 48.4,97.4",stroke="#3A3850",w=1.3),P("M 61.6,85.4 C 66,90 64.4,96 58.6,98",stroke="#3A3850",w=1.3),
+  E(48.4,96.6,1.9,1.9,fill=SILVER(46.6,94.8,50.2,98.4)),*pocket(64,97.6,9,7,fill="#00000014"),
+  R(65.4,95,1,3.4,0.4,fill="#3E8BFF"),R(67.2,95.4,1,3,0.4,fill="#E5484D"),R(21.6,95.4,8,3,0.8,fill="theme")])
+# 29 İtfaiyeci ceketi
+C("firefighter","İtfaiyeci ceketi","Firefighter coat",[*body(fab("#6A6052","#3E362C","#1A1612")),
+  stripes_h([100.6],"#FFE46B",3.2),stripes_h([100.6],"#E4E0EE",1.1),P("M 42.6,88.4 L 42.6,107.4 M 57.4,88.4 L 57.4,107.4",stroke="#FFE46B",w=3),
+  P("M 42.6,88.4 L 42.6,107.4 M 57.4,88.4 L 57.4,107.4",stroke="#E4E0EE",w=1.1),band(top=82.2,bot=88.6,fill=vgrad("#4A4238","#1A1612",82,90)),
+  *[R(48,y,4,1.6,0.5,fill="#121119") for y in (92.4,97.4,102.4)]])
+# 30 İnşaat yeleği
+vest=[P("M 6,107.5 C 9,95 20,87 33,84.2 L 40.4,84.2 L 46,107.5 Z",fill=lin(10,86,46,107,(0,"#FFA24A"),(1,"#E0601A")))]
+VESTD="M 6,107.5 C 9,95 20,87 33,84.2 L 40.4,84.2 L 46,107.5 Z"
+C("hivis","İnşaat yeleği","Hi-vis vest",[*body(fab("#9C98AE","#6E6A88","#3A3850")),*crew("#5A5674"),*vest,*mirror(vest),
+  P(hlines(VESTD,[98.6,103.6],pad=1),stroke="#E4E0EE",w=1.8),P(_map_d(hlines(VESTD,[98.6,103.6],pad=1),lambda x,y:(100-x,y)),stroke="#E4E0EE",w=1.8),
+  R(27.6,92.4,1.1,4.4,0.4,fill="#FFD84A")])
+# 31 Pilot üniforması
+pe=[P("M 12.6,95.4 L 24.6,89.2 L 27.2,92.6 L 15.4,99.2 Z",fill="#1A1826"),
+    *[P(f"M {14.4+i*2.6},{96.6-i*1.35} L {15.6+i*2.6},{98.4-i*1.35}",stroke=GOLD(14,90,27,99),w=0.8) for i in range(4)]]
+pw=[P("M 28.6,92.4 C 26,91.4 22.6,91.4 20.4,92.6 C 22.6,92.8 25,93.4 26.6,94.2 C 25,94 23.4,94.2 22.4,94.8 C 24.6,95 27,95.2 28.6,94.4 Z",fill=GOLD(20,91,29,95))]
+C("pilot","Pilot üniforması","Pilot uniform",[*body(WHITE()),*pe,*mirror(pe),
+  P("M 47.6,88.4 L 52.4,88.4 L 54.2,102.8 L 50,106.8 L 45.8,102.8 Z",fill=lin(0,88,0,107,(0,"#2E2E3A"),(1,"#08080C"))),P("M 46.6,84.4 L 53.4,84.4 L 52.4,88.8 L 47.6,88.8 Z",fill="#14141C"),
+  *shirtcollar(WHITE(),stroke="#9C98AE"),*[_map_shape(s,lambda x,y:(x+2,y)) for s in pw],E(30.6,93.4,1.1,1.1,fill=GOLD(29.6,92.4,31.6,94.4)),
+  *pocket(22,96.4,9,6,fill="#00000010"),*pocket(69,96.4,9,6,fill="#00000010")])
+# 32 Kaptan üniforması
+anchor="M 27,93.4 L 27,100.6 M 25,94.8 L 29,94.8 M 24.2,98.4 C 24.6,100.6 26,101.4 27,101.4 C 28,101.4 29.4,100.6 29.8,98.4"
+C("captain","Kaptan üniforması","Captain's uniform",[*body(fab("#3A5AA8","#1A2A60","#0A1230")),
+  *vneck(WHITE(),depth=97,wtop=7),P("M 48.6,88 L 51.4,88 L 52.4,96 L 50,98 L 47.6,96 Z",fill="#14141C"),
+  *lapels(lin(33,84,48,105,(0,"#4A6BC0"),(1,"#101A40")),low=98),*buttons([(40,98.4),(40,103.4),(60,98.4),(60,103.4)],fill=GOLD(39,97,61,104),r=1.1),
+  P(anchor,stroke=GOLD(24,93,30,102),w=0.9),E(27,92.6,0.9,0.9,stroke=GOLD(26,91,28,94),w=0.6),
+  P("M 12.6,95.4 L 24.6,89.2 L 27.2,92.6 L 15.4,99.2 Z M 87.4,95.4 L 75.4,89.2 L 72.8,92.6 L 84.6,99.2 Z",fill="#0A1230",stroke=GOLD(12,89,88,99),w=0.6)])
+# 33 Tamirci tulumu
+C("mechanic","Tamirci tulumu","Mechanic coveralls",[*body(fab("#8A9AB8","#56668A","#2A3450")),*shirtcollar(lin(33,84,46,94,(0,"#9AAACA"),(1,"#56668A"))),
+  *zipper(top=88),E(27.4,96,4.6,2.3,fill="#FFFFFF",stroke="#E5484D",w=0.7),P("M 24.6,96 L 30.2,96",stroke="#3A3850",w=0.6),
+  *pocket(63,97,10,8,fill="#00000022"),P("M 67,97.2 L 69,90.6",stroke=SILVER(66,90,70,97),w=1.3),E(69.2,90,1.6,1.6,fill=SILVER(67.6,88.4,70.8,91.6)),E(69.6,89.4,0.7,0.7,fill="#56668A"),
+  P(blob(36,104,1.8,5),fill="#1A182666"),P(blob(76,104.6,1.3,9),fill="#1A182655")])
+# 34 Barista önlüğü
+cup=[R(46.4,97.4,7.2,5.4,1.6,fill="#FFFFFF"),E(54.4,99.6,1.4,1.4,stroke="#FFFFFF",w=0.8),
+     A(P("M 48.4,96 C 47.6,95 49.2,94.4 48.4,93.4 M 51.6,96 C 50.8,95 52.4,94.4 51.6,93.4",stroke="#FFFFFFAA",w=0.6),"rise",2,0.5)]
+C("barista","Barista önlüğü","Barista apron",[*body(fab("#3A3850","#1E1C2C","#0A0914")),*crew("#2E2C3E"),
+  P("M 34,90.4 L 66,90.4 L 68,107.5 L 32,107.5 Z",fill=fab("#B07848","#7A4E28","#4A2A10",48,96,24)),
+  P("M 35,90.8 C 36,86 40,84.8 44,84.6 M 65,90.8 C 64,86 60,84.8 56,84.6",stroke="#5E3A1C",w=1.6),
+  *[stud(x,91.6,0.8) for x in (35.6,64.4)],R(44,95.4,12,9,1.4,fill="#00000026"),*cup])
+# 35 Kovboy yeleği
+cv=[P("M 6,107.5 C 9,95 20,87 33,84.2 L 41,84.2 L 45,107.5 Z",fill=fab("#A8784A","#7A4E28","#3A2210",24,96,30))]
+C("cowboy","Kovboy yeleği","Cowboy vest",[*body(fab("#6A8AD0","#3A5AA8","#1A2A60")),stripes_v([46,50,54],"#FFFFFF44",0.8),*cv,*mirror(cv),
+  P("M 36.6,84.2 L 63.4,84.2 L 50,95.4 Z",fill=lin(36,84,64,95,(0,"#F05A5A"),(1,"#9A1420"))),*[E(x,y,0.45,0.45,fill="#FFFFFF") for x,y in [(42,86),(47,88.6),(53,88.6),(58,86),(50,92)]],
+  P(star6(24,97.4,3.6),fill=GOLD(20,93,28,101),stroke="#9A6516",w=0.4),*[E(round(24+3.6*math.cos(math.radians(-90+60*i)),2),round(97.4+3.6*math.sin(math.radians(-90+60*i)),2),0.5,0.5,fill="#FFF1A8") for i in range(6)]])
+# 36 Mezuniyet cübbesi
+stole=[P("M 35,84.2 L 41.4,84.2 L 44,107.5 L 37.6,107.5 Z",fill=fab("theme-light","theme","theme-dark",40,92,20)),P("M 35.4,85 L 38,107.4",stroke=GOLD(35,85,38,107),w=0.6)]
+C("graduate","Mezuniyet cübbesi","Graduation gown",[*body(fab("#3A3850","#1A1826","#08070E")),stripes_v([22,30,70,78],"#FFFFFF14",0.8),
+  *stole,*mirror(stole),P("M 50,86 L 50,107.4",stroke="#00000066",w=0.8),
+  E(28.6,98.6,2,2,fill=GOLD(26.6,96.6,30.6,100.6)),P("M 28.6,96.6 L 27.6,93.6 M 28.6,96.6 L 29.6,93.6",stroke="theme",w=0.7)])
+# 37 Smokin
+bow="M 50,87 L 45,84.8 L 45,89.6 Z M 50,87 L 55,84.8 L 55,89.6 Z"
+C("tuxedo","Smokin","Tuxedo",[*body(fab("#3A3850","#1A1826","#08070E")),*vneck(WHITE(),depth=104,wtop=9),
+  P("M 47.6,90 L 47,103 M 52.4,90 L 53,103",stroke="#00000018",w=0.6),*[E(50,y,0.55,0.55,fill="#1A1826") for y in (93,97,101)],
+  *lapels(lin(33,84,48,105,(0,"#5A5674"),(1,"#0A0910")),stroke="#FFFFFF22"),P(bow,fill="#121119"),E(50,87.2,1.1,1.1,fill="#2A2838"),
+  P("M 24.4,97.6 L 26.2,94.4 L 28.2,96.4 L 30.2,93.8 L 31.8,97.2 Z",fill="#FFFFFF")])
+# 38 Okul üniforması
+C("school","Okul üniforması","School uniform",[*body(fab("#3A4A8A","#1E2A5A","#0A1230")),*vneck(WHITE(),depth=100,wtop=8),
+  P("M 48.4,88.2 L 51.6,88.2 L 52.6,99.6 L 50,102.4 L 47.4,99.6 Z",fill=lin(0,88,0,102,(0,"#C8323A"),(1,"#7A1018"))),
+  P("M 47.8,91.8 L 52,90 M 47.6,95.4 L 52.4,93.4 M 47.6,99 L 52.6,97",stroke="#1E2A5A",w=0.7),P("M 47.6,84.6 L 52.4,84.6 L 51.6,88.4 L 48.4,88.4 Z",fill="#7A1018"),
+  *lapels(lin(33,84,48,105,(0,"#4A5A9A"),(1,"#101A40")),low=101),
+  P("M 25.4,94 L 31.4,94 L 31.4,97 C 31.4,99.4 29.6,100.6 28.4,101.2 C 27.2,100.6 25.4,99.4 25.4,97 Z",fill=GOLD(25,94,32,101),stroke="#9A6516",w=0.4),P(star(28.4,97,1.2),fill="#1E2A5A")])
+# 39 Şövalye zırhı
+METALF=lambda x1,y1,x2,y2: lin(x1,y1,x2,y2,(0,"#FFFFFF"),(0.4,"#C9C6D6"),(1,"#5A5674"))
+paul=[P("M 5.6,104.6 C 7.6,94 15.6,88 28,86.2 C 30.4,90.4 28.4,96.6 22,100.2 C 16,103.4 10,104.4 5.6,104.6 Z",fill=METALF(6,86,30,105),stroke="#3A3850",w=0.6),
+      P("M 9,101.4 C 14,99.6 20,96.6 24,92",stroke="#FFFFFF88",w=0.7),stud(12,100.6,0.7),stud(19,97.6,0.7),stud(24.6,92.6,0.7)]
+C("knight","Şövalye zırhı","Knight armor",[*body(fab("#C9C6D6","#8C88AA","#4A4760"),light=False),
+  stripes_h([86+1.7*i for i in range(13)],"#3A385066",0.5),stripes_v([4+1.7*i for i in range(55)],"#3A385044",0.4),
+  P("M 33,88.4 C 40,86.4 60,86.4 67,88.4 L 64.6,107.5 L 35.4,107.5 Z",fill=METALF(34,86,66,107),stroke="#3A3850",w=0.6),
+  P("M 50,88 L 50,107.4",stroke="#FFFFFF99",w=0.8),*paul,*mirror(paul),band(top=82.2,bot=88,fill=METALF(30,82,70,90)),
+  P("M 46,94 L 54,94 L 54,98 C 54,101 51.6,102.6 50,103.2 C 48.4,102.6 46,101 46,98 Z",fill="#C8323A",stroke=GOLD(46,94,54,103),w=0.6),
+  P("M 46.6,98.6 L 50,96 L 53.4,98.6",stroke=GOLD(46,96,54,99),w=0.8)])
+# 40 Samuray zırhı
+SODE="M 5.6,105.4 C 7.6,94.6 15.6,88.4 28.4,86.4 C 30.6,91 29.4,97.6 23,101.4 C 17,104.6 10.6,105.4 5.6,105.4 Z"
+sode=[P(SODE,fill=lin(6,86,30,106,(0,"#3A3040"),(1,"#0E0A12")),stroke="#E8B83A",w=0.6),
+      P(hlines(SODE,[90.4,93.6,96.8,100,103.2],pad=0.6),stroke="#C8323A",w=0.7)]
+C("samurai","Samuray zırhı","Samurai armor",[*body(fab("#D8404E","#9A1420","#3A060C"),light=False),
+  stripes_h([89.4+3.6*i for i in range(5)],"#1A1218",2.4),stripes_h([91.2+3.6*i for i in range(5)],"#E8B83A",0.5),
+  *sode,*mirror(sode),band(top=82.4,bot=88.2,fill=vgrad("#2A2030","#0E0A12",82,90)),
+  E(50,96,3.4,3.4,fill=GOLD(46.6,92.6,53.4,99.4)),*flower(50,96,2.6,"#9A1420","#E8B83A")])
+# 41 Ninja kıyafeti
+nlap=[P("M 33,84 L 41,84 L 54,107.5 L 47,107.5 Z",fill=vgrad("#3A3E5A","#161A2E"),stroke="#5A5E7A",w=0.5)]
+C("ninja","Ninja kıyafeti","Ninja outfit",[*body(fab("#2E3250","#161A2E","#080A14")),
+  P("M 41,84 L 59,84 L 50,97 Z",fill="#2A2A36"),P(vlines("M 41,84 L 59,84 L 50,97 Z",[43,45,47,49,51,53,55,57],pad=0.4),stroke="#4A4A5A",w=0.4),
+  P(hlines("M 41,84 L 59,84 L 50,97 Z",[86,88,90,92,94],pad=0.4),stroke="#4A4A5A",w=0.4),
+  *nlap,P("M 59,84 L 67,84 L 53,107.5 L 46,107.5 Z",fill=vgrad("#3A3E5A","#161A2E"),stroke="#5A5E7A",w=0.5),
+  P("M 70,96.6 L 70.8,98.2 L 72.4,99 L 70.8,99.8 L 70,101.4 L 69.2,99.8 L 67.6,99 L 69.2,98.2 Z",fill=SILVER(67,96,73,102))])
+# 42 Vampir pelerini
+vcol=[P("M 36.4,84.4 L 30.4,86.2 L 19.4,80.6 L 22.4,76.8 L 32,81.6 Z",fill=lin(19,77,36,86,(0,"#E2303E"),(1,"#5A0810")),stroke="#1A0A0E",w=0.6)]
+C("vampire","Vampir pelerini","Vampire cape",[A(P("M -5,110 C -1,96 12,86.4 30,83.4 L 70,83.4 C 88,86.4 101,96 105,110 Z",fill=fab("#3A3040","#16101A","#060408",50,90,58)),"sway",1.4,0.3,p=[50,84]),
+  P("M 15,108 C 17.6,96 26,88.4 36,85.6 L 64,85.6 C 74,88.4 82.4,96 85,108 Z",fill=fab("#3A3850","#1A1826","#08070E",44,92,40)),
+  *vneck(lin(0,84,0,100,(0,"#C8202E"),(1,"#5A0810")),depth=100,wtop=8),*vcol,*mirror(vcol),
+  P("M 40,86.6 C 44,89 56,89 60,86.6",stroke=GOLD(40,86,60,89),w=0.6),E(50,89.4,2.2,2.2,fill=GOLD(47.8,87.2,52.2,91.6)),gem(50,89.4,1.2,*RUBY)])
+# 43 Korsan ceketi
+skull=[E(28,94.6,2.2,2,fill="#FFFFFF"),R(26.8,95.8,2.4,1.6,0.4,fill="#FFFFFF"),E(27.2,94.6,0.55,0.6,fill="#1A1826"),E(28.8,94.6,0.55,0.6,fill="#1A1826"),
+       P("M 24.6,97.6 L 31.4,100.8 M 31.4,97.6 L 24.6,100.8",stroke="#FFFFFF",w=0.8)]
+C("pirate","Korsan ceketi","Pirate coat",[*body(fab("#D8404E","#8E1424","#4A0A12")),P("M 42,84.2 L 44,107.4 M 58,84.2 L 56,107.4",stroke=GOLD(42,84,58,108),w=1.6),
+  P("M 42,84.2 L 58,84.2 L 56,107.4 L 44,107.4 Z",fill="#2A1A10"),
+  *[E(50,y,rx,1.7,fill=vgrad("#FFFFFF","#DCD6E6",y-1.7,y+1.7),stroke="#B4AECB",w=0.4) for y,rx in [(87.6,4.4),(90.6,3.9),(93.4,3.4),(96,2.8)]],
+  *buttons([(39.6,96),(39.4,101),(60.4,96),(60.6,101)],fill=GOLD(39,95,61,102),r=1.1),*skull])
+# 44 Melek cübbesi
+C("angel","Melek cübbesi","Angel robe",[wing(9,90,0.9,"#FFFFFF","#BFD4F0"),wing(91,90,0.9,"#FFFFFF","#BFD4F0",flip=True),
+  P("M 6.4,92.4 C 3,91 0,91.6 -2,93 M 93.6,92.4 C 97,91 100,91.6 102,93",stroke="#D8E4F8",w=0.6),
+  *body(vgrad("#FFFFFF","#E2DCF0")),P("M 32.6,84.4 C 40,89.8 60,89.8 67.4,84.4",stroke=GOLD(32,84,68,90),w=1.6),
+  P("M 50,90 L 50,107.4",stroke="#DCD6EE",w=0.8),
+  *[A(P(sparkle(x,y,r),fill="#FFF1B0"),"twinkle",1,0.35,p=[x,y],o=o) for x,y,r,o in [(30,98,1.6,0),(70,96,1.8,0.4),(62,104,1.3,0.7)]]])
+# 45 Arı kostümü
+C("bee","Arı kostümü","Bee costume",[A(wing(10,90,0.85,"#D8ECFF99","#9CC4F0"),"sway",6,1.2,p=[10,90]),A(wing(90,90,0.85,"#D8ECFF99","#9CC4F0",flip=True),"sway",6,1.2,p=[90,90],o=0.5),
+  *body(fab("#FFE46B","#F7C21A","#B8860A")),stripes_h([92.4,99,105.4],"#1A1826",3.4),
+  *[E(round(50+18*math.cos(math.radians(a)),2),round(84.6+6*math.sin(math.radians(a)),2),2.2,2.2,fill=rad(49,84,4,(0,"#FFFFFF"),(1,"#E6DFC8"))) for a in range(0,181,20)]])
+# 46 Dinozor tulumu
+spk=[P(f"M {x1},{y1} L {tx},{ty} L {x2},{y2} Z",fill=lin(tx,ty,x1,y1,(0,"#FFC24A"),(1,"#F07A1A"))) for x1,y1,tx,ty,x2,y2 in
+     [(10.4,99.4,6,94,14.2,94.6),(16.8,92,13.6,86.6,21.4,88.6),(24.4,87.4,22.6,82.2,29.6,85.4)]]
+C("dino","Dinozor tulumu","Dino onesie",[*spk,*mirror(spk),*body(fab("#8EE060","#4CAF50","#1E6E2A")),
+  P("M 38.6,107.5 C 38.6,98 43,92.6 50,92.6 C 57,92.6 61.4,98 61.4,107.5 Z",fill=vgrad("#E8F8C8","#B8E08A",92,108)),
+  P(hlines("M 38.6,107.5 C 38.6,98 43,92.6 50,92.6 C 57,92.6 61.4,98 61.4,107.5 Z",[96.4,100.2,104],pad=0.8),stroke="#8EBE5A",w=0.8),
+  *crew("#3E9E4A")])
+# 47 Kaplan tulumu
+ts=[P("M 9.6,100.6 C 13.4,99.6 16.4,97.6 17.6,94.4",stroke="#1A1218",w=1.7),P("M 13,105.4 C 17,104.6 20.6,102.4 22,99",stroke="#1A1218",w=1.6),
+    P("M 20,90.6 C 23,91 26,90.2 28,88.4",stroke="#1A1218",w=1.4),P("M 30,107.4 C 31,104 33.6,102 36.6,101.4",stroke="#1A1218",w=1.3)]
+C("tiger","Kaplan tulumu","Tiger onesie",[*body(fab("#FFB050","#F07A1A","#A8480A")),*ts,*mirror(ts),
+  P("M 39.6,84.2 C 41.6,93 45.6,99.6 50,101.6 C 54.4,99.6 58.4,93 60.4,84.2 Z",fill=vgrad("#FFFFFF","#F0E6D8",84,102)),*crew("#E06A12")])
+# 48 Mekanik zırh
+C("mech","Mekanik zırh","Mech armor",[*body(fab("#6E6A88","#2E2C3E","#121119"),light=False),
+  P("M 33,88.4 L 67,88.4 L 64,107.5 L 36,107.5 Z",fill=lin(0,88,0,108,(0,"#4A4760"),(1,"#1A1826")),stroke="#8C88AA",w=0.8),
+  P("M 6,104 C 9,95 17,89 28,87 L 30,95 L 14,106 Z M 94,104 C 91,95 83,89 72,87 L 70,95 L 86,106 Z",fill=lin(6,87,30,106,(0,"#8C88AA"),(1,"#3C3954")),stroke="#B4B0CE",w=0.5),
+  P("M 16,99.6 L 24,94.6 M 18,102 L 26,97 M 84,99.6 L 76,94.6 M 82,102 L 74,97",stroke="theme-light",w=0.8),
+  band(top=82.2,bot=88.2,fill=METAL(30,82,70,90)),*glowball(50,98,3.2),P("M 40,104 L 46,104 M 54,104 L 60,104",stroke="theme",w=0.8),
+  *[stud(x,y,0.7) for x,y in [(36,90.6),(64,90.6),(37.6,105.4),(62.4,105.4)]]])
+# 49 Disko ceketi
+seq=grid_in(TORSO,3.1,off=(0.4,1.2),margin=1.1)
+C("disco","Disko ceketi","Disco jacket",[*body(fab("#FFE8A0","#E8B83A","#8A5A12"),light=False),
+  *[E(x,y,0.7,0.7,fill="#FFF6C8" if (i*7)%3==0 else "#C8901E") for i,(x,y) in enumerate(seq)],
+  *lapels(lin(33,84,48,105,(0,"#3A3850"),(1,"#0A0910")),stroke="#FFFFFF33"),*vneck("#121119",depth=100,wtop=7.6),
+  *[A(P(sparkle(x,y,r),fill="#FFFFFF"),"twinkle",1,0.45,p=[x,y],o=o) for x,y,r,o in [(20,96,2,0),(76,93,1.8,0.3),(30,104,1.5,0.6),(70,104,1.6,0.8),(84,100,1.3,0.15)]]])
+# 50 Punk yeleği
+pv=[P("M 6,107.5 C 9,95 20,87 33,84.2 L 41,84.2 L 45,107.5 Z",fill=fab("#5A7AB8","#2E4A80","#14244A",22,96,30)),
+    *[P(f"M {x-1.2},{y+1} L {x+0.4},{y-2.6} L {x+1.4},{y+1.2} Z",fill=SILVER(x-1,y-3,x+1,y+1)) for x,y in [(12,96),(17.6,91.6),(24,88),(30.4,86)]]]
+C("punk","Punk yeleği","Punk vest",[*body(fab("#3A3850","#1E1C2C","#0A0914")),*crew("#2E2C3E"),*pv,*mirror(pv),
+  R(20,97.4,8,6,1,fill="#E5484D"),P(bolt(24,100.4,2.4),fill="#1A1826"),E(74.6,99.4,3.4,3.4,fill="#FFD84A"),*smiley(74.6,99.4,3,"#FFD84A","#1A1826"),
+  P("M 33.6,92 C 33.6,90.4 36.6,90.4 36.6,92 L 36.6,95.4",stroke=SILVER(33,90,37,96),w=0.6),P("M 33.6,92 L 33.6,95.4 L 36.6,95.4",stroke=SILVER(33,90,37,96),w=0.6)])
+
+for k,(cid,ctr,cen,csh) in enumerate(CL):
+    item(cid,"neck",ctr,cen,csh,level=2+k)
+
+# Kıyafetler çene noktalarına (y 76…84,5) değmesin: hepsi kafanın biraz altına iner
+CLOTH_DY=4.2
+for d in items:
+    if d["slot"]=="neck": d["shapes"]=shift(d["shapes"],0,CLOTH_DY)
 
 order={"coder":0,"hipster":1,"police":2,"marketing":3,"artist":4,"king":5,"techie":6}
 # Tipsiz parçalar (tek başına kıyafetler) en sonda, seviyeye göre

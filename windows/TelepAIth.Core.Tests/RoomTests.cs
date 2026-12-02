@@ -4,12 +4,12 @@ public static partial class Tests
 {
     public static void OutfitsParseAndColors()
     {
-        A.Eq(39, Outfits.All.Count);
-        // Kıyafetler: kraliyet pelerini + 10 yeni; eski boyunluklar yerine gelen kıyafete gider
-        A.Eq(11, Outfits.All.Count(i => i.Slot == "neck"));
+        A.Eq(89, Outfits.All.Count);
+        // Kıyafetler: kraliyet pelerini + 60 (0.29: 10, 0.30: 50); eski boyunluklar yerine gelen kıyafete gider
+        A.Eq(61, Outfits.All.Count(i => i.Slot == "neck"));
         A.Eq("flannel", Outfits.Find("scarf")!.Id);
         A.Eq("neonjacket", Outfits.Find("camera")!.Id);
-        A.Eq(4, Outfits.All.Count(i => i.Type == "" || i.Type == null));
+        A.Eq(54, Outfits.All.Count(i => i.Type == "" || i.Type == null));
         A.Eq("Kıyafet", Outfits.SlotName("neck"));
         // Şapka deliği alındaki ışığa birebir oturur (ışığın halkası r 5,5)
         A.True(Outfits.LedHole == (50, 22.5, 5.5));
