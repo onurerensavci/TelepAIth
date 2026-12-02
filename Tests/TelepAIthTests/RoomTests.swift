@@ -9,19 +9,20 @@ final class RoomTests: XCTestCase {
     }
 
     func testOutfitsParseAndColors() {
-        XCTAssertEqual(Outfits.all.count, 267)
+        XCTAssertEqual(Outfits.all.count, 269)
         // Kıyafetler 5 grupta, hepsi bir grupta; diğer yuvalar grupsuz; en geç kıyafet seviye 28
         XCTAssertEqual(Outfits.sections("neck").count, 5)
         XCTAssertEqual(Outfits.sections("neck").reduce(0) { $0 + $1.items.count }, 61)
         XCTAssertEqual(Outfits.sections("head").count, 1)
         XCTAssertEqual(Outfits.sections("head").first?.items.count, 56)
-        for slot in ["eyes", "face", "side"] { XCTAssertEqual(Outfits.all.filter { $0.slot == slot }.count, 50) }
+        XCTAssertEqual(Outfits.all.filter { $0.slot == "face" }.count, 52)
+        for slot in ["eyes", "side"] { XCTAssertEqual(Outfits.all.filter { $0.slot == slot }.count, 50) }
         XCTAssertEqual(Outfits.all.filter { $0.slot == "neck" }.map { $0.level }.max(), 28)
         // Kıyafetler: kraliyet pelerini + 60 (0.29: 10, 0.30: 50); eski boyunluklar yerine gelen kıyafete gider
         XCTAssertEqual(Outfits.all.filter { $0.slot == "neck" }.count, 61)
         XCTAssertEqual(Outfits.find("scarf")?.id, "flannel")
         XCTAssertEqual(Outfits.find("camera")?.id, "neonjacket")
-        XCTAssertEqual(Outfits.all.filter { $0.type.isEmpty }.count, 232)
+        XCTAssertEqual(Outfits.all.filter { $0.type.isEmpty }.count, 234)
         // Şapka deliği alındaki ışığa birebir oturur (yeşil yuvarlak r 2,5)
         XCTAssertTrue(Outfits.ledHole == (50, 22.5, 2.5))
         XCTAssertTrue(Outfits.all.allSatisfy { Outfits.slots.contains($0.slot) && !$0.shapes.isEmpty && !$0.name.isEmpty })

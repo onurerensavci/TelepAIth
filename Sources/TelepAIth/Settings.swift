@@ -624,8 +624,8 @@ struct OnboardingView: View {
             }
             .frame(maxWidth: .infinity)
             VStack(alignment: .leading, spacing: 7) {
-                tip("tshirt", loc("267 parça: baş, gözlük, yüz, kıyafet ve yanına. Her yuvadan istediğini giy, kendi kombinini yap.",
-                                  "267 pieces for the head, eyes, face, clothes and side. Wear anything per slot and make your own combo."))
+                tip("tshirt", loc("269 parça: baş, gözlük, yüz, kıyafet ve yanına. Her yuvadan istediğini giy, kendi kombinini yap.",
+                                  "269 pieces for the head, eyes, face, clothes and side. Wear anything per slot and make your own combo."))
                 tip("sparkles", loc("Bazı parçalar parıltılı gizli ödül; belli bir seviyede açılır.",
                                     "Some pieces are shiny secret rewards that open at a certain level."))
                 tip("snowflake", loc("Efektler: 24 efektten birini seç (kar, güneş, kod yağmuru, sakura…); iş bitince ya da seni bekleyince canlanır.",
