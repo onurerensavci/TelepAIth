@@ -52,6 +52,13 @@ internal sealed class RobotAvatar
     /// <summary>Listede en üstte görünen satır</summary>
     public int ChatScroll { get; set; }
 
+    /// <summary>Listede sürüklenen satır ("kaynak/oturum") ve kayması (çizim birimi): biten sohbet yana çekilip bırakılınca listeden çıkar</summary>
+    public (string Key, double Dx)? RowDrag { get; set; }
+    /// <summary>Bu kadar çekilip bırakılırsa satır silinir (Mac'te RowDrag.dismissDistance)</summary>
+    public const double RowDismissDistance = 56;
+    /// <summary>Sürükleyip silinebilir mi: biten (yeni, bakılmış, hata) satırlar ve anlatıcının satırı</summary>
+    public static bool RowDragAllowed(RobotModel.ChatRow row) => row.SessionId == "mcp" || row.Tone is not ("working" or "waiting");
+
     /// <summary>Fare tekerleği: listeyi satır satır kaydır (açık kalma süresi de uzar)</summary>
     public void ScrollChatList(int steps)
     {

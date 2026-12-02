@@ -71,6 +71,8 @@ struct SettingsView: View {
     @ObservedObject var model: SettingsModel
 
     @State private var page = 0
+    /// Kenar çubuğundaki arama: ayarın adını yaz, bulunduğu sayfaya git
+    @State private var query = ""
 
     /// Kenar çubuğundaki sayfalar (Windows'taki ayarlarla aynı sıra; yeni macOS'ta sekmeler "»" içine saklanıyordu)
     private var pages: [(title: String, icon: String)] {
@@ -85,6 +87,32 @@ struct SettingsView: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
+                TextField(loc("Ayarlarda ara", "Search settings"), text: $query)
+                    .textFieldStyle(.roundedBorder)
+                    .padding(.bottom, 6)
+                if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    let hits = SettingsIndex.search(query)
+                    if hits.isEmpty {
+                        Text(loc("Bulunamadı", "Nothing found")).font(.caption).foregroundColor(.secondary).padding(.leading, 10)
+                    }
+                    ForEach(Array(hits.enumerated()), id: \.offset) { _, hit in
+                        Button {
+                            page = hit.page
+                            query = ""
+                        } label: {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(hit.title).font(.system(size: 12)).lineLimit(2)
+                                Text(pages[hit.page].title).font(.caption2).foregroundColor(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 3)
+                            .padding(.horizontal, 10)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Divider().padding(.vertical, 4)
+                }
                 ForEach(Array(pages.enumerated()), id: \.offset) { i, p in
                     Button {
                         page = i
@@ -184,16 +212,11 @@ struct SettingsView: View {
                         .font(.caption).foregroundColor(.secondary)
                 }
             }
-            // Mochi'den esinlenen özellikler: her biri buradan kapatılabilir
-            Section(header: Text(loc("Yeni özellikler", "New features"))) {
+            Section(header: Text(loc("Balon ve sohbetler", "Bubble & chats"))) {
                 Toggle(loc("Robota bırakılan dosyayı sohbete ekle", "Add files dropped on the robot to the chat"),
                        isOn: model.toggle({ Preferences.dropToChat }, { Preferences.dropToChat = $0 }))
                 Toggle(loc("Düzenlemelerde satır sayısını göster (+12 −3)", "Show line counts for edits (+12 −3)"),
                        isOn: model.toggle({ Preferences.diffCounts }, { Preferences.diffCounts = $0 }))
-                Toggle(loc("Pazartesi sabahı haftanın özeti", "Weekly recap on Monday morning"),
-                       isOn: model.toggle({ Preferences.weeklyRecap }, { Preferences.weeklyRecap = $0 }))
-            }
-            Section {
                 Toggle(loc("Aynı anda çalışan oturumları minik kafalarla göster", "Show other running sessions as mini heads"),
                        isOn: model.toggle({ Preferences.miniHeads }, { Preferences.miniHeads = $0 }))
                 Toggle(loc("Eyleme göre emojiler", "Emojis for each action"),
@@ -336,6 +359,10 @@ struct SettingsView: View {
                 .disabled(!Preferences.dailySummary)
                 Button(loc("Bugünün özetini şimdi göster", "Show today's summary now")) { model.host?.showSummary() }
             }
+            Section {
+                Toggle(loc("Pazartesi sabahı haftanın özeti", "Weekly recap on Monday morning"),
+                       isOn: model.toggle({ Preferences.weeklyRecap }, { Preferences.weeklyRecap = $0 }))
+            }
         }
         .formStyle(.grouped)
     }
@@ -454,7 +481,7 @@ struct OnboardingView: View {
     let onFinish: () -> Void
     @State private var step = 0
 
-    private let steps = 8
+    private let steps = 7
 
     var body: some View {
         VStack(spacing: 0) {
@@ -466,7 +493,6 @@ struct OnboardingView: View {
                 case 3: connectionsStep
                 case 4: roomStep
                 case 5: shortcutsStep
-                case 6: menuStep
                 default: doneStep
                 }
             }
@@ -576,24 +602,10 @@ struct OnboardingView: View {
                                     "A weekly recap on Monday morning; line counts while Claude Code edits (+12 −3)."))
                 tip("arrow.down.circle", loc("İstersen güncellemeleri kendim kurarım: Ayarlar → Genel → Güncellemeleri otomatik kur.",
                                              "I can install updates myself: Settings → General → Install updates automatically."))
+                tip("filemenu.and.selection", loc("Sağ tık menüsünü sonra istediğin gibi düzenlersin: Ayarlar → Sağ tık menüsü.",
+                                                  "Arrange the right-click menu later however you like: Settings → Right-click menu."))
             }
             Spacer(minLength: 0)
-        }
-    }
-
-    /// Sağ tık menüsünde ne olsun (sonra Ayarlar → Sağ tık menüsü'nden değişir)
-    private var menuStep: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            title(loc("Sağ tık menüsü 🖱️", "Right-click menu 🖱️"))
-            Text(loc("Bunu sonradan Ayarlar → Sağ tık menüsü'nden istediğin zaman değiştirebilirsin.",
-                     "You can change this any time later in Settings → Right-click menu."))
-                .font(.callout.weight(.semibold)).foregroundColor(.accentColor)
-            para(loc("Robota sağ tıklayınca açılan menüde neler olsun? Satırları ve çizgileri sürükleyip sırala; işaretini kaldırdıkların Diğer'in içine gider.",
-                     "What should the robot's right-click menu show? Drag rows and lines to reorder; unchecked items move under More."))
-            ScrollView {
-                MenuEditor(model: model, listHeight: 210).padding(.trailing, 10)
-            }
-            .frame(maxHeight: .infinity)
         }
     }
 
@@ -612,12 +624,12 @@ struct OnboardingView: View {
             }
             .frame(maxWidth: .infinity)
             VStack(alignment: .leading, spacing: 7) {
-                tip("tshirt", loc("89 parça: baş, gözlük, yüz, kıyafet ve yanına. Her yuvadan istediğini giy, kendi kombinini yap.",
-                                  "89 pieces for the head, eyes, face, clothes and side. Wear anything per slot and make your own combo."))
+                tip("tshirt", loc("109 parça: baş, gözlük, yüz, kıyafet ve yanına. Her yuvadan istediğini giy, kendi kombinini yap.",
+                                  "109 pieces for the head, eyes, face, clothes and side. Wear anything per slot and make your own combo."))
                 tip("sparkles", loc("Bazı parçalar parıltılı gizli ödül; belli bir seviyede açılır.",
                                     "Some pieces are shiny secret rewards that open at a certain level."))
-                tip("snowflake", loc("Efektler: mevsime göre kar, güneş, yaprak; sohbette aşk geçerse kalpler, kutlamada konfeti.",
-                                     "Effects: snow, sun or leaves by season; hearts when love comes up in a chat, confetti for celebrations."))
+                tip("snowflake", loc("Efektler: 24 efektten birini seç (kar, güneş, kod yağmuru, sakura…); iş bitince ya da seni bekleyince canlanır.",
+                                     "Effects: pick one of 24 (snow, sun, code rain, cherry blossoms…); it livens up when a task finishes or needs you."))
             }
         }
     }

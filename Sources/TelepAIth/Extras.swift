@@ -217,3 +217,63 @@ enum RobotMenu {
         Preferences.extraMenu = true
     }
 }
+
+// MARK: - Ayarlarda arama
+
+/// Ayarlar penceresindeki arama: ayarın adı → hangi sayfada (Windows'ta SettingsIndex, aynı liste)
+enum SettingsIndex {
+    struct Entry: Equatable {
+        let tr: String
+        let en: String
+        /// 0 Genel, 1 Bildirimler, 2 Ses, 3 Odak ve özet, 4 Bağlantılar, 5 Sağ tık menüsü
+        let page: Int
+        var title: String { loc(tr, en) }
+    }
+
+    static let all: [Entry] = [
+        Entry(tr: "Dil", en: "Language", page: 0),
+        Entry(tr: "Robot boyutu", en: "Robot size", page: 0),
+        Entry(tr: "Açılışta başlasın", en: "Start at login", page: 0),
+        Entry(tr: "Robotu göster", en: "Show the robot", page: 0),
+        Entry(tr: "Her zaman üstte", en: "Always on top", page: 0),
+        Entry(tr: "Kilitli", en: "Locked", page: 0),
+        Entry(tr: "Pencereye uç", en: "Fly to the window", page: 0),
+        Entry(tr: "Güncellemeleri otomatik kur", en: "Install updates automatically", page: 0),
+        Entry(tr: "Robota bırakılan dosyayı sohbete ekle", en: "Add dropped files to the chat", page: 0),
+        Entry(tr: "Düzenlemelerde satır sayısı (+12 −3)", en: "Line counts for edits (+12 −3)", page: 0),
+        Entry(tr: "Minik kafalar", en: "Mini heads", page: 0),
+        Entry(tr: "Eyleme göre emojiler", en: "Emojis for each action", page: 0),
+        Entry(tr: "Boştayken laf atsın", en: "Idle chatter", page: 0),
+        Entry(tr: "Uzun bekleyince ısrar ve hatırlatma", en: "Nudge and remind when waiting long", page: 1),
+        Entry(tr: "Sistem bildirimleri", en: "System notifications", page: 1),
+        Entry(tr: "Test bildirimi", en: "Test notification", page: 1),
+        Entry(tr: "Sessize al", en: "Mute", page: 2),
+        Entry(tr: "Neye ses çıksın", en: "What makes a sound", page: 2),
+        Entry(tr: "Robotun kısa sesleri", en: "Robot's short sounds", page: 2),
+        Entry(tr: "Önemli anları sesli söylesin", en: "Say important moments out loud", page: 2),
+        Entry(tr: "Odak modu", en: "Focus mode", page: 3),
+        Entry(tr: "Toplantıda kendiliğinden odak", en: "Automatic focus in meetings", page: 3),
+        Entry(tr: "Günün özeti", en: "Daily summary", page: 3),
+        Entry(tr: "Haftanın özeti (pazartesi)", en: "Weekly recap (Monday)", page: 3),
+        Entry(tr: "Claude ve ChatGPT uygulamalarını izle", en: "Watch the Claude and ChatGPT apps", page: 4),
+        Entry(tr: "Claude Code bağlantısı", en: "Claude Code connection", page: 4),
+        Entry(tr: "Codex bağlantısı", en: "Codex connection", page: 4),
+        Entry(tr: "Anlatıcı (telepaith_say)", en: "Narrator (telepaith_say)", page: 4),
+        Entry(tr: "Kullanım sınırları ve halkalar", en: "Usage limits and rings", page: 4),
+        Entry(tr: "Sohbet listesinde kullanım satırı", en: "Usage line in the chat list", page: 4),
+        Entry(tr: "Sağ tık menüsünü düzenle", en: "Edit the right-click menu", page: 5),
+    ]
+
+    /// Karşılaştırma için: küçük harf, Türkçe ı/İ → i
+    static func fold(_ s: String) -> String {
+        s.replacingOccurrences(of: "İ", with: "i").replacingOccurrences(of: "I", with: "i").lowercased()
+            .replacingOccurrences(of: "ı", with: "i").replacingOccurrences(of: "\u{307}", with: "")
+    }
+
+    /// Adında (Türkçe ya da İngilizce) arananı içeren ayarlar, listedeki sırayla
+    static func search(_ query: String, limit: Int = 7) -> [Entry] {
+        let q = fold(query.trimmingCharacters(in: .whitespaces))
+        guard !q.isEmpty else { return [] }
+        return Array(all.filter { fold($0.tr).contains(q) || fold($0.en).contains(q) }.prefix(limit))
+    }
+}

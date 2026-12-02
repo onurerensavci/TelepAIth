@@ -93,6 +93,12 @@ final class RobotManager {
         // Minik kafaya tıklayınca o AI büyük kafaya geçer ve uygulaması öne gelir
         window.onMiniClick = { [weak self] source in self?.miniClicked(source) }
         window.onChatRow = { [weak self] row in self?.openChat(row) }
+        window.onChatDismiss = { [weak self] row in
+            guard let self = self else { return }
+            // Biten sohbet listeden çıkar (yeniden çalışırsa geri gelir); liste açık kalır
+            self.models[row.source]?.dismiss(row.sessionID)
+            self.avatar?.setChatList(RobotModel.allChatRows(self.allModels))
+        }
         // Mochi'den esinlenenler: dosya bırak, yeni sohbet, ekran görüntüsü gönder, odak turu
         window.onDropFiles = { [weak self] urls, row in self?.dropFiles(urls, on: row) }
         window.onNewChat = { [weak self] kind in self?.newChat(kind) }
@@ -258,11 +264,6 @@ final class RobotManager {
             for p in approvals where p.event.source == event.source && p.event.sessionID == event.sessionID { p.release() }
         }
         let m = model(for: event.source)
-        // Otomatik efekt: sohbette bir duygu geçerse (aşk → kalpler, kutlama → konfeti…)
-        Effects.hear([event.text, event.lastMessage, event.project].compactMap { $0 }.joined(separator: " "))
-        // Sohbetin konusu: efekt o sohbete göre seçilsin (kod → kod yağmuru, video → sahne ışıkları…)
-        Effects.learn(event.source + "/" + event.sessionID, title: event.project,
-                      text: [event.text, event.lastMessage].compactMap { $0 }.joined(separator: " "))
         if let notice = m.apply(event) {
             deliver(notice, quietPID: event.quietIfFrontmostPID)
         }
@@ -476,18 +477,6 @@ final class RobotManager {
         guard Updater.shared.available != nil else { return }
         avatar?.unpeek()
         Updater.shared.installNow()
-    }
-
-    /// Otomatik efektte mevsim değişti: robot söyler ("🍂 Sonbahar geldi!"); ilk açılışta sessizce kaydeder
-    private func checkSeason() {
-        guard Effects.isAuto, !FocusMode.isActive, let avatar = avatar else { return }
-        let key = Effects.seasonKey(Date())
-        let last = Preferences.lastSeason
-        guard last != key else { return }
-        Preferences.lastSeason = key
-        guard last != nil else { return }
-        Effects.kick(1)
-        avatar.current.say(Effects.seasonGreeting(key), for: 8)
     }
 
     /// Güncellemeden sonraki ilk açılış: robot yeni bir özelliği söyler ("🎁 0.23.0 geldi! Şuna bakabilirsin: …")
@@ -868,7 +857,6 @@ final class RobotManager {
             checkDailySummary()
             checkWeeklyRecap()
             checkFocusTimer()
-            checkSeason()
             checkWhatsNew()
         }
         if visible { window?.tick(dt: dt) }

@@ -37,6 +37,7 @@ def item(id,slot,tr,en,shapes,level=None,ach=None,type=None,legendary=False):
     if legendary: d["legendary"]=True
     if level is not None: d["level"]=level
     if ach: d["achievement"]=ach
+    d["group"]=""
     d["shapes"]=shapes; items.append(d)
 
 # --- BAŞ: kafanın şekline oturan parçalar; ışık için küçük delik (r 3.4) ve ince halka ---
@@ -1216,8 +1217,217 @@ C("punk","Punk yeleği","Punk vest",[*body(fab("#3A3850","#1E1C2C","#0A0914")),*
   R(20,97.4,8,6,1,fill="#E5484D"),P(bolt(24,100.4,2.4),fill="#1A1826"),E(74.6,99.4,3.4,3.4,fill="#FFD84A"),*smiley(74.6,99.4,3,"#FFD84A","#1A1826"),
   P("M 33.6,92 C 33.6,90.4 36.6,90.4 36.6,92 L 36.6,95.4",stroke=SILVER(33,90,37,96),w=0.6),P("M 33.6,92 L 33.6,95.4 L 36.6,95.4",stroke=SILVER(33,90,37,96),w=0.6)])
 
+# Seviye: iki kıyafet bir seviyede (2…26), en geç kıyafet büyücü cübbesiyle seviye 28'de
 for k,(cid,ctr,cen,csh) in enumerate(CL):
-    item(cid,"neck",ctr,cen,csh,level=2+k)
+    item(cid,"neck",ctr,cen,csh,level=2+k//2)
+
+# Kıyafet grupları (gardıropta alt başlık): günlük, ceketler, spor ve dünya, meslekler, kostümler
+NEW_GROUPS=["everyday"]*10+["jackets"]*10+["sport"]*6+["jobs"]*12+["costumes"]*12
+OLD_GROUPS={"hoodie":"everyday","flannel":"everyday","breton":"everyday","hiphop":"everyday","neonjacket":"jackets",
+            "uniform":"jobs","suit":"jobs","spacesuit":"jobs","ermine":"costumes","herocape":"costumes","wizard":"costumes"}
+_g={cid:g for (cid,_,_,_),g in zip(CL,NEW_GROUPS)}; _g.update(OLD_GROUPS)
+for d in items:
+    if d["slot"]=="neck": d["group"]=_g[d["id"]]
+
+# ======================= DİĞER YUVALARA 20 YENİ PARÇA (0.31.0): tipsiz, seviyeyle açılır =======================
+def ex(id,slot,tr,en,shapes,level): item(id,slot,tr,en,shapes,level=level)
+
+# ---- BAŞ ----
+# Beyzbol şapkası: AI renginde kubbe, yana uzanan siper, tepede düğme (alındaki ışığın üstünde biter)
+ex("cap","head","Beyzbol şapkası","Baseball cap",[
+  P("M 58,15.4 C 76,13 98,17 105,24 C 93,23.6 76,21.6 60,20.6 Z",fill=lin(58,14,105,24,(0,"theme"),(1,"theme-dark")),stroke="#00000030",w=0.5),
+  P("M 13,20 C 13,-2 87,-2 87,20 C 70,15.6 30,15.6 13,20 Z",fill=rad(40,4,48,(0,"theme-light"),(0.55,"theme"),(1,"theme-dark"))),
+  P("M 50,3.6 C 50,8 50,12 50,16.6 M 32,6.6 C 30,10 29,13.6 28.6,17.4 M 68,6.6 C 70,10 71,13.6 71.4,17.4",stroke="#00000026",w=0.7),
+  P("M 20,14 C 26,6.4 36,3.4 46,3",stroke="#FFFFFF55",w=1.2),
+  E(50,3.4,2.4,1.5,fill="theme-dark"),
+  R(45.4,7.4,9.2,5.6,1.2,fill="#FFFFFF"), P(star(50,10.2,2),fill="theme"),
+],5)
+# Parti külahı: çizgili külah, tepesinde ponpon, altında fırfır
+PHAT="M 35,15 L 50,-22 L 65,15 Z"
+ex("partyhat","head","Parti külahı","Party hat",[
+  P(PHAT,fill=lin(35,-22,65,15,(0,"#FF7AB0"),(0.5,"#FF4A8A"),(1,"#B8205A"))),
+  P(hlines(PHAT,[-12,-4,4,12],pad=0.2),stroke="#FFE46B",w=2.4),
+  P(hlines(PHAT,[-8,0,8],pad=0.2),stroke="#4AE6D6",w=1.1),
+  P("M 39,10 L 49,-16",stroke="#FFFFFF66",w=1),
+  *[E(36.5+i*3.4,15.2+(0.7 if i%2 else 0),2.3,2.3,fill=rad(36+i*3.4,14.6,2.8,(0,"#FFFFFF"),(1,"#D8D2E8"))) for i in range(9)],
+  A(E(50,-23,4,4,fill=rad(48.8,-24.2,5,(0,"#FFF6C8"),(0.6,"#FFD84A"),(1,"#C8901E"))),"sway",8,0.8,p=[50,15]),
+  A(P(sparkle(62,-12,2.2),fill="#FFFFFF"),"twinkle",1,0.4,p=[62,-12]),
+],9)
+# Çiçek tacı: başın üstünü saran yapraklar ve renkli çiçekler
+crownpts=[(17,17.4,2.9,"#FF8AB0"),(27,10.6,3.3,"#FFFFFF"),(38.4,6.8,3.5,"#FFD84A"),(50,5.4,3.9,"#FF6A8A"),(61.6,6.8,3.5,"#B88AFF"),(73,10.6,3.3,"#FFFFFF"),(83,17.4,2.9,"#FF8AB0")]
+ex("flowercrown","head","Çiçek tacı","Flower crown",[
+  P("M 14,20 C 22,8.4 36,4.4 50,4.4 C 64,4.4 78,8.4 86,20",stroke="#2E8A4A",w=2.2),
+  *[E(x+(3.6 if i%2 else -3.6),y+1.6,2.4,1.3,fill="#3EAE5E") for i,(x,y,r,c) in enumerate(crownpts)],
+  *[s for x,y,r,c in crownpts for s in flower(x,y,r,c,"#FFC23E" if c!="#FFD84A" else "#F07A2A")],
+  A(P(sparkle(66,0.6,1.8),fill="#FFFFFF"),"twinkle",1,0.35,p=[66,0.6]),
+],14)
+# Silindir şapka: parlak siyah silindir, AI renginde kurdele
+ex("tophat","head","Silindir şapka","Top hat",[
+  E(50,13.4,31,3.4,fill=SHADOW),
+  R(31,-19,38,31,3,fill=lin(31,0,69,0,(0,"#4A4A5A"),(0.35,"#22222C"),(1,"#0A0A10"))),
+  E(50,-19,19,3.2,fill=lin(31,-22,69,-16,(0,"#5A5A6E"),(1,"#1A1A22"))),
+  R(31,3.4,38,6,0,fill=lin(0,3,0,10,(0,"theme-light"),(1,"theme-dark"))),
+  R(46.6,3,6.8,6.8,1.2,fill=GOLD(46,3,54,10)), R(48.4,4.8,3.2,3.2,0.6,fill="theme-dark"),
+  E(50,11.6,30,4.6,fill=lin(20,8,80,16,(0,"#3A3A48"),(1,"#0A0A10"))),
+  P("M 22,10.6 C 32,8.4 44,7.8 52,7.8",stroke="#FFFFFF33",w=0.9),
+  P("M 35,-15 L 35,1",stroke="#FFFFFF2E",w=1.6),
+],21)
+# Hale: başın üstünde süzülen altın halka
+ex("halo","head","Hale","Halo",[
+  A(E(50,-5,24,7.5,fill="#FFE46B22"),"twinkle",1,0.5),
+  A(E(50,-5,19,5.2,stroke=GOLD(31,-10,69,0),w=3.2),"bob",1.2,0.5),
+  A(E(50,-5.6,19,5.2,stroke="#FFFFFFAA",w=0.8),"bob",1.2,0.5),
+  A(P(sparkle(72,-9,2.2),fill="#FFF6C8"),"twinkle",1,0.4,p=[72,-9]),
+  A(P(sparkle(29,-1,1.6),fill="#FFFFFF"),"twinkle",1,0.4,p=[29,-1],o=0.5),
+],29)
+
+# ---- GÖZLÜK ---- (gözler 36,52 ve 64,52; camlar yarı saydam, gözler görünür)
+arms=lambda c,w=2: P("M 23,50 L 7,47 M 77,50 L 93,47",stroke=c,w=w)
+bridge=lambda c,w=2: P("M 47.6,50.6 C 49.4,48.4 50.6,48.4 52.4,50.6",stroke=c,w=w)
+# 3D gözlük: beyaz karton çerçeve, kırmızı ve mavi cam
+ex("3d","eyes","3D gözlük","3D glasses",[
+  arms("#E4DFEE",2.4),
+  R(21,43,58,18,3.4,fill=lin(0,43,0,61,(0,"#FFFFFF"),(1,"#D8D2E8")),stroke="#B4AECB",sw=0.5),
+  R(24.4,46,22,12,2.4,fill="#E5484D99"), R(53.6,46,22,12,2.4,fill="#2E7BFF99"),
+  P("M 26.6,48 L 34,48 M 55.8,48 L 63.2,48",stroke="#FFFFFF88",w=0.9),
+],6)
+# Kalp gözlük: pembe kalp camlar, kırmızı çerçeve
+ex("hearts","eyes","Kalp gözlük","Heart glasses",[
+  arms("#C8202E"), bridge("#C8202E",2.2),
+  P(heart(36,52.4,8.6),fill="#FF5A8A4D",stroke=lin(26,42,46,62,(0,"#FF8A9A"),(1,"#B8202E")),w=2.4),
+  P(heart(64,52.4,8.6),fill="#FF5A8A4D",stroke=lin(54,42,74,62,(0,"#FF8A9A"),(1,"#B8202E")),w=2.4),
+  P("M 29.4,47 C 30.4,45 32.4,44.4 34,45.4 M 57.4,47 C 58.4,45 60.4,44.4 62,45.4",stroke="#FFFFFFAA",w=1.1),
+],10)
+# Yıldız gözlük: altın yıldız çerçeveler
+ex("stars","eyes","Yıldız gözlük","Star glasses",[
+  arms("#B88A2E"), bridge("#B88A2E",2.2),
+  P(star(36,52,13.4,0.52),fill="#FFD84A3D",stroke=GOLDR,w=2.4),
+  P(star(64,52,13.4,0.52),fill="#FFD84A3D",stroke=lin(50,40,78,64,(0,"#FFF1A8"),(0.5,"#D9A93A"),(1,"#8F6418")),w=2.4),
+  A(P(sparkle(45.4,42.4,2),fill="#FFFFFF"),"twinkle",1,0.4,p=[45.4,42.4]),
+],16)
+# Piksel gözlük: 8-bit siyah gözlük, beyaz parlama pikselleri
+px=2.6
+ex("pixel","eyes","Piksel gözlük","Pixel shades",[
+  R(18,45.4,64,px,0,fill="#0A0A12"),
+  R(18,45.4,px,px*2,0,fill="#0A0A12"), R(82-px,45.4,px,px*2,0,fill="#0A0A12"),
+  R(23.2,48,25.8,px*2,0,fill="#0A0A12A8"), R(51,48,25.8,px*2,0,fill="#0A0A12A8"),
+  R(25.8,53.2,20.6,px,0,fill="#0A0A12A8"), R(53.6,53.2,20.6,px,0,fill="#0A0A12A8"),
+  R(28.4,55.8,15.4,px,0,fill="#0A0A12A8"), R(56.2,55.8,15.4,px,0,fill="#0A0A12A8"),
+  R(25.8,48,px,px,0,fill="#FFFFFF"), R(28.4,50.6,px,px,0,fill="#FFFFFF"), R(53.6,48,px,px,0,fill="#FFFFFF"), R(56.2,50.6,px,px,0,fill="#FFFFFF"),
+],23)
+# Kayak gözlüğü: geniş tek cam (gökkuşağı yansıması), AI renginde kayış
+ex("ski","eyes","Kayak gözlüğü","Ski goggles",[
+  P("M 21,51 L 5,48.4 M 79,51 L 95,48.4",stroke=lin(0,46,0,54,(0,"theme-light"),(1,"theme-dark")),w=5.4),
+  P("M 20.4,51.6 L 6,49.2 M 79.6,51.6 L 94,49.2",stroke="#FFFFFF55",w=0.8),
+  P(rrect(19,39.6,62,25,11),fill=lin(19,40,81,64,(0,"#5A5674"),(1,"#1A1826"))),
+  P(rrect(22,42.4,56,19.4,8.6),fill=lin(22,42,78,62,(0,"#FFB84A5E"),(0.35,"#FF4A8A5E"),(0.7,"#7A5AFF5E"),(1,"#2EC8FF5E"))),
+  P("M 27.6,46.6 C 34,44.2 44,43.8 52,44.2",stroke="#FFFFFFB0",w=1.4),
+  P("M 66,58.4 C 70,57.6 73,55.6 74.6,52.6",stroke="#FFFFFF55",w=1),
+],26)
+
+# ---- YÜZ ---- (ağız çevresi; çenedeki noktalara değmez)
+# Pembe yanaklar: iki yanakta pembelik ve minik kalpler
+ex("rosy","face","Pembe yanaklar","Rosy cheeks",[
+  E(21.4,66,6.2,3.6,fill=rad(21.4,66,6.4,(0,"#FF6A8ACC"),(1,"#FF6A8A00"))),
+  E(78.6,66,6.2,3.6,fill=rad(78.6,66,6.4,(0,"#FF6A8ACC"),(1,"#FF6A8A00"))),
+  P("M 18.4,65.4 L 19.6,67 M 21,65 L 22.2,66.6 M 23.6,65.4 L 24.8,67 M 75.2,65.4 L 76.4,67 M 77.8,65 L 79,66.6 M 80.4,65.4 L 81.6,67",stroke="#E5486A99",w=0.6),
+  A(P(heart(85.4,58.4,1.7),fill="#FF5A8A"),"rise",5,0.5),
+  A(P(heart(14.6,59,1.4),fill="#FF8AB0"),"rise",5,0.5,o=0.5),
+],4)
+# Palyaço burnu: parlak kırmızı top
+ex("clownnose","face","Palyaço burnu","Clown nose",[
+  E(50.4,68.6,5.6,1.6,fill="#00000030"),
+  E(50,64,5.6,5.6,fill=rad(48,61.8,7.4,(0,"#FFB0B0"),(0.45,"#F0303E"),(1,"#8E1018"))),
+  E(48,61.6,1.7,1.2,fill="#FFFFFFCC"),
+  A(P(sparkle(55.6,59,1.6),fill="#FFFFFF"),"twinkle",1,0.4,p=[55.6,59]),
+],8)
+# Lolipop: ağızdan çıkan çubuk, sarmal şeker
+ex("lollipop","face","Lolipop","Lollipop",[
+  P("M 55,70.6 L 73.4,63.4",stroke=lin(55,63,74,71,(0,"#FFFFFF"),(1,"#C9C4D8")),w=1.7),
+  E(79,61,6.8,6.8,fill=rad(77,58.6,8.6,(0,"#FFD0E0"),(0.5,"#FF5A9A"),(1,"#B8205A"))),
+  P("M 79,61 C 80.6,59.4 83,60.6 82.4,63 C 81.6,66 76.6,66 75.4,62.4 C 74.2,58.4 78.6,55.4 82.4,57.2 C 84.6,58.4 85.6,60.6 85.2,62.6",stroke="#FFFFFFD0",w=1.2),
+  E(76.6,58,1.5,1,fill="#FFFFFFAA"),
+],12)
+# Sakız balonu: ağzın kenarında şişip inen pembe balon
+ex("bubblegum","face","Sakız balonu","Bubble gum",[
+  A(E(62,67.6,6.4,6.4,fill=rad(60,65.2,8,(0,"#FFE0EC"),(0.5,"#FF8AB8"),(1,"#D8508A"))),"beat",0.14,0.45,p=[55.6,69.6]),
+  A(E(59.8,65,1.9,1.3,fill="#FFFFFFCC"),"beat",0.14,0.45,p=[55.6,69.6]),
+  E(55.4,69.8,1.5,1.2,fill="#E0609A"),
+],18)
+# Yara bandı: yanakta çapraz yara bandı
+ex("bandaid","face","Yara bandı","Band-aid",[
+  P("M 66.6,64.6 L 79.6,59.6 C 81.2,59 82.8,59.8 83.4,61.4 L 84,63 C 84.6,64.6 83.8,66.2 82.2,66.8 L 69.2,71.8 C 67.6,72.4 66,71.6 65.4,70 L 64.8,68.4 C 64.2,66.8 65,65.2 66.6,64.6 Z",
+    fill=lin(64,60,84,72,(0,"#FFE0BC"),(1,"#E0A878")),stroke="#B8824E",w=0.4),
+  P("M 71.4,63.6 L 76.8,61.5 L 79,67.3 L 73.6,69.4 Z",fill="#FFF1DC"),
+  *[E(x,y,0.4,0.4,fill="#B8824E99") for x,y in [(67.6,66.4),(68.6,69),(69.8,65.6),(70.6,68.2),(79.6,61.8),(80.6,64.4),(81.8,61),(82.6,63.6)]],
+],24)
+
+# ---- YANINDA ---- (kafanın sağında, yerde; gölgesiyle)
+# Kahve bardağı: karton bardak, AI renginde kuşak, yükselen buhar
+ex("coffee","side","Kahve bardağı","Coffee cup",[
+  E(108,101,7.4,1.5,fill="#00000026"),
+  P("M 102,85.4 L 114,85.4 L 112.4,100.4 L 103.6,100.4 Z",fill=lin(102,0,114,0,(0,"#FFFFFF"),(0.6,"#EDE8F4"),(1,"#C4BDD6"))),
+  P("M 102.6,89.6 L 113.4,89.6 L 112.8,95.6 L 103.2,95.6 Z",fill=lin(102,0,114,0,(0,"theme-light"),(1,"theme-dark"))),
+  E(108,92.6,1.9,1.9,fill="#FFFFFFCC"),
+  R(100.8,82.6,14.4,3.4,1.4,fill=lin(0,82,0,86,(0,"#5A4636"),(1,"#2A1E14"))),
+  R(104.6,81.2,6.8,1.8,0.9,fill="#3A2A1E"),
+  A(P("M 105.6,79 C 104.4,77 106.8,75.6 105.6,73.4",stroke="#FFFFFFAA",w=0.9),"rise",4,0.4),
+  A(P("M 110.4,79 C 109.2,77 111.6,75.6 110.4,73.4",stroke="#FFFFFF88",w=0.9),"rise",4,0.4,o=0.5),
+],3)
+# Kaktüs: saksıda minik kaktüs, tepesinde çiçek
+ex("cactus","side","Kaktüs","Cactus",[
+  E(108,101,7.4,1.5,fill="#00000026"),
+  P("M 101.4,89 C 101.4,85 105.4,85 105.4,88",stroke=lin(0,84,0,90,(0,"#6ACF7A"),(1,"#2E8A4A")),w=3),
+  P("M 114.6,86 C 114.6,82 110.6,82 110.6,85",stroke=lin(0,81,0,87,(0,"#6ACF7A"),(1,"#2E8A4A")),w=3),
+  R(104.6,76.4,6.8,18,3.4,fill=lin(104,0,112,0,(0,"#7EDD8C"),(0.5,"#3EAE5E"),(1,"#1E6E3A"))),
+  P("M 106.6,79 L 106.6,92 M 109.4,79 L 109.4,92",stroke="#1E6E3A66",w=0.5),
+  *[P(f"M {x},{y} L {x+dx},{y-0.8}",stroke="#F4F1FA",w=0.4) for x,y,dx in [(104.8,80,-1.6),(111.2,82,1.6),(104.8,85,-1.6),(111.2,88,1.6),(104.8,90,-1.6)]],
+  *flower(108,75.6,2.2,"#FF7AB0","#FFD84A"),
+  P("M 102.4,92.6 L 113.6,92.6 L 112,100.6 L 104,100.6 Z",fill=lin(102,0,114,0,(0,"#E8946A"),(0.5,"#C86A3E"),(1,"#8A421E"))),
+  R(101.6,91.4,12.8,2.6,1,fill=lin(0,91,0,94,(0,"#F0A47A"),(1,"#B85A2E"))),
+],7)
+# Balon: ipinde sallanan AI renginde balon
+ex("balloon","side","Balon","Balloon",[
+  E(108,101,4,1,fill="#00000020"),
+  *[A(sh,"sway",5,0.35,p=[108,100.6]) for sh in [
+    P("M 108,100.6 C 106.6,94 110,88 108.8,80.6",stroke="#C9C4D8",w=0.6),
+    E(108.8,69.6,8,9.6,fill=rad(105.6,65.6,12,(0,"theme-light"),(0.55,"theme"),(1,"theme-dark"))),
+    P("M 107.4,79 L 110.2,79 L 109.6,81.4 L 108,81.4 Z",fill="theme-dark"),
+    E(105.4,65,2.2,3.2,fill="#FFFFFF66"),
+  ]],
+],11)
+# Minik kedi: oturan turuncu kedi, kuyruğu sallanır, gözünü kırpar
+ex("kitty","side","Minik kedi","Little cat",[
+  E(108,101,7.6,1.5,fill="#00000026"),
+  A(P("M 113.6,98.6 C 118.6,98 119.4,92.4 116.4,90",stroke=lin(113,90,119,99,(0,"#FFB868"),(1,"#D8782A")),w=2.2),"sway",9,0.5,p=[113.6,98.6]),
+  E(108,95.4,6,5.6,fill=rad(106,93,8,(0,"#FFD09A"),(0.6,"#F59A3E"),(1,"#B8621A"))),
+  E(108,97.4,3,3,fill="#FFF1DC"),
+  P("M 102.8,84.4 L 103.6,79.4 L 107,82.6 Z M 113.2,84.4 L 112.4,79.4 L 109,82.6 Z",fill="#E8862E"),
+  P("M 103.6,83.4 L 104.2,80.8 L 105.8,82.4 Z M 112.4,83.4 L 111.8,80.8 L 110.2,82.4 Z",fill="#FFB0B8"),
+  E(108,86.6,5.6,4.6,fill=rad(106.4,84.6,7,(0,"#FFD09A"),(0.6,"#F59A3E"),(1,"#C06A1E"))),
+  P("M 106.6,82.4 L 106.6,84 M 108,82.2 L 108,84 M 109.4,82.4 L 109.4,84",stroke="#B8621A",w=0.6),
+  A(E(105.8,86.2,0.9,1.15,fill="#1A1826"),"twinkle",1,0.25),
+  A(E(110.2,86.2,0.9,1.15,fill="#1A1826"),"twinkle",1,0.25),
+  P("M 107.4,88 L 108.6,88 L 108,88.8 Z",fill="#E5486A"),
+  P("M 108,88.8 C 107.6,89.8 106.6,89.8 106.2,89.2 M 108,88.8 C 108.4,89.8 109.4,89.8 109.8,89.2",stroke="#7A3E12",w=0.5),
+  P("M 104.4,87.8 L 101,87 M 104.4,88.8 L 101.2,89.4 M 111.6,87.8 L 115,87 M 111.6,88.8 L 114.8,89.4",stroke="#FFFFFFAA",w=0.4),
+  E(105.4,100,1.8,1.1,fill="#FFF1DC"), E(110.6,100,1.8,1.1,fill="#FFF1DC"),
+],20)
+# Kupa: parlayan altın kupa
+ex("trophy","side","Altın kupa","Gold trophy",[
+  E(108,101,7.4,1.5,fill="#00000026"),
+  P("M 102.6,82.6 C 98,82.6 98,89.6 103.6,89.8 M 113.4,82.6 C 118,82.6 118,89.6 112.4,89.8",stroke=GOLD(98,82,118,90),w=1.5),
+  P("M 102,80 L 114,80 C 114,88 111.4,92.4 108,92.4 C 104.6,92.4 102,88 102,80 Z",fill=lin(102,0,114,0,(0,"#FFF6C8"),(0.4,"#F7CC4A"),(1,"#A8701A"))),
+  E(108,80,6,1.5,fill=lin(102,79,114,81,(0,"#FFFBE0"),(1,"#D9A93A"))),
+  R(107,92,2,4.4,0.4,fill=GOLD(107,92,109,96)),
+  R(103.6,96.2,8.8,2.2,0.8,fill=GOLD(103,96,113,98)),
+  R(102.4,98,11.2,2.8,0.8,fill=lin(0,98,0,101,(0,"#5A4636"),(1,"#2A1E14"))),
+  P(star(108,85.6,2.6),fill="#FFFBE0"),
+  P("M 104,82 C 104,85 104.6,87.6 105.6,89.4",stroke="#FFFFFFAA",w=0.9),
+  A(P(sparkle(114.6,77.6,2.2),fill="#FFFFFF"),"twinkle",1,0.4,p=[114.6,77.6]),
+  A(P(sparkle(101,91.6,1.5),fill="#FFF6C8"),"twinkle",1,0.4,p=[101,91.6],o=0.5),
+],28)
+
 
 # Kıyafetler çene noktalarına (y 76…84,5) değmesin: hepsi kafanın biraz altına iner
 CLOTH_DY=4.2

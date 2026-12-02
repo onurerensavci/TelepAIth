@@ -317,6 +317,24 @@ internal sealed class AppController : ISettingsHost
         }
     }
 
+    /// <summary>Ayrı metot: kitaplık yüklenemezse hata burada kalır, menü tek renk emojiyle yine açılır</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static FrameworkElement EmojiWpfBlock(string emoji) =>
+        new global::Emoji.Wpf.TextBlock { Text = emoji, FontSize = 14, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+
+    private static FrameworkElement ColorEmoji(string emoji)
+    {
+        try
+        {
+            return EmojiWpfBlock(emoji);
+        }
+        catch
+        {
+            return new TextBlock { Text = emoji, FontFamily = new System.Windows.Media.FontFamily("Segoe UI Emoji"), FontSize = 14,
+                                   VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+        }
+    }
+
     private static object ToWpf(MenuEntry? e)
     {
         if (e == null) return new Separator();
@@ -339,9 +357,8 @@ internal sealed class AppController : ISettingsHost
         }
         else if (e.Emoji != null)
         {
-            // Robotun sağ tık menüsü Mac'teki gibi emojili (Windows'un emoji yazı tipiyle)
-            item.Icon = new TextBlock { Text = e.Emoji, FontFamily = new System.Windows.Media.FontFamily("Segoe UI Emoji"), FontSize = 14,
-                                        VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+            // Robotun sağ tık menüsü Mac'teki gibi emojili ve renkli (Emoji.Wpf; olmazsa Windows'un tek renk emoji yazı tipi)
+            item.Icon = ColorEmoji(e.Emoji);
         }
         else if (e.Icon != null)
         {

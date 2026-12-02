@@ -1,5 +1,32 @@
 [
  {
+  "version": "0.31.0",
+  "tr": [
+   "Otomatik efekt kalktı: efekti artık sen seçiyorsun (Robotun odası → Efektler). Otomatikte olanlar kapalıya döndü, istediğini seç",
+   "Gardıroba 20 yeni parça: beyzbol şapkası, parti külahı, çiçek tacı, silindir şapka, hale; 3D, kalp, yıldız, piksel ve kayak gözlüğü; pembe yanaklar, palyaço burnu, lolipop, sakız balonu, yara bandı; kahve, kaktüs, balon, minik kedi, altın kupa (toplam 109)",
+   "Kıyafetler 5 grupta: Günlük, Ceketler, Spor ve dünya, Meslekler, Kostümler. Daha erken açılıyorlar: son kıyafet seviye 51 yerine 28'de",
+   "Biten sohbetin satırını yana sürükleyip bırak: listeden çıkar. Aynı sohbet listede tek satır",
+   "Anlatıcı \"bekliyorum\" derse hangi sohbetten geldiği bulunuyor: o sohbetin satırı \"seni bekliyor\" olur, tıklayınca o sohbet açılır",
+   "Ayarlarda arama kutusu; \"Yeni özellikler\" bölümü yerine oturdu, haftanın özeti Odak ve özet sayfasında",
+   "Kurulum sihirbazı bir adım kısaldı (menü düzenleme Ayarlar'da)",
+   "Kıyafet giyiliyken kullanım halkaları kıyafetin üstünde görünüyor",
+   "Windows'ta sağ tık menüsündeki emojiler renkli",
+   "Algılama günlüğü artık büyümüyor (512 KB'ı geçince eski satırlar atılır)"
+  ],
+  "en": [
+   "Automatic effects are gone: you pick the effect now (Robot's room → Effects). If you were on Automatic it's now off; pick the one you like",
+   "20 new wardrobe pieces: baseball cap, party hat, flower crown, top hat, halo; 3D, heart, star, pixel and ski glasses; rosy cheeks, clown nose, lollipop, bubble gum, band-aid; coffee, cactus, balloon, little cat, gold trophy (109 in total)",
+   "Clothes come in 5 groups: Everyday, Jackets, Sport & world, Jobs, Costumes. They unlock sooner: the last one at level 28 instead of 51",
+   "Drag a finished chat's row sideways and drop it to remove it from the list. The same chat is one row",
+   "When the narrator says it's waiting, the robot works out which chat it came from: that row becomes \"waiting for you\" and clicking it opens that chat",
+   "A search box in Settings; the \"New features\" section found its place, the weekly recap moved to Focus & summary",
+   "Setup is one step shorter (menu editing lives in Settings)",
+   "Usage rings show on top of clothes when you wear some",
+   "Coloured emoji in the right-click menu on Windows",
+   "The detection log no longer grows forever (old lines are dropped past 512 KB)"
+  ]
+ },
+ {
   "version": "0.30.2",
   "tr": [
    "Balon robotun altındayken kıyafet giymiyorsan kafaya daha yakın duruyor; kıyafet giyince kıyafetin altına iniyor"

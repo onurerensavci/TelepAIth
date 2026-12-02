@@ -250,14 +250,24 @@ internal static class RoomWindow
         right.Children.Add(T(Outfits.SlotName(_slot), 18, FontWeights.Bold));
         right.Children.Add(T(L("Her yuvadan istediğini seç, kendi kombinini yap.", "Pick anything for each slot and make your own combo."), 11.5, muted: true)
             .Also(t => t.Margin = new Thickness(0, 2, 0, 12)));
-        var cards = new WrapPanel();
-        cards.Children.Add(OutfitCard(L("Hiçbiri", "None"), null, Prefs.Outfit(_slot) == null, false, Array.Empty<OutfitItem>(), () =>
+        // Kıyafetler alt başlıklarla (günlük, ceketler…); diğer yuvalar tek ızgara. "Hiçbiri" en başta
+        var first = true;
+        foreach (var (group, groupItems) in Outfits.Sections(_slot))
         {
-            Prefs.SetOutfit(_slot, null);
-            Rebuild();
-        }));
-        foreach (var item in Outfits.All.Where(i => i.Slot == _slot)) cards.Children.Add(Card(item, " "));
-        right.Children.Add(cards);
+            if (group.Length > 0)
+                right.Children.Add(T(Outfits.GroupName(group) + " · " + groupItems.Count, 13, FontWeights.SemiBold)
+                    .Also(t => t.Margin = new Thickness(0, first ? 0 : 10, 0, 8)));
+            var cards = new WrapPanel();
+            if (first)
+                cards.Children.Add(OutfitCard(L("Hiçbiri", "None"), null, Prefs.Outfit(_slot) == null, false, Array.Empty<OutfitItem>(), () =>
+                {
+                    Prefs.SetOutfit(_slot, null);
+                    Rebuild();
+                }));
+            foreach (var item in groupItems) cards.Children.Add(Card(item, " "));
+            right.Children.Add(cards);
+            first = false;
+        }
         return grid;
     }
 
@@ -351,9 +361,9 @@ internal static class RoomWindow
     {
         var page = new StackPanel();
         page.Children.Add(T(L("Efektler", "Effects"), 16, FontWeights.SemiBold));
-        page.Children.Add(T(L("Robotun çevresinde dolaşır; bitince, beklerken ya da hata verince canlanıp parlar.",
-            "They float around the robot and light up when a task finishes, needs you or fails."), 11.5, muted: true).Also(t => t.Margin = new Thickness(0, 4, 0, 12)));
-        var current = Prefs.Costume == "off" || Effects.All.Any(e => e.Id == Prefs.Costume) ? Prefs.Costume : "auto";
+        page.Children.Add(T(L("Birini seç: robotun çevresinde dolaşır; bitince, beklerken ya da hata verince canlanıp parlar.",
+            "Pick one: it floats around the robot and lights up when a task finishes, needs you or fails."), 11.5, muted: true).Also(t => t.Margin = new Thickness(0, 4, 0, 12)));
+        var current = Effects.All.Any(e => e.Id == Prefs.Costume) ? Prefs.Costume : "off";
         var cards = new WrapPanel();
         void Card(string id, string title, string? subtitle, string? preview)
         {
@@ -366,18 +376,9 @@ internal static class RoomWindow
             card.MouseLeftButtonUp += (_, _) => { Prefs.Costume = id; Rebuild(); };
             cards.Children.Add(card);
         }
-        Card("auto", L("Otomatik", "Automatic"), L("Sohbet + mevsim", "Chat + season"), Effects.Season(DateTime.Now));
         Card("off", L("Kapalı", "Off"), null, null);
         foreach (var (id, name) in Effects.All) Card(id, name(), null, id);
         page.Children.Add(cards);
-        page.Children.Add(Ui.SwitchCard(L("Otomatikte sohbetin konusuna göre değişsin", "In Automatic, change with the chat's topic"),
-            L("Kapalıysa sadece mevsim ve duygular", "When off, only the season and feelings"), Prefs.TopicEffects, v => Prefs.TopicEffects = v)
-            .Also(b => b.Margin = new Thickness(0, 8, 0, 8)));
-        var info = new StackPanel();
-        info.Children.Add(T(L("Otomatik mod nasıl seçer?", "How does Automatic choose?"), 12.5, FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 0, 0, 6)));
-        info.Children.Add(T(L("• Gösterilen sohbetin konusuna göre: kod → kod yağmuru, video/kurgu → sahne ışıkları, müzik → notalar, oyun → pikseller, para → altın paralar, tasarım → boya damlaları, fikir → ampuller, bilim/yapay zekâ → atom, uzay/lansman → kayan yıldızlar, kahve/yemek → buhar, seyahat → bulutlar, doğa → sakura, acil → kıvılcımlar… Sohbet değişince efekt yumuşakça geçer; konusu belli olmayan her sohbete kendi efekti düşer.\n• Mevsime göre: kışın kar, baharda gökkuşağı, yazın güneş, sonbaharda yapraklar. Yılbaşında konfeti, sevgililer gününde kalpler.\n• Sohbette bir duygu geçerse ona göre tepki verir: aşk → kalpler, kutlama → konfeti, övgü → yıldızlar, üzüntü → yağmur, iyi geceler → ateş böcekleri.\n• Robot bir şey yaparken görünür, boşta kalınca yavaşça söner.",
-            "• By the shown chat's topic: code → code rain, video/editing → spotlights, music → notes, games → pixels, money → gold coins, design → paint splashes, ideas → light bulbs, science/AI → atoms, space/launch → shooting stars, coffee/food → steam, travel → clouds, nature → cherry blossoms, urgent → sparks… When the chat changes, the effect cross-fades; a chat with no clear topic gets its own effect.\n• By season: snow in winter, a rainbow in spring, sun in summer, leaves in autumn. Confetti on New Year's, hearts on Valentine's Day.\n• Reacts to feelings in a chat: love → hearts, celebration → confetti, praise → stars, sadness → rain, good night → fireflies.\n• Shows while the robot is busy and slowly fades when it's idle."), 11.5, muted: true));
-        page.Children.Add(CardBox(info).Also(b => b.Margin = new Thickness(0, 4, 0, 0)));
         return page;
     }
 

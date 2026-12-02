@@ -266,32 +266,79 @@ final class TelepAIthTests: XCTestCase {
         XCTAssertEqual(RobotModel.extras(current: gpt, now: t0.addingTimeInterval(1)).count, 1)
     }
 
+    private func ev(_ id: String, _ kind: EventKind, _ state: RobotState, _ text: String? = nil, project: String? = nil) -> AgentEvent {
+        var e = AgentEvent(source: "claude", sessionID: id, kind: kind, state: state, text: text)
+        e.project = project
+        return e
+    }
+
     func testNarratorWaitingShowsInList() {
         let claude = RobotModel(source: "claude")
         let t0 = Date()
-        var bg = AgentEvent(source: "claude", sessionID: "bg-1-x", kind: .prompt, state: .thinking, text: "Arkada")
-        bg.project = "Bytedance hook varyasyonları"
-        _ = claude.apply(bg, now: t0)
-        _ = claude.apply(AgentEvent(source: "claude", sessionID: "mcp", kind: .waiting, state: .waiting, text: "Onayını bekliyorum"),
-                         now: t0.addingTimeInterval(5))
+        let title = "Bytedance hook varyasyonları"
+        _ = claude.apply(ev("bg-1-x", .prompt, .thinking, "Arkada", project: title), now: t0)
+        _ = claude.apply(ev("mcp", .waiting, .waiting, "Onayını bekliyorum"), now: t0.addingTimeInterval(5))
         var rows = RobotModel.chatRows([claude], now: t0.addingTimeInterval(60))
-        XCTAssertEqual(rows.count, 2)
-        XCTAssertEqual(rows.first?.sessionID, "mcp")
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows.first?.sessionID, "bg-1-x")
         XCTAssertEqual(rows.first?.tone, "waiting")
+        XCTAssertEqual(rows.first?.title, title)
+        _ = claude.apply(ev("bg-1-x", .stop, .done, project: title), now: t0.addingTimeInterval(70))
+        XCTAssertEqual(RobotModel.chatRows([claude], now: t0.addingTimeInterval(80)).first?.tone, "waiting")
+        claude.markSeen("bg-1-x", now: t0.addingTimeInterval(90))
+        XCTAssertEqual(RobotModel.chatRows([claude], now: t0.addingTimeInterval(95)).first?.tone, "seen")
+        _ = claude.apply(ev("mcp", .waiting, .waiting, "Cevabını bekliyorum"), now: t0.addingTimeInterval(100))
+        XCTAssertEqual(RobotModel.chatRows([claude], now: t0.addingTimeInterval(101)).first?.tone, "waiting")
+        _ = claude.apply(ev("bg-1-x", .prompt, .thinking, "devam", project: title), now: t0.addingTimeInterval(110))
+        XCTAssertEqual(RobotModel.chatRows([claude], now: t0.addingTimeInterval(111)).first?.tone, "working")
+
+        let solo = RobotModel(source: "claude")
+        _ = solo.apply(ev("mcp", .waiting, .waiting, "Onayını bekliyorum"), now: t0)
+        rows = RobotModel.chatRows([solo], now: t0.addingTimeInterval(30))
+        XCTAssertEqual(rows.map { $0.sessionID }, ["mcp"])
         XCTAssertEqual(rows.first?.title, "Onayını bekliyorum")
-        _ = claude.apply(AgentEvent(source: "claude", sessionID: "mcp", kind: .status, state: .editing, text: "Düzenliyorum"),
-                         now: t0.addingTimeInterval(70))
-        XCTAssertFalse(RobotModel.chatRows([claude], now: t0.addingTimeInterval(80)).contains { $0.sessionID == "mcp" })
-        _ = claude.apply(AgentEvent(source: "claude", sessionID: "mcp", kind: .waiting, state: .waiting, text: "Cevabını bekliyorum"),
-                         now: t0.addingTimeInterval(90))
-        var app = AgentEvent(source: "claude", sessionID: "app-1-0", kind: .waiting, state: .waiting, text: "onay")
-        app.project = "Oes-os"
-        _ = claude.apply(app, now: t0.addingTimeInterval(91))
-        rows = RobotModel.chatRows([claude], now: t0.addingTimeInterval(100))
-        XCTAssertEqual(rows.filter { $0.tone == "waiting" }.count, 1)
-        XCTAssertFalse(rows.contains { $0.sessionID == "mcp" })
+        XCTAssertTrue(solo.dismiss("mcp", now: t0.addingTimeInterval(31)))
+        XCTAssertTrue(RobotModel.chatRows([solo], now: t0.addingTimeInterval(32)).isEmpty)
         XCTAssertEqual(RobotModel.narratorTitle("  "), loc("Anlatıcı", "Narrator"))
         XCTAssertEqual(RobotModel.narratorTitle(String(repeating: "a", count: 80)).count, 48)
+    }
+
+    func testChatListDismissAndMerge() {
+        let claude = RobotModel(source: "claude")
+        let t0 = Date()
+        _ = claude.apply(ev("bg-1-a", .prompt, .thinking, "x", project: "Tarif"), now: t0)
+        _ = claude.apply(ev("bg-1-a", .stop, .done, project: "Tarif"), now: t0.addingTimeInterval(5))
+        _ = claude.apply(ev("app-1-0", .prompt, .thinking, "y", project: "Tarif"), now: t0.addingTimeInterval(10))
+        _ = claude.apply(ev("bg-1-b", .prompt, .thinking, "z", project: "Rapor"), now: t0.addingTimeInterval(11))
+        var rows = RobotModel.chatRows([claude], now: t0.addingTimeInterval(20))
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(rows.first { $0.title == "Tarif" }?.tone, "working")
+        XCTAssertFalse(claude.dismiss("bg-1-b", now: t0.addingTimeInterval(21)))
+        _ = claude.apply(ev("app-1-0", .stop, .done, project: "Tarif"), now: t0.addingTimeInterval(30))
+        XCTAssertTrue(claude.dismiss("app-1-0", now: t0.addingTimeInterval(40)))
+        rows = RobotModel.chatRows([claude], now: t0.addingTimeInterval(41))
+        XCTAssertEqual(rows.map { $0.title }, ["Rapor"])
+        _ = claude.apply(ev("app-1-0", .prompt, .thinking, "y", project: "Tarif"), now: t0.addingTimeInterval(50))
+        XCTAssertEqual(RobotModel.chatRows([claude], now: t0.addingTimeInterval(51)).count, 2)
+    }
+
+    func testLogTrimKeepsTail() {
+        let text = (0..<100).map { String(format: "satir %03d\n", $0) }.joined()
+        let data = Data(text.utf8)
+        XCTAssertNil(AppWatcher.trimmedLog(data, limit: data.count))
+        let cut = String(decoding: AppWatcher.trimmedLog(data, limit: 400)!, as: UTF8.self)
+        XCTAssertTrue(cut.hasPrefix("satir ") && cut.hasSuffix("satir 099\n") && cut.count <= 200)
+    }
+
+    func testSettingsSearchFindsPages() {
+        XCTAssertTrue(SettingsIndex.all.allSatisfy { (0...5).contains($0.page) })
+        XCTAssertEqual(SettingsIndex.search("haftanın").first?.page, 3)
+        XCTAssertEqual(SettingsIndex.search("MUTE").first?.page, 2)
+        XCTAssertEqual(SettingsIndex.search("anlatıcı").first?.page, 4)
+        XCTAssertEqual(SettingsIndex.search("KİLİT").first?.page, 0)
+        XCTAssertTrue(SettingsIndex.search("   ").isEmpty)
+        XCTAssertTrue(SettingsIndex.search("zzzz").isEmpty)
+        XCTAssertLessThanOrEqual(SettingsIndex.search("a").count, 7)
     }
 
     func testChatListRows() {

@@ -41,6 +41,7 @@
 - **Bir sürü sohbet:** 6 satır görünür, fazlası balonun içinde fare tekerleğiyle kaydırılır. Biten sohbetler 2 saat listede kalır. Fare listenin üstündeyken liste kapanmaz.
 - **Gerçek adlar:** açık sohbetin adı yan menüden hemen öğrenilir ("Açık sohbet" yazmaz); Claude'un eklediği *Running*, *Includes an artifact* gibi ekler temizlenir.
 - **Dosya bırak:** bir dosyayı robota ya da listedeki bir sohbete sürükleyip bırak, o sohbete eklenir (terminaldeki Claude Code'a yolu yazılır).
+- **Listeyi temizle:** biten bir sohbetin satırını yana sürükleyip bırak, listeden çıkar (yeniden çalışırsa geri gelir). Aynı sohbet listede tek satırdır. Claude Anlatıcı'yla "bekliyorum" derse o sohbetin satırı *seni bekliyor* olur.
 - **Sağ tıktan:** ✨ *Yeni sohbet* (Claude, ChatGPT ya da son klasörde Claude Code), 📸 *ekran görüntüsünü sohbete gönder* (seçtiğin alan doğrudan sohbete yapıştırılır), 🍅 *odak turu* (25 dk çalış, 5 dk mola; robot başında ve sonunda söyler).
 
 <p align="center">
@@ -52,7 +53,7 @@
 - İş bitince tur özeti verir: *Tamamdır! · 2 dk · 12 araç · 4 düzenleme*.
 - Ruh hâlleri var: teşekkür edince gözleri kalp olur, BÜYÜK HARFLE yazınca şaşırır, `rm -rf` görünce korkar, testler geçince parti yapar, üst üste 3 hatada başı döner.
 - Gözleri konuşur: ? (soru soruyor), ! (onay bekliyor), ✓ (bitti) ve % (kota azaldı) yanar. Boştayken gözleriyle imleci izler, üstüne gelince gülümser; art arda tıklarsan başı döner.
-- **Efektler:** robotun etrafında 24 efekt: kar, güneş, gökkuşağı, kuzey ışıkları, yıldızlar, kalpler, baloncuklar, ateş böcekleri, yağmur, sonbahar yaprakları, konfeti, kod yağmuru, müzik notaları, altın paralar, kayan yıldızlar, pikseller, sahne ışıkları, boya damlaları, fikir ampulleri, kıvılcımlar, kahve buharı, bulutlar, atom ve sakura. *Otomatik* seçiliyse gösterilen sohbetin konusuna göre değişir: kod → kod yağmuru, video/kurgu → sahne ışıkları, müzik → notalar, oyun → pikseller, para → altın paralar, tasarım → boya, fikir → ampuller, bilim/yapay zekâ → atom, uzay/lansman → kayan yıldızlar, kahve/yemek → buhar, seyahat → bulutlar, doğa → sakura… Sohbet değişince efekt yumuşakça geçer; konusu belli olmayan sohbet kendi efektini ya da mevsiminkini alır (kışın kar ve bere, baharda gökkuşağı, yazın güneş, sonbaharda yaprak). Sohbette aşk geçerse kalpler, kutlamada konfeti çıkar. Robotun odası → Efektler (konuya göre değişmeyi oradan kapatabilirsin).
+- **Efektler:** robotun etrafında 24 efekt; hangisini istersen onu seçersin: kar, güneş, gökkuşağı, kuzey ışıkları, yıldızlar, kalpler, baloncuklar, ateş böcekleri, yağmur, sonbahar yaprakları, konfeti, kod yağmuru, müzik notaları, altın paralar, kayan yıldızlar, pikseller, sahne ışıkları, boya damlaları, fikir ampulleri, kıvılcımlar, kahve buharı, bulutlar, atom ve sakura. Seçtiğin efekt hep görünür; iş bitince, seni bekleyince ya da hata olunca canlanır. Robotun odası → Efektler.
 - Türkçe ya da İngilizce konuşur. İstersen sesli söyler, kısa sesler çalar.
 
 **🔔 Haber verir**
@@ -66,6 +67,7 @@
 - **Günün özeti:** akşam "Claude: 14 iş, 2 sa 10 dk, 31 düzenleme" gibi kısa bir özet verir. **Pazartesi sabahı** da geçen haftayı özetler: toplam süre, biten işler, en çok çalışılan proje, en yoğun gün.
 - **Satır sayısı:** Claude Code bir dosyayı düzenlerken balonda kaç satır eklenip silindiği yazar (*Düzenliyor: RobotView.swift +12 −3*).
 - Bu yenilikler Ayarlar → Genel → *Yeni özellikler*'den tek tek kapatılabilir.
+- **Ayarlarda ara:** Ayarlar'ın solundaki kutuya ayarın adını yaz, bulunduğu sayfaya git.
 - **Sağ tık menüsünü sen düzenle:** Ayarlar → *Sağ tık menüsü*'nde hangi satırların ana menüde olacağını işaretle, satırları ve ayırıcı çizgileri sürükleyerek sırala, istediğin yere çizgi ekle ya da sil; işaretini kaldırdıkların *Diğer*'in içine gider. Kurulum sihirbazı da ilk açılışta sorar.
 - **Kalkan:** Claude Code `rm -rf`, `git push --force`, `git reset --hard`, `DROP TABLE`, `curl … | sh`, `terraform destroy` gibi riskli bir komut çalıştırmadan önce sana sorar (engellemez, sadece onay sordurur).
 - **Balondan onay, güvenli:** *İzin ver* sadece tamamı balonda okunabilen kısa, tek satırlık bir komutta çıkar. Dosya düzenlemesi ya da uzun komut balondan sadece reddedilebilir; onaylamak için terminale gidersin.
@@ -73,8 +75,8 @@
 - **Akıllı uyarılar:** bir sohbet aynı adımda üst üste 3 kez başarısız olunca *takıldı gibi* der; iki sohbet aynı dosyayı düzenlerse uyarır; Claude `git push` yapınca o commit'in CI'sini izleyip *CI geçti* / *CI kırmızı* der (`gh` gerekir); tur bittiğinde 1,5 saattir commit'lenmemiş iş varsa bir kez hatırlatır.
 - **Pil dostu:** boştayken robot yavaşça durur ve yeniden çizilmez (sadece göz kırparken birkaç kare); bir şey olunca hemen canlanır. Sistemde *hareketi azalt* açıksa süzülmez.
 - **Robotun odası:** menüden ya da robota sağ tıklayıp *🏠 Robotun odası*. Solda robotun, seviyesi ve serisi; sağda beş sekme:
-  - **Gardırop:** 89 parça, 5 yuva: Baş, Gözlük, Yüz, Kıyafet ve Yanında. Her yuvadan istediğini seçip kendi kombinini yaparsın (kulaklık, çift anten, VR gözlüğü, bıyık; kıyafette 61 seçenek: kraliyet pelerini, hip-hop eşofmanı, deri ceket, kot ceket, şişme mont, smokin, futbol forması, kimono, şövalye zırhı, samuray zırhı, vampir pelerini, dinozor ya da kaplan tulumu, disko ceketi…; yanında lastik ördek, boombox ya da roket…). Kıyafetler kafanın biraz altında durur, çenedeki noktalara değmez. Şapkalarda alındaki ışığın yeri, ışığa birebir oturan bir delik. Parçalar seviye atladıkça ya da başarımla açılır; aralarında 6 parıltılı, gizli efsanevi ödül var. Bir parça açılınca robot sevinir ve söyler.
-  - **Efektler:** robotun etrafındaki efekti seçersin ya da *Otomatik* bırakırsın.
+  - **Gardırop:** 109 parça, 5 yuva: Baş, Gözlük, Yüz, Kıyafet ve Yanında. Her yuvadan istediğini seçip kendi kombinini yaparsın. Başta kulaklık, beyzbol şapkası, silindir şapka, çiçek tacı, hale…; gözlükte VR, 3D, kalp, yıldız, piksel, kayak…; yüzde bıyık, lolipop, sakız balonu, palyaço burnu…; yanında lastik ördek, kahve, kaktüs, balon, minik kedi, kupa… Kıyafetler 61 seçenek ve 5 grupta: Günlük, Ceketler, Spor ve dünya, Meslekler, Kostümler. Kıyafetler kafanın biraz altında durur, çenedeki noktalara değmez; en geç kıyafet seviye 28'de açılır.
+  - **Efektler:** robotun etrafındaki efekti seçersin ya da kapatırsın.
   - **Başarımlar:** gerçek işle XP kazanır (tur, düzenleme, çalışılan dakika, aktif gün); *Geveze*, *Büyük gün*, *Gece kuşu*, *Takım lideri* gibi 31 başarım. Yenisi açılınca robot söyler.
   - **Emek:** son 7 gün, 30 gün ya da tüm zamanlarda hangi AI ve hangi projede ne kadar çalışıldı: günlük grafik ve proje tablosu.
   - **Kullanım:** oturum ve haftalık limit büyük halkalarla, bugün AI başına tur ve süre.

@@ -684,26 +684,76 @@ public static partial class Tests
 
     public static void NarratorWaitingShowsInList()
     {
-        // Anlatıcı "bekliyorum" derse robot "!" der; listede de kendi satırıyla görünür (hangi şeyin beklediği anlaşılsın)
+        // Anlatıcı "bekliyorum" derse: o an çalışan tek sohbetle eşleşir, o sohbetin satırı "seni bekliyor" olur
         var claude = new RobotModel("claude");
         var t0 = DateTime.Now;
         claude.Apply(new AgentEvent("claude", "bg-1-x", EventKind.Prompt, RobotState.Thinking, "Arkada", project: "Bytedance hook varyasyonları"), t0);
         claude.Apply(new AgentEvent("claude", "mcp", EventKind.Waiting, RobotState.Waiting, "Onayını bekliyorum"), t0.AddSeconds(5));
         var rows = DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(60));
-        A.Eq(2, rows.Count);
-        A.True(rows[0].SessionId == "mcp" && rows[0].Tone == "waiting" && rows[0].Title == "Onayını bekliyorum", rows[0].Title);
-        A.Eq(Text.L("1 bekliyor · 1 çalışıyor", "1 waiting · 1 working"), DisplayPicker.ChatSummary(rows));
-        // Çalışırken anlatıcı ayrı satır olmaz (açık sohbetle aynı)
-        claude.Apply(new AgentEvent("claude", "mcp", EventKind.Status, RobotState.Editing, "Düzenliyorum"), t0.AddSeconds(70));
-        A.True(DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(80)).All(r => r.SessionId != "mcp"));
-        // Bekleyen masaüstü sohbeti varsa anlatıcı ikinci satır açmaz
-        claude.Apply(new AgentEvent("claude", "mcp", EventKind.Waiting, RobotState.Waiting, "Cevabını bekliyorum"), t0.AddSeconds(90));
-        claude.Apply(new AgentEvent("claude", "app-1-0", EventKind.Waiting, RobotState.Waiting, "onay", project: "Oes-os"), t0.AddSeconds(91));
-        rows = DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(100));
-        A.True(rows.Count(r => r.Tone == "waiting") == 1 && rows.All(r => r.SessionId != "mcp"));
-        // Uzun ad kısalır, boşsa "Anlatıcı"
+        A.Eq(1, rows.Count);
+        A.True(rows[0].SessionId == "bg-1-x" && rows[0].Tone == "waiting" && rows[0].Title == "Bytedance hook varyasyonları", rows[0].Title);
+        A.Eq(Text.L("1 bekliyor", "1 waiting"), DisplayPicker.ChatSummary(rows));
+        // Sohbet bitse de bekleme kalır; sohbete bakılınca söner
+        claude.Apply(new AgentEvent("claude", "bg-1-x", EventKind.Stop, RobotState.Done, project: "Bytedance hook varyasyonları"), t0.AddSeconds(70));
+        A.Eq("waiting", DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(80))[0].Tone);
+        claude.MarkSeen("bg-1-x", t0.AddSeconds(90));
+        A.Eq("seen", DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(95))[0].Tone);
+        // Sohbet o cümleden sonra yeniden çalışırsa da beklemiyor
+        claude.Apply(new AgentEvent("claude", "mcp", EventKind.Waiting, RobotState.Waiting, "Cevabını bekliyorum"), t0.AddSeconds(100));
+        A.Eq("waiting", DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(101))[0].Tone);
+        claude.Apply(new AgentEvent("claude", "bg-1-x", EventKind.Prompt, RobotState.Thinking, "devam", project: "Bytedance hook varyasyonları"), t0.AddSeconds(110));
+        A.Eq("working", DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(111))[0].Tone);
+        // Hangi sohbet olduğu bilinmiyorsa anlatıcı kendi cümlesiyle ayrı satır; sürükleyince gider
+        var solo = new RobotModel("claude");
+        solo.Apply(new AgentEvent("claude", "mcp", EventKind.Waiting, RobotState.Waiting, "Onayını bekliyorum"), t0);
+        rows = DisplayPicker.ChatRows(new[] { solo }, t0.AddSeconds(30));
+        A.True(rows.Count == 1 && rows[0].SessionId == "mcp" && rows[0].Title == "Onayını bekliyorum" && rows[0].Tone == "waiting");
+        A.True(solo.Dismiss("mcp", t0.AddSeconds(31)));
+        A.Eq(0, DisplayPicker.ChatRows(new[] { solo }, t0.AddSeconds(32)).Count);
         A.Eq(Text.L("Anlatıcı", "Narrator"), RobotModel.NarratorTitle("  "));
         A.Eq(48, RobotModel.NarratorTitle(new string('a', 80)).Length);
+    }
+
+    public static void ChatListDismissAndMerge()
+    {
+        var claude = new RobotModel("claude");
+        var t0 = DateTime.Now;
+        // Aynı sohbet hem açık hem arkada izleniyorsa tek satır (en acil olanı)
+        claude.Apply(new AgentEvent("claude", "bg-1-a", EventKind.Prompt, RobotState.Thinking, "x", project: "Tarif"), t0);
+        claude.Apply(new AgentEvent("claude", "bg-1-a", EventKind.Stop, RobotState.Done, project: "Tarif"), t0.AddSeconds(5));
+        claude.Apply(new AgentEvent("claude", "app-1-0", EventKind.Prompt, RobotState.Thinking, "y", project: "Tarif"), t0.AddSeconds(10));
+        claude.Apply(new AgentEvent("claude", "bg-1-b", EventKind.Prompt, RobotState.Thinking, "z", project: "Rapor"), t0.AddSeconds(11));
+        var rows = DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(20));
+        A.Eq(2, rows.Count);
+        A.True(rows.Single(r => r.Title == "Tarif").Tone == "working", "tek satır çalışıyor");
+        // Çalışan sohbet listeden kaldırılamaz; biten kaldırılır (ikiz kaydıyla birlikte), yeniden çalışırsa geri gelir
+        A.True(!claude.Dismiss("bg-1-b", t0.AddSeconds(21)), "çalışan kaldırılmaz");
+        claude.Apply(new AgentEvent("claude", "app-1-0", EventKind.Stop, RobotState.Done, project: "Tarif"), t0.AddSeconds(30));
+        A.True(claude.Dismiss("app-1-0", t0.AddSeconds(40)), "biten kaldırılır");
+        rows = DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(41));
+        A.True(rows.Count == 1 && rows[0].Title == "Rapor", string.Join(",", rows.Select(r => r.Title + "/" + r.SessionId)));
+        claude.Apply(new AgentEvent("claude", "app-1-0", EventKind.Prompt, RobotState.Thinking, "y", project: "Tarif"), t0.AddSeconds(50));
+        A.Eq(2, DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(51)).Count);
+    }
+
+    public static void LogTrimKeepsTail()
+    {
+        var data = System.Text.Encoding.UTF8.GetBytes(string.Concat(Enumerable.Range(0, 100).Select(i => $"satir {i:000}\n")));
+        A.True(LogTrim.Tail(data, data.Length) == null);
+        var cut = System.Text.Encoding.UTF8.GetString(LogTrim.Tail(data, 400)!);
+        A.True(cut.StartsWith("satir ") && cut.EndsWith("satir 099\n") && cut.Length <= 200, cut.Length.ToString());
+    }
+
+    public static void SettingsSearchFindsPages()
+    {
+        A.True(SettingsIndex.All.All(e => e.Page is >= 0 and <= 5));
+        A.Eq(3, SettingsIndex.Search("haftanın")[0].Page);
+        A.Eq(2, SettingsIndex.Search("MUTE")[0].Page);
+        A.Eq(4, SettingsIndex.Search("anlatıcı")[0].Page);
+        A.Eq(0, SettingsIndex.Search("KİLİT")[0].Page);      // Türkçe büyük İ
+        A.Eq(0, SettingsIndex.Search("   ").Count);
+        A.Eq(0, SettingsIndex.Search("zzzz").Count);
+        A.True(SettingsIndex.Search("a").Count <= 7);
     }
 
     public static void TrackerHoldsWhenBlind()

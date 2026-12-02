@@ -38,6 +38,9 @@ internal sealed class RobotWindow : Window
     public event Action<string>? MiniClicked;
     /// <summary>Sohbet listesinde bir satıra tıklandı: o sohbete git</summary>
     public event Action<RobotModel.ChatRow>? ChatRowClicked;
+    /// <summary>Biten sohbet listeden sürüklenip atıldı</summary>
+    public event Action<RobotModel.ChatRow>? ChatRowDismissed;
+    private RobotModel.ChatRow? _rowPressed;
     /// <summary>Robota (ya da listedeki bir sohbete) dosya bırakıldı (Mac'te onDropFiles)</summary>
     public event Action<string[], RobotModel.ChatRow?>? FilesDropped;
     public Func<ContextMenu>? BuildMenu;
@@ -211,6 +214,8 @@ internal sealed class RobotWindow : Window
         }
         _pressAt = e.GetPosition(_view);
         _dragging = false;
+        // Biten sohbetin satırından başlayan sürükleme robotu değil satırı taşır
+        _rowPressed = _view.ChatRowAt(_pressAt.Value) is { } pressed && RobotAvatar.RowDragAllowed(pressed) ? pressed : null;
         _view.CaptureMouse();
     }
 
@@ -218,6 +223,17 @@ internal sealed class RobotWindow : Window
     {
         if (_pressAt is not { } start || e.LeftButton != MouseButtonState.Pressed) return;
         var p = e.GetPosition(_view);
+        if (_rowPressed is { } dragged)
+        {
+            if (!_dragging && (Math.Abs(p.X - start.X) > 4 || Math.Abs(p.Y - start.Y) > 4)) _dragging = true;
+            if (_dragging)
+            {
+                _avatar.RowDrag = (dragged.Source + "/" + dragged.SessionId, (p.X - start.X) / _view.DrawScale);
+                if (_avatar.ChatListUntil < DateTime.Now.AddSeconds(8)) _avatar.ChatListUntil = DateTime.Now.AddSeconds(8);
+                _view.InvalidateVisual();
+            }
+            return;
+        }
         if (!_dragging && (Math.Abs(p.X - start.X) > 4 || Math.Abs(p.Y - start.Y) > 4) && !_avatar.Locked)
         {
             _dragging = true;
@@ -230,6 +246,17 @@ internal sealed class RobotWindow : Window
         _view.ReleaseMouseCapture();
         if (_pressAt is not { } start) return;
         _pressAt = null;
+        if (_dragging && _rowPressed is { } dropped)
+        {
+            _dragging = false;
+            _rowPressed = null;
+            var moved = (e.GetPosition(_view).X - start.X) / _view.DrawScale;
+            _avatar.RowDrag = null;
+            if (Math.Abs(moved) >= RobotAvatar.RowDismissDistance) ChatRowDismissed?.Invoke(dropped);
+            _view.InvalidateVisual();
+            return;
+        }
+        _rowPressed = null;
         if (_dragging)
         {
             _dragging = false;

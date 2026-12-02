@@ -82,6 +82,8 @@ struct OutfitItem: Identifiable {
     let shapes: [OutfitShape]
     var type = ""
     var legendary = false
+    /// Kıyafetlerde alt başlık: everyday, jackets, sport, jobs, costumes (diğer yuvalarda boş)
+    var group = ""
     var name: String { loc(nameTr, nameEn) }
 }
 
@@ -177,6 +179,27 @@ enum Outfits {
 
     static let all: [OutfitItem] = parse(OutfitData.json)
 
+    /// Kıyafet grupları, gardıroptaki sırayla (Windows'ta Outfits.Groups)
+    static let groups = ["everyday", "jackets", "sport", "jobs", "costumes"]
+
+    static func groupName(_ id: String) -> String {
+        switch id {
+        case "everyday": return loc("Günlük", "Everyday")
+        case "jackets": return loc("Ceketler", "Jackets")
+        case "sport": return loc("Spor ve dünya", "Sport & world")
+        case "jobs": return loc("Meslekler", "Jobs")
+        case "costumes": return loc("Kostümler", "Costumes")
+        default: return ""
+        }
+    }
+
+    /// Bir yuvanın parçaları gruplarıyla: gruplu yuvada (kıyafet) her grup ayrı, diğerlerinde tek adsız grup
+    static func sections(_ slot: String) -> [(group: String, items: [OutfitItem])] {
+        let items = all.filter { $0.slot == slot }
+        guard items.contains(where: { !$0.group.isEmpty }) else { return [("", items)] }
+        return groups.map { g in (g, items.filter { $0.group == g }.sorted { $0.level < $1.level }) }.filter { !$0.items.isEmpty }
+    }
+
     /// Kaldırılan boyunlukların yerine gelen kıyafetler (takılı olan kaybolmasın; Windows'ta Outfits.Renamed)
     static let renamed = ["lanyard": "hoodie", "scarf": "flannel", "tie": "uniform", "silk": "suit", "stripes": "breton",
                           "camera": "neonjacket"]
@@ -207,7 +230,8 @@ enum Outfits {
             return OutfitItem(id: node["id"] as? String ?? "", slot: node["slot"] as? String ?? "head",
                               nameTr: node["tr"] as? String ?? "", nameEn: node["en"] as? String ?? "",
                               level: (node["level"] as? NSNumber)?.intValue ?? 0, achievement: node["achievement"] as? String,
-                              shapes: shapes, type: node["type"] as? String ?? "", legendary: node["legendary"] as? Bool ?? false)
+                              shapes: shapes, type: node["type"] as? String ?? "", legendary: node["legendary"] as? Bool ?? false,
+                              group: node["group"] as? String ?? "")
         }
     }
 

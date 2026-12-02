@@ -50,6 +50,19 @@ final class RobotAvatar: ObservableObject {
     /// Listede en üstte görünen satır (balonda 6 satır görünür, fazlası fare tekerleğiyle kaydırılır)
     @Published var chatScroll = 0
 
+    /// Listede sürüklenen satır: biten sohbet yana çekilip bırakılınca listeden çıkar (Windows'ta RobotAvatar.RowDrag)
+    struct RowDrag: Equatable {
+        let key: String      // "kaynak/oturum"
+        var dx: CGFloat      // kafa alanı biriminde
+        /// Bu kadar çekilip bırakılırsa satır silinir
+        static let dismissDistance: CGFloat = 56
+        /// Sürükleyip silinebilir mi: biten (yeni, bakılmış, hata) satırlar ve anlatıcının satırı
+        static func allowed(_ row: RobotModel.ChatRow) -> Bool {
+            row.sessionID == "mcp" || !["working", "waiting"].contains(row.tone)
+        }
+    }
+    var rowDrag: RowDrag?
+
     func setChatList(_ rows: [RobotModel.ChatRow]?) {
         if chatList != rows { chatList = rows }
         if rows == nil { chatRowFrames = [:]; chatScroll = 0 }
@@ -478,9 +491,13 @@ final class AvatarHostingView: NSHostingView<AvatarView> {
     /// Bu noktada sohbet listesinin bir satırı var mı?
     var chatRowAt: ((NSPoint) -> RobotModel.ChatRow?)?
     var onChatRow: ((RobotModel.ChatRow) -> Void)?
+    /// Biten sohbetin satırı sürükleniyor (yatay kayma, ekran noktası) / bırakıldı
+    var onRowDrag: ((RobotModel.ChatRow, CGFloat) -> Void)?
+    var onRowDragEnd: ((RobotModel.ChatRow, CGFloat) -> Void)?
     /// Balonun üstünde fare tekerleği: sohbet listesini kaydır (+1 aşağı, -1 yukarı)
     var onChatScroll: ((Int) -> Void)?
 
+    private var rowPressed: RobotModel.ChatRow?
     private var mouseStart: NSPoint = .zero
     private var scrollAccum: CGFloat = 0
     private var dragging = false
@@ -493,6 +510,8 @@ final class AvatarHostingView: NSHostingView<AvatarView> {
         mouseStart = NSEvent.mouseLocation
         dragging = false
         swallowUp = false
+        // Biten sohbetin satırından başlayan sürükleme robotu değil satırı taşır
+        rowPressed = chatRowAt?(mouseStart).flatMap { RobotAvatar.RowDrag.allowed($0) ? $0 : nil }
         guard approvalAt?(mouseStart) == nil, isOverBubble?(mouseStart) != true, miniAt?(mouseStart) == nil,
               chatRowAt?(mouseStart) == nil else { return }
         let now = Date()
@@ -509,6 +528,14 @@ final class AvatarHostingView: NSHostingView<AvatarView> {
         let p = NSEvent.mouseLocation
         let dx = p.x - mouseStart.x
         let dy = p.y - mouseStart.y
+        if let row = rowPressed {
+            if !dragging {
+                guard hypot(dx, dy) >= 3 else { return }
+                dragging = true
+            }
+            onRowDrag?(row, dx)
+            return
+        }
         if !dragging {
             guard hypot(dx, dy) >= 3 else { return }
             dragging = true
@@ -522,6 +549,13 @@ final class AvatarHostingView: NSHostingView<AvatarView> {
             swallowUp = false
             return
         }
+        if dragging, let row = rowPressed {
+            dragging = false
+            rowPressed = nil
+            onRowDragEnd?(row, NSEvent.mouseLocation.x - mouseStart.x)
+            return
+        }
+        rowPressed = nil
         if dragging {
             dragging = false
             onDragEnd?()
@@ -571,6 +605,8 @@ final class AvatarWindowController: NSObject {
     var onMiniClick: ((String) -> Void)?
     /// Sohbet listesinde bir satıra tıklandı: o sohbete git
     var onChatRow: ((RobotModel.ChatRow) -> Void)?
+    /// Biten sohbet listeden sürüklenip atıldı
+    var onChatDismiss: ((RobotModel.ChatRow) -> Void)?
     var onLockChanged: ((Bool) -> Void)?
     var onAlwaysOnTopChanged: ((Bool) -> Void)?
     var onBubbleClick: (() -> Void)?
@@ -656,6 +692,16 @@ final class AvatarWindowController: NSObject {
         host.onMiniClick = { [weak self] source in self?.onMiniClick?(source) }
         host.chatRowAt = { [weak self] point in self?.avatar.chatRow(at: point) }
         host.onChatRow = { [weak self] row in self?.onChatRow?(row) }
+        host.onRowDrag = { [weak self] row, dx in
+            guard let self = self else { return }
+            self.avatar.rowDrag = RobotAvatar.RowDrag(key: row.source + "/" + row.sessionID, dx: dx / Layout.scale)
+            self.avatar.chatListUntil = Swift.max(self.avatar.chatListUntil, Date().addingTimeInterval(8))
+        }
+        host.onRowDragEnd = { [weak self] row, dx in
+            guard let self = self else { return }
+            self.avatar.rowDrag = nil
+            if abs(dx / Layout.scale) >= RobotAvatar.RowDrag.dismissDistance { self.onChatDismiss?(row) }
+        }
         host.onChatScroll = { [weak self] steps in self?.avatar.scrollChatList(by: steps) }
         host.isOverBubble = { [weak self] point in
             guard let self = self, !self.avatar.headRect.contains(point) else { return false }

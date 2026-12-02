@@ -835,8 +835,27 @@ final class AppWatcher {
     }
 
     /// Algılama günlüğüne bir satır (Yardım → Algılama günlüğünü aç)
+    /// Günlük 512 KB'ı geçince son 256 KB kalır (satır başından); dosya sonsuza kadar büyümesin
+    static let logLimit = 512 * 1024
+    private static var logWrites = 0
+
+    /// Kırpılmış günlük: sınırı aşmışsa son yarısı, satır başından (Windows'ta LogTrim.Tail)
+    static func trimmedLog(_ data: Data, limit: Int) -> Data? {
+        guard data.count > limit else { return nil }
+        var tail = data.suffix(limit / 2)
+        if let nl = tail.firstIndex(of: 0x0A) { tail = tail.suffix(from: tail.index(after: nl)) }
+        return Data(tail)
+    }
+
     static func log(_ text: String) {
         let line = "\(Date()) \(text)\n"
+        // Her 200 yazımda bir boyuta bak
+        logWrites += 1
+        if logWrites % 200 == 1,
+           let size = (try? FileManager.default.attributesOfItem(atPath: debugFile.path))?[.size] as? Int, size > logLimit,
+           let data = try? Data(contentsOf: debugFile), let cut = trimmedLog(data, limit: logLimit) {
+            try? cut.write(to: debugFile, options: .atomic)
+        }
         if let handle = try? FileHandle(forWritingTo: debugFile) {
             handle.seekToEndOfFile()
             handle.write(Data(line.utf8))

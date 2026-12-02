@@ -234,3 +234,60 @@ public static class RobotMenu
     public static void RemoveAt(int index) => Save(RemoveAt(Current.Main, index));
     public static void Reset() { Prefs.RobotMenu = null; Prefs.ExtraMenu = true; }
 }
+
+/// <summary>Ayarlar penceresindeki arama: ayarın adı → hangi sayfada (Mac'te SettingsIndex, aynı liste)</summary>
+public static class SettingsIndex
+{
+    /// <summary>Page: 0 Genel, 1 Bildirimler, 2 Ses, 3 Odak ve özet, 4 Bağlantılar, 5 Sağ tık menüsü</summary>
+    public sealed record Entry(string Tr, string En, int Page)
+    {
+        public string Title => L(Tr, En);
+    }
+
+    public static readonly Entry[] All =
+    {
+        new("Dil", "Language", 0),
+        new("Robot boyutu", "Robot size", 0),
+        new("Açılışta başlasın", "Start at login", 0),
+        new("Robotu göster", "Show the robot", 0),
+        new("Her zaman üstte", "Always on top", 0),
+        new("Kilitli", "Locked", 0),
+        new("Pencereye uç", "Fly to the window", 0),
+        new("Güncellemeleri otomatik kur", "Install updates automatically", 0),
+        new("Robota bırakılan dosyayı sohbete ekle", "Add dropped files to the chat", 0),
+        new("Düzenlemelerde satır sayısı (+12 −3)", "Line counts for edits (+12 −3)", 0),
+        new("Minik kafalar", "Mini heads", 0),
+        new("Eyleme göre emojiler", "Emojis for each action", 0),
+        new("Boştayken laf atsın", "Idle chatter", 0),
+        new("Uzun bekleyince ısrar ve hatırlatma", "Nudge and remind when waiting long", 1),
+        new("Sistem bildirimleri", "System notifications", 1),
+        new("Test bildirimi", "Test notification", 1),
+        new("Sessize al", "Mute", 2),
+        new("Neye ses çıksın", "What makes a sound", 2),
+        new("Robotun kısa sesleri", "Robot's short sounds", 2),
+        new("Önemli anları sesli söylesin", "Say important moments out loud", 2),
+        new("Odak modu", "Focus mode", 3),
+        new("Toplantıda kendiliğinden odak", "Automatic focus in meetings", 3),
+        new("Günün özeti", "Daily summary", 3),
+        new("Haftanın özeti (pazartesi)", "Weekly recap (Monday)", 3),
+        new("Claude ve ChatGPT uygulamalarını izle", "Watch the Claude and ChatGPT apps", 4),
+        new("Claude Code bağlantısı", "Claude Code connection", 4),
+        new("Codex bağlantısı", "Codex connection", 4),
+        new("Anlatıcı (telepaith_say)", "Narrator (telepaith_say)", 4),
+        new("Kullanım sınırları ve halkalar", "Usage limits and rings", 4),
+        new("Sohbet listesinde kullanım satırı", "Usage line in the chat list", 4),
+        new("Sağ tık menüsünü düzenle", "Edit the right-click menu", 5),
+    };
+
+    /// <summary>Karşılaştırma için: küçük harf, Türkçe ı/İ → i</summary>
+    public static string Fold(string s) =>
+        s.Replace("İ", "i").Replace("I", "i").ToLowerInvariant().Replace("ı", "i").Replace("\u0307", "");
+
+    /// <summary>Adında (Türkçe ya da İngilizce) arananı içeren ayarlar, listedeki sırayla</summary>
+    public static List<Entry> Search(string query, int limit = 7)
+    {
+        var q = Fold(query.Trim());
+        if (q.Length == 0) return new List<Entry>();
+        return All.Where(e => Fold(e.Tr).Contains(q, StringComparison.Ordinal) || Fold(e.En).Contains(q, StringComparison.Ordinal)).Take(limit).ToList();
+    }
+}

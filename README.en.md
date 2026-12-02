@@ -41,6 +41,8 @@
 - **Lots of chats:** 6 rows show at a time; scroll inside the bubble for the rest. Finished chats stay listed for 2 hours, and the list stays open while your mouse is over it.
 - **Real names:** the open chat's name is picked up from the sidebar right away (no more "Open chat"), and suffixes Claude adds like *Running* or *Includes an artifact* are cleaned off.
 - **Drop a file:** drag a file onto the robot or onto a chat in the list and it's added to that chat (Claude Code in a terminal gets its path).
+- **Tidy the list:** drag a finished chat's row sideways and drop it to remove it from the list (it comes back if it runs again). The same chat is one row. If Claude says it's waiting through the narrator, that chat's row becomes *waiting for you*.
+- **Search settings:** type a setting's name in the box on the left of Settings to jump to its page.
 - **From the right-click menu:** ✨ *New chat* (Claude, ChatGPT, or Claude Code in the last folder), 📸 *send a screenshot to the chat* (the area you select is pasted straight into the chat), 🍅 *focus round* (25 min of work, 5 min break; the robot tells you when each starts and ends).
 
 <p align="center">
@@ -52,7 +54,7 @@
 - Wraps up each turn: *Done! · 2 min · 12 tools · 4 edits*.
 - Has moods: heart eyes when you say thanks, shocked by ALL CAPS, scared of `rm -rf`, throws a party when tests pass, gets dizzy after 3 errors in a row.
 - Its eyes talk: they show ? (asking), ! (needs approval), ✓ (done) and % (quota low). When idle its eyes follow your cursor and it smiles when you hover; click it rapidly and it gets dizzy.
-- **Effects:** 24 effects around the robot: snow, sun, rainbow, northern lights, stars, hearts, bubbles, fireflies, rain, autumn leaves, confetti, code rain, music notes, gold coins, shooting stars, pixels, spotlights, paint splashes, light bulbs, sparks, coffee steam, clouds, atoms and cherry blossoms. On *Automatic* it follows the topic of the chat on show: code → code rain, video/editing → spotlights, music → notes, games → pixels, money → gold coins, design → paint, ideas → light bulbs, science/AI → atoms, space/launch → shooting stars, coffee/food → steam, travel → clouds, nature → cherry blossoms… When the chat changes the effect cross-fades; a chat with no clear topic gets its own effect or the season's (snow and a beanie in winter, a rainbow in spring, sun in summer, leaves in autumn). Love in a chat brings hearts, celebrations bring confetti. Robot's room → Effects (you can turn topic switching off there).
+- **Effects:** 24 effects around the robot; you pick the one you like: snow, sun, rainbow, northern lights, stars, hearts, bubbles, fireflies, rain, autumn leaves, confetti, code rain, music notes, gold coins, shooting stars, pixels, spotlights, paint splashes, light bulbs, sparks, coffee steam, clouds, atoms and cherry blossoms. The effect you pick is always on and livens up when a task finishes, needs you or fails. Robot's room → Effects.
 - Speaks Turkish or English. Can read things out loud and play short sounds if you like.
 
 **🔔 Lets you know**
@@ -73,8 +75,8 @@
 - **Smart alerts:** says *looks stuck* when a chat fails the same step 3 times in a row; warns when two chats edit the same file; after Claude runs `git push` it watches that commit's CI and says *CI passed* / *CI failed* (needs `gh`); when a turn ends with work left uncommitted for 1.5 hours, it reminds you once.
 - **Easy on the battery:** when idle the robot settles and stops redrawing (only a few frames to blink); it springs back the moment something happens. With *reduce motion* on, it doesn't bob.
 - **The robot's room:** from the menu or right-click the robot → *🏠 Robot's room*. The robot, its level and streak on the left; five tabs on the right:
-  - **Wardrobe:** 89 pieces in 5 slots: Head, Glasses, Face, Clothes and Beside. Pick anything from each slot to make your own combo (headphones, twin antennas, a VR headset, a mustache; 61 clothes such as a royal cape, hip-hop tracksuit, leather jacket, denim jacket, puffer, tuxedo, soccer jersey, kimono, knight or samurai armor, vampire cape, dino or tiger onesie, disco jacket…; a rubber duck, a boombox or a rocket beside it…). Clothes sit just below the head and never cover the chin lights. Hats have a hole that fits the forehead light exactly. Pieces unlock as it levels up or with achievements, and 6 of them are shiny secret legendary rewards. The robot celebrates and tells you when one unlocks.
-  - **Effects:** pick the effect around the robot, or leave it on *Automatic*.
+  - **Wardrobe:** 109 pieces in 5 slots: Head, Glasses, Face, Clothes and Beside. Pick anything from each slot to make your own combo. Head: headphones, baseball cap, top hat, flower crown, halo…; glasses: VR, 3D, heart, star, pixel, ski…; face: mustache, lollipop, bubble gum, clown nose…; beside: rubber duck, coffee, cactus, balloon, little cat, trophy… Clothes come in 61 styles and 5 groups: Everyday, Jackets, Sport & world, Jobs, Costumes. Clothes sit just below the head and never cover the chin lights; the last one unlocks at level 28.
+  - **Effects:** pick the effect around the robot, or turn it off.
   - **Achievements:** it earns XP from real work (turns, edits, minutes worked, active days); 31 achievements like *Chatty*, *Big day*, *Night owl*, *Team lead*. The robot tells you when one unlocks.
   - **Effort:** how long each AI and each project worked over the last 7 days, 30 days or all time: a daily chart and a project table.
   - **Usage:** session and weekly limits as big rings, plus today's turns and time per AI.

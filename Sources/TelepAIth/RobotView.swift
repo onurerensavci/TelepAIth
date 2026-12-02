@@ -113,7 +113,8 @@ struct AvatarStage: View {
             ChatListBubble(rows: rows, color: Color(nsColor: model.theme.color), tailOnTop: bubbleBelow, tailLeading: alignLeft,
                            usage: Preferences.usageInList ? usage : [],
                            hoverIndex: { [weak avatar = pointer?.avatar] in avatar?.chatRowIndex(at: NSEvent.mouseLocation) },
-                           scroll: chatScroll)
+                           scroll: chatScroll,
+                           drag: { [weak avatar = pointer?.avatar] in avatar?.rowDrag })
                 .background(GeometryReader { g in
                     Color.clear.preference(key: BubbleFrameKey.self, value: g.frame(in: .named("avatar")))
                 })
@@ -321,217 +322,6 @@ struct BubbleView: View {
     }
 }
 
-// MARK: - Sohbet listesi (kafaya tıklayınca)
-
-/// Sohbetler: her satırda AI rengi, sohbetin adı ve "çalışıyor · 3 dk" gibi durum. Satıra tıklayınca o sohbete gidilir.
-/// (Windows'taki DrawChatList'in aynısı; pencereye sığsın diye en fazla 4 satır.)
-struct ChatListBubble: View {
-    let rows: [RobotModel.ChatRow]
-    let color: Color
-    let tailOnTop: Bool
-    let tailLeading: Bool
-    /// Kullanım sınırları: listenin başında "Oturum %42 · 16:40'ta dolar"
-    var usage: [UsageWindow] = []
-    /// Farenin üstünde olduğu satır (koyulaşsın)
-    var hoverIndex: () -> Int? = { nil }
-    /// En üstte görünen satır (fare tekerleğiyle kaydırılır)
-    var scroll = 0
-
-    /// Aynı anda görünen satır sayısı; fazlası balonun içinde kaydırılır
-    static let maxRows = 6
-    private var fill: Color { Color(nsColor: .windowBackgroundColor).opacity(0.97) }
-
-    var body: some View {
-        VStack(alignment: tailLeading ? .leading : .trailing, spacing: 0) {
-            if tailOnTop { tail.rotationEffect(.degrees(180)) }
-            card
-            if !tailOnTop { tail }
-        }
-        .shadow(color: Color.black.opacity(0.18), radius: 4, x: 0, y: 2)
-    }
-
-    private var tail: some View {
-        BubbleTail()
-            .fill(fill)
-            .frame(width: 14, height: 8)
-            .padding(tailLeading ? .leading : .trailing, 43)
-    }
-
-    private var card: some View {
-        // Fare üstündeki satırı izlemek ve çalışan sohbetin dönen simgesi için kendi saati
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: false)) { context in
-            cardContent(hover: hoverIndex(), time: context.date.timeIntervalSinceReferenceDate)
-        }
-    }
-
-    private func cardContent(hover: Int?, time: TimeInterval) -> some View {
-        // 6 satır görünür; fazlası kaydırılır (üstte/altta "▲ 2 sohbet daha" gibi işaret)
-        let start = Swift.min(Swift.max(0, scroll), Swift.max(0, rows.count - ChatListBubble.maxRows))
-        let shown = Array(rows.dropFirst(start).prefix(ChatListBubble.maxRows))
-        let above = start
-        let below = Swift.max(0, rows.count - start - shown.count)
-        return VStack(alignment: .leading, spacing: 0) {
-            // Başlık: "Sohbetler" ve özet ("1 bekliyor · 1 yeni · 2 çalışıyor")
-            HStack(spacing: 4) {
-                Text(loc("Sohbetler", "Chats"))
-                    .font(.system(size: 10.5, weight: .bold))
-                    .foregroundColor(.primary)
-                Spacer(minLength: 6)
-                Text(rows.isEmpty ? "" : RobotModel.chatSummary(rows))
-                    .font(.system(size: 9.5))
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 6)
-            .padding(.bottom, 4)
-            ForEach(usage, id: \.kind) { w in
-                HStack(spacing: 6) {
-                    Text(UsageLimits.line(w, now: Date()))
-                        .font(.system(size: 9.5))
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                    Spacer(minLength: 6)
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.secondary.opacity(0.25))
-                        Capsule().fill(UsageRing.tint(w.percent, normal: color)).frame(width: 34 * CGFloat(w.percent) / 100)
-                    }
-                    .frame(width: 34, height: 4)
-                }
-                .padding(.horizontal, 6)
-                .frame(height: 14)
-            }
-            if rows.isEmpty {
-                // Hiç sohbet yok: boş liste yerine ne olacağını söyle
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(loc("Şu an sohbet yok", "No chats right now"))
-                        .font(.system(size: 10.5, weight: .medium)).foregroundColor(.primary)
-                    Text(loc("Bir sohbet çalışınca, seni bekleyince ya da bitince burada görünür.",
-                             "Chats show up here when they work, need you or finish."))
-                        .font(.system(size: 9.5)).foregroundColor(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
-            }
-            if above > 0 { moreLine("▲", above) }
-            ForEach(Array(shown.enumerated()), id: \.element.sessionID) { offset, row in
-                let index = start + offset   // listedeki gerçek sırası (tıklama ve fare üstü için)
-                let aiColor = Color(nsColor: Themes.shared.theme(for: row.source).color)
-                let tone = ChatListBubble.toneColor(row.tone, ai: aiColor)
-                let hovered = hover == index
-                let working = row.tone == "working"
-                HStack(spacing: 5) {
-                    // Hangi AI: solda ince şerit (Claude turuncu, GPT mavi)
-                    Capsule().fill(aiColor).frame(width: 3, height: 12)
-                    ChatStateIcon(state: row.state, color: aiColor, time: time)
-                        .frame(width: 12, height: 12)
-                    Text(row.title)
-                        .font(.system(size: 10.5, weight: row.unread ? .bold : .medium))
-                        .foregroundColor(row.tone == "seen" ? .secondary : .primary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    Spacer(minLength: 6)
-                    // Durum ve süre, durumun renginde: "bekliyor · 2 dk", "6 sn", "5 dk önce"
-                    Text(row.label)
-                        .font(.system(size: 9.5, weight: row.tone == "seen" ? .regular : .semibold))
-                        .foregroundColor(row.tone == "seen" ? .secondary : tone)
-                        .lineLimit(1)
-                        .fixedSize()
-                    // Bildirim gelmiş ama bakılmamış: mavi nokta (sohbete gidince söner)
-                    if row.unread {
-                        Circle().fill(ChatListBubble.unreadColor).frame(width: 6, height: 6)
-                    }
-                }
-                .padding(.horizontal, 5)
-                .frame(height: 20)
-                // Renk kodu: turuncu seni bekliyor, AI rengi çalışıyor (üstünden ışık geçer), yeşil yeni bitti, kırmızı hata, gri bakılmış
-                .background(
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(tone.opacity((row.tone == "seen" ? 0.07 : 0.15) + (hovered ? 0.14 : 0)))
-                        if working {
-                            GeometryReader { g in
-                                let phase = (time * 0.55).truncatingRemainder(dividingBy: 1)
-                                LinearGradient(colors: [tone.opacity(0), tone.opacity(0.4), tone.opacity(0)], startPoint: .leading, endPoint: .trailing)
-                                    .frame(width: g.size.width * 0.45)
-                                    .offset(x: (phase * 1.45 - 0.45) * g.size.width)
-                            }
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                        }
-                        if row.tone == "waiting" {
-                            RoundedRectangle(cornerRadius: 6)
-                                .stroke(tone.opacity(0.35 + 0.35 * (0.5 + 0.5 * sin(time * 4))), lineWidth: 1)
-                        }
-                    }
-                    .padding(.vertical, 1)
-                )
-                .contentShape(Rectangle())
-                .background(GeometryReader { g in
-                    Color.clear.preference(key: ChatRowFramesKey.self, value: [index: g.frame(in: .named("avatar"))])
-                })
-            }
-            if below > 0 { moreLine("▼", below) }
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 7)
-        .frame(width: 248, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(fill))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(color.opacity(0.35), lineWidth: 1))
-    }
-
-    static let unreadColor = Color(red: 0.04, green: 0.52, blue: 1.0)
-
-    /// "▼ 3 sohbet daha · kaydır"
-    private func moreLine(_ arrow: String, _ count: Int) -> some View {
-        Text("\(arrow) " + loc("\(count) sohbet daha · kaydır", "\(count) more · scroll"))
-            .font(.system(size: 9.5))
-            .foregroundColor(.secondary)
-            .padding(.leading, 6)
-            .frame(height: 13)
-    }
-
-    /// Satırın renk kodu (Windows'ta ToneColor, aynı renkler)
-    static func toneColor(_ tone: String, ai: Color) -> Color {
-        switch tone {
-        case "waiting": return Color(red: 0.96, green: 0.55, blue: 0.1)
-        case "working": return ai
-        case "error": return Color(red: 0.9, green: 0.3, blue: 0.3)
-        case "fresh": return Color(red: 0.2, green: 0.72, blue: 0.4)
-        default: return Color.gray
-        }
-    }
-}
-
-/// Sohbetin durumu tek bakışta: dönen halka (çalışıyor, AI renginde), turuncu ! (seni bekliyor),
-/// yeşil ✓ (bitti), kırmızı ✕ (hata). Windows'ta DrawChatStateIcon.
-struct ChatStateIcon: View {
-    let state: RobotState
-    let color: Color
-    let time: TimeInterval
-
-    var body: some View {
-        ZStack {
-            if state == .waiting {
-                Circle().fill(Color(red: 0.96, green: 0.55, blue: 0.1))
-                Text("!").font(.system(size: 9, weight: .heavy)).foregroundColor(.white)
-            } else if state.isWorking {
-                Circle().stroke(color.opacity(0.25), lineWidth: 2)
-                Circle()
-                    .trim(from: 0, to: 0.3)
-                    .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                    .rotationEffect(.degrees((time * 360).truncatingRemainder(dividingBy: 360)))
-            } else if state == .error {
-                Circle().fill(Color(red: 0.9, green: 0.3, blue: 0.3))
-                Image(systemName: "xmark").font(.system(size: 6.5, weight: .heavy)).foregroundColor(.white)
-            } else {
-                Circle().fill(Color(red: 0.2, green: 0.72, blue: 0.4))
-                Image(systemName: "checkmark").font(.system(size: 6.5, weight: .heavy)).foregroundColor(.white)
-            }
-        }
-        .padding(1)
-    }
-}
-
 // MARK: - Kafa (şapkasız, nokta matris gözlü)
 
 struct HeadFigure: View {
@@ -578,14 +368,14 @@ struct HeadFigure: View {
         let winter = Preferences.winterActive   // kış beresi
         // Efektler (kar, güneş, kalpler…): görünürlüğüyle; robot ses çıkaran bir an yaşayınca canlanır
         let now = Date(timeIntervalSinceReferenceDate: time)
-        // Otomatikte gösterilen sohbetin konusuna göre; efekt değişince eskisi söner, yenisi belirir
-        let chat = model.bestSessionID.map { model.source + "/" + $0 }
+        // Seçili efekt; değişince eskisi söner, yenisi belirir
         let layers: [Effects.Layer] = mainStage
-            ? Effects.layers(now, working: state.isWorking, chat: chat)
+            ? Effects.layers(now, working: state.isWorking)
             : (Effects.visible(now, working: state.isWorking).map { [Effects.Layer(id: $0.id, alpha: $0.alpha)] } ?? [])
         let snow = layers.filter { $0.id == "winter" }.reduce(0.0) { $0 + $1.alpha }
         let effects = layers.filter { $0.id != "winter" }
         let energy = effects.isEmpty ? 0 : Effects.energy(now, working: state.isWorking)
+        let ringsOnTop = outfit.contains { $0.slot == "neck" }
 
         return ZStack {
             // Gölge ve arkadaki efekt (güneş, gökkuşağı, kuzey ışıkları)
@@ -601,11 +391,14 @@ struct HeadFigure: View {
             .frame(width: 100, height: 100)
 
             // Kullanım sınırları: ayaklarının dibinde iki küçük halka (solda oturum, sağda hafta); yanındaki parça (kaktüs…)
+            // Kıyafet giyiliyken kıyafet halkaları örter: o zaman halkalar en üstte çizilir (aşağıda)
             ZStack {
-                ForEach(usage, id: \.kind) { w in
-                    UsageRing(percent: w.percent, color: UsageRing.tint(w.percent, normal: Color(nsColor: base.mix(.white, 0.2))))
-                        .frame(width: 11, height: 11)
-                        .position(x: w.kind == "five_hour" ? 14 : 86, y: 94)
+                if !ringsOnTop {
+                    ForEach(usage, id: \.kind) { w in
+                        UsageRing(percent: w.percent, color: UsageRing.tint(w.percent, normal: Color(nsColor: base.mix(.white, 0.2))))
+                            .frame(width: 11, height: 11)
+                            .position(x: w.kind == "five_hour" ? 14 : 86, y: 94)
+                    }
                 }
                 OutfitView(items: outfit.filter { $0.slot == "side" }, theme: base, time: still >= 0.999 ? 0.3 : time)
             }
@@ -669,6 +462,19 @@ struct HeadFigure: View {
                 }
             }
             .frame(width: 100, height: 100)
+            if ringsOnTop {
+                ZStack {
+                    ForEach(usage, id: \.kind) { w in
+                        ZStack {
+                            Circle().fill(Color.black.opacity(0.28)).frame(width: 14, height: 14)
+                            UsageRing(percent: w.percent, color: UsageRing.tint(w.percent, normal: Color(nsColor: base.mix(.white, 0.2))))
+                                .frame(width: 11, height: 11)
+                        }
+                        .position(x: w.kind == "five_hour" ? 14 : 86, y: 94)
+                    }
+                }
+                .frame(width: 100, height: 100)
+            }
             // Uzun süredir seni bekliyor: "!" rozeti
             if isNudging {
                 ZStack {
@@ -1236,320 +1042,5 @@ struct ZzzView: View {
 
     private func progress(_ i: Int) -> Double {
         (time * 0.6 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
-    }
-}
-
-
-// MARK: - Kota halkası
-
-struct QuotaRing: View {
-    let left: Int
-    let color: Color
-
-    var body: some View {
-        let fraction = CGFloat(Swift.max(0, Swift.min(100, left))) / 100
-        let tint = left <= 20 ? Color(red: 0.97, green: 0.35, blue: 0.35) : color
-        ZStack {
-            Circle().stroke(Color.white.opacity(0.18), lineWidth: 2.5)
-            Circle()
-                .trim(from: 0, to: fraction)
-                .stroke(tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
-    }
-}
-
-// MARK: - Minik kafalar (aynı anda çalışan diğer oturumlar)
-
-struct MiniHeadsView: View {
-    let minis: [RobotModel.MiniSession]
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 15.0, paused: false)) { context in
-            let time = context.date.timeIntervalSinceReferenceDate
-            HStack(spacing: 4) {
-                ForEach(Array(minis.prefix(4).enumerated()), id: \.element.id) { index, mini in
-                    MiniHead(mini: mini, time: time + Double(index) * 0.7)
-                        .background(GeometryReader { g in
-                            Color.clear.preference(key: MiniFramesKey.self,
-                                                   value: [mini.source: g.frame(in: .named("avatar")).insetBy(dx: -3, dy: -3)])
-                        })
-                        .help(mini.label)
-                }
-                if minis.count > 4 {
-                    Text("+\(minis.count - 4)")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundColor(Color(red: 0.55, green: 0.52, blue: 0.66))
-                }
-            }
-        }
-    }
-}
-
-struct MiniHead: View {
-    let mini: RobotModel.MiniSession
-    let time: TimeInterval
-
-    var body: some View {
-        let color = Color(nsColor: Themes.shared.theme(for: mini.source).color.mix(.white, 0.18))
-        let waiting = mini.state == .waiting
-        let bob = CGFloat(sin(time * (waiting ? 5 : 3))) * (waiting ? 2 : 1.2)
-        ZStack {
-            RoundedRectangle(cornerRadius: 6)
-                .fill(LinearGradient(colors: [Color(red: 0.98, green: 0.97, blue: 0.95),
-                                              Color(red: 0.86, green: 0.84, blue: 0.92)],
-                                     startPoint: .top, endPoint: .bottom))
-                .frame(width: 22, height: 18)
-            RoundedRectangle(cornerRadius: 4)
-                .fill(Color(red: 0.09, green: 0.08, blue: 0.16))
-                .frame(width: 17, height: 10)
-                .offset(y: 1)
-            HStack(spacing: 4) {
-                Capsule().fill(color).frame(width: 3, height: waiting ? 6 : 5)
-                Capsule().fill(color).frame(width: 3, height: waiting ? 6 : 5)
-            }
-            .offset(y: 1)
-            if waiting {
-                Circle().fill(Color(red: 1.0, green: 0.6, blue: 0.2))
-                    .frame(width: 6, height: 6)
-                    .offset(x: 10, y: -8)
-            }
-        }
-        .offset(y: -bob)
-        .shadow(color: Color.black.opacity(0.12), radius: 1.5, x: 0, y: 1)
-    }
-}
-
-// MARK: - İmlece bakış
-
-/// Gözlerin bakışı: u/v imlece doğru kayma (nil: ekranın ortasına bak), hover: imleç kafanın üstünde (0…1)
-struct Gaze {
-    var u: Double? = nil
-    var v: Double = 0
-    var hover: Double = 0
-}
-
-/// İmlecin kafaya göre yeri: boştayken gözler imleci izler, üstüne gelince gözlerini kısıp gülümser.
-/// Kareler arasında yumuşak geçiş için durum tutar (RobotAvatar'da bir tane).
-final class PointerTracker {
-    weak var avatar: RobotAvatar?
-    private var hover = 0.0
-    private var last = 0.0
-
-    func sample(time: Double, active: Bool) -> Gaze {
-        let dt = Swift.min(0.1, Swift.max(0, time - last))
-        last = time
-        var gaze = Gaze()
-        var target = 0.0
-        if active, let avatar = avatar {
-            let mouse = NSEvent.mouseLocation
-            let s = Double(avatar.scale)
-            let dx = Double(mouse.x - avatar.head.x), dy = Double(mouse.y - avatar.head.y)
-            let dist = (dx * dx + dy * dy).squareRoot()
-            func clamp(_ x: Double) -> Double { Swift.min(1, Swift.max(-1, x)) }
-            if dist < 900 * s {
-                gaze.u = clamp(dx / (220 * s)) * 1.6
-                gaze.v = -clamp(dy / (220 * s)) * 0.9   // ekran koordinatında y yukarı doğru artar
-            }
-            if dist < Double(Layout.baseHeadSize.width) * s * 0.45 { target = 1 }
-        }
-        hover += (target - hover) * Swift.min(1, dt * 8)
-        gaze.hover = hover
-        return gaze
-    }
-}
-
-// MARK: - Diğer sohbetlerin ışıkları
-
-/// Kafalarda görünmeyen her sohbet için ekranın altında bir nokta (en fazla 4; Windows'takinin aynısı).
-/// 4'ten fazla sohbet varsa 4. noktanın üstünde "+" olur. Seni bekleyen hızlı yanıp söner; yeni sohbet gelince kısa bir zıplamayla belirir.
-struct ExtraLightsView: View {
-    let extras: [RobotState]
-    let time: TimeInterval
-    var popAge: Double = 99
-    /// AI'ın rengi (Claude turuncu, GPT mavi)
-    var color: Color = .orange
-
-    var body: some View {
-        Canvas { ctx, _ in
-            let (n, plus) = RobotModel.extrasDots(extras.count)
-            guard n > 0 else { return }
-            let gap = 9.0, cy = 80.0
-            let bump = popAge >= 0 && popAge < 0.45 ? sin(popAge / 0.45 * .pi) : 0
-            var c = ctx
-            c.translateBy(x: 50, y: cy)
-            c.scaleBy(x: 1 + 0.3 * bump, y: 1 + 0.3 * bump)
-            c.translateBy(x: -50, y: -cy)
-            for i in 0..<n {
-                // Son noktada "+": 4'ten fazla sohbet var; kalanlardan biri seni bekliyorsa o yanıp söner
-                let isPlus = plus && i == n - 1
-                let isWaiting = isPlus ? extras.dropFirst(i).contains(.waiting) : extras[i] == .waiting
-                let pulse = isWaiting ? 0.3 + 0.7 * (0.5 + 0.5 * sin(time * 9))
-                    : 0.65 + 0.35 * (0.5 + 0.5 * sin(time * 3.2 + Double(i) * 1.3))
-                let cx = 50 + (Double(i) - Double(n - 1) / 2) * gap
-                if isPlus {
-                    c.fill(Path(ellipseIn: CGRect(x: cx - 3.4, y: cy - 3.4, width: 6.8, height: 6.8)),
-                           with: .color(color.opacity(Swift.max(pulse, 0.85))))
-                    var p = Path()
-                    p.move(to: CGPoint(x: cx - 1.7, y: cy)); p.addLine(to: CGPoint(x: cx + 1.7, y: cy))
-                    p.move(to: CGPoint(x: cx, y: cy - 1.7)); p.addLine(to: CGPoint(x: cx, y: cy + 1.7))
-                    c.stroke(p, with: .color(.white.opacity(0.95)), style: StrokeStyle(lineWidth: 1, lineCap: .round))
-                    continue
-                }
-                c.fill(Path(ellipseIn: CGRect(x: cx - 3.0, y: cy - 3.0, width: 6.0, height: 6.0)),
-                       with: .color(color.opacity(pulse)))
-                c.fill(Path(ellipseIn: CGRect(x: cx - 1.7, y: cy - 1.7, width: 1.8, height: 1.8)),
-                       with: .color(Color.white.opacity(0.55 * pulse)))
-            }
-        }
-        .frame(width: 100, height: 100)
-        .allowsHitTesting(false)
-    }
-}
-
-// MARK: - Kış kostümü
-
-/// Kulak cıvataları, kabuk (parlama, üst kenar ışığı, alt gölge) ve çerçeveli vizör. (Windows'ta RobotView.DrawShell)
-struct RobotShell: View {
-    var body: some View {
-        Canvas { ctx, _ in
-            func c(_ r: Double, _ g: Double, _ b: Double, _ a: Double = 1) -> Color { Color(red: r, green: g, blue: b).opacity(a) }
-            for (x, hx) in [(6.0, 4.6), (94.0, 92.6)] {
-                ctx.fill(Path(ellipseIn: CGRect(x: x - 6.2, y: 43.8, width: 12.4, height: 12.4)),
-                         with: .radialGradient(Gradient(colors: [c(0.945, 0.929, 0.973), c(0.584, 0.549, 0.706)]),
-                                               center: CGPoint(x: x - 2, y: 47), startRadius: 0, endRadius: 8))
-                ctx.fill(Path(ellipseIn: CGRect(x: hx - 1.5, y: 46.5, width: 3, height: 3)), with: .color(.white.opacity(0.8)))
-            }
-            let shell = Path(roundedRect: CGRect(x: 7, y: 15, width: 86, height: 70), cornerRadius: 24)
-            ctx.fill(shell, with: .linearGradient(Gradient(stops: [
-                .init(color: c(0.992, 0.984, 0.969), location: 0), .init(color: c(0.925, 0.906, 0.949), location: 0.55),
-                .init(color: c(0.812, 0.78, 0.886), location: 1)]), startPoint: CGPoint(x: 0, y: 15), endPoint: CGPoint(x: 0, y: 85)))
-            ctx.fill(shell, with: .radialGradient(Gradient(colors: [.white.opacity(0.9), .white.opacity(0)]),
-                                                  center: CGPoint(x: 34, y: 24), startRadius: 0, endRadius: 34))
-            ctx.stroke(SVGPath.parse("M 17,24 C 22,18 30,16.5 40,16.5 L 60,16.5"), with: .color(.white.opacity(0.95)),
-                       style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-            ctx.stroke(SVGPath.parse("M 12,68 C 14,78 22,83.5 31,83.5 L 69,83.5 C 78,83.5 86,78 88,68"),
-                       with: .color(c(0.557, 0.518, 0.698, 0.35)), lineWidth: 2)
-            ctx.stroke(Path(roundedRect: CGRect(x: 7.5, y: 15.5, width: 85, height: 69), cornerRadius: 23.5),
-                       with: .color(c(0.655, 0.624, 0.769, 0.5)), lineWidth: 1)
-            ctx.fill(Path(roundedRect: CGRect(x: 14, y: 29, width: 72, height: 46), cornerRadius: 19),
-                     with: .linearGradient(Gradient(colors: [c(0.725, 0.694, 0.816), .white]),
-                                           startPoint: CGPoint(x: 0, y: 29), endPoint: CGPoint(x: 0, y: 75)))
-            ctx.fill(Path(roundedRect: CGRect(x: 15, y: 30, width: 70, height: 44), cornerRadius: 18),
-                     with: .linearGradient(Gradient(stops: [
-                        .init(color: c(0.043, 0.035, 0.086), location: 0), .init(color: c(0.114, 0.098, 0.196), location: 0.25),
-                        .init(color: c(0.071, 0.059, 0.133), location: 1)]), startPoint: CGPoint(x: 0, y: 30), endPoint: CGPoint(x: 0, y: 74)))
-        }
-        .frame(width: 100, height: 100)
-        .allowsHitTesting(false)
-    }
-}
-
-/// Vizör camı: gözlerin üstünde hafif çapraz yansıma ve üst parlama. (Windows'ta RobotView.DrawGlass)
-struct VisorGlass: View {
-    var body: some View {
-        Canvas { ctx, _ in
-            ctx.fill(SVGPath.parse("M 22,33 L 44,33 L 30,71 L 20,71 C 17,66 16,60 16,52 L 16,46 C 16,39 18,35 22,33 Z"),
-                     with: .color(.white.opacity(0.06)))
-            ctx.stroke(SVGPath.parse("M 25,33.5 C 38,31.5 62,31.5 75,33.5"), with: .color(.white.opacity(0.22)),
-                       style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-        }
-        .frame(width: 100, height: 100)
-        .allowsHitTesting(false)
-    }
-}
-
-/// Gardırop parçalarını çizer (100×100 kafa alanı; parçalar dışarı taşabilir: tuval 140×140, 20 nokta kaydırılmış).
-/// Windows'ta RobotView.DrawOutfit ile aynı veri (assets/outfits.json).
-struct OutfitView: View {
-    let items: [OutfitItem]
-    let theme: NSColor
-    /// Hareketlerin saati (ponpon sallanır, buhar yükselir…)
-    var time: Double = 0.3
-
-    var body: some View {
-        Canvas { ctx, _ in
-            ctx.translateBy(x: 20, y: 20)
-            let t = theme.usingColorSpace(.sRGB) ?? .systemPurple
-            let rgb = (r: Double(t.redComponent), g: Double(t.greenComponent), b: Double(t.blueComponent))
-            func color(_ token: String) -> Color {
-                let c = Outfits.color(token, theme: rgb)
-                return Color(red: c.r, green: c.g, blue: c.b).opacity(c.a)
-            }
-            func shading(_ p: OutfitPaint) -> GraphicsContext.Shading {
-                if let solid = p.color { return .color(color(solid)) }
-                let gradient = Gradient(stops: p.stops.map { Gradient.Stop(color: color($0.color), location: $0.offset) })
-                if let l = p.linear, l.count == 4 {
-                    return .linearGradient(gradient, startPoint: CGPoint(x: l[0], y: l[1]), endPoint: CGPoint(x: l[2], y: l[3]))
-                }
-                if let r = p.radial, r.count == 3 {
-                    return .radialGradient(gradient, center: CGPoint(x: r[0], y: r[1]), startRadius: 0, endRadius: r[2])
-                }
-                return .color(.clear)
-            }
-            for item in items {
-                // Baş parçalarında alındaki ışığın yeri boş kalır: delik ışığın halkasıyla birebir aynı (Outfits.ledHole)
-                var itemCtx = ctx
-                if item.slot == "head" {
-                    let h = Outfits.ledHole
-                    itemCtx.clip(to: Path(ellipseIn: CGRect(x: h.x - h.r, y: h.y - h.r, width: h.r * 2, height: h.r * 2)),
-                                 options: .inverse)
-                }
-                for s in item.shapes {
-                    var path: Path
-                    if let d = s.path {
-                        path = SVGPath.parse(d)
-                    } else if let e = s.ellipse, e.count == 4 {
-                        path = Path(ellipseIn: CGRect(x: e[0] - e[2], y: e[1] - e[3], width: e[2] * 2, height: e[3] * 2))
-                    } else if let r = s.rect, r.count == 5 {
-                        path = Path(roundedRect: CGRect(x: r[0], y: r[1], width: r[2], height: r[3]), cornerRadius: r[4])
-                    } else {
-                        continue
-                    }
-                    var c = itemCtx
-                    if let anim = s.anim {
-                        // Hareket: pivot etrafında dönme/ölçek, kayma, saydamlık
-                        let m = anim.at(time)
-                        if m.opacity <= 0.01 { continue }
-                        let px = anim.pivot?.first ?? 50, py = anim.pivot?.last ?? 50
-                        c.translateBy(x: m.dx, y: m.dy)
-                        c.translateBy(x: px, y: py)
-                        c.rotate(by: .degrees(m.rotate))
-                        c.scaleBy(x: m.scale, y: m.scale)
-                        c.translateBy(x: -px, y: -py)
-                        c.opacity = m.opacity
-                    }
-                    if let fill = s.fill { c.fill(path, with: shading(fill), style: FillStyle(eoFill: true)) }
-                    if let stroke = s.stroke {
-                        c.stroke(path, with: shading(stroke),
-                                 style: StrokeStyle(lineWidth: s.width, lineCap: .round, lineJoin: .round))
-                    }
-                }
-            }
-        }
-        .frame(width: 140, height: 140)
-        .position(x: 50, y: 50)
-        .allowsHitTesting(false)
-    }
-}
-
-/// Kafanın çevresinde yağan kar (alan 130 × 140; kafa alanına göre -15, -25'ten başlar)
-struct SnowView: View {
-    let time: TimeInterval
-
-    var body: some View {
-        Canvas { ctx, _ in
-            for i in 0..<12 {
-                let speed = Double(9 + i % 4 * 3)
-                // Pencere kenarında kesilmesin: -12…112 içinde, kenara yaklaşınca söner
-                let y = (time * speed + Double(i * 37)).truncatingRemainder(dividingBy: 124) - 12
-                let x = Double(i * 53 % 112) - 6 + sin(time * 0.9 + Double(i)) * 4
-                let r = 0.9 + Double(i % 3) * 0.4
-                let o = 0.75 * Swift.max(0, Swift.min(1, (112 - y) / 24, (y + 12) / 10))
-                ctx.fill(Path(ellipseIn: CGRect(x: x + 15 - r, y: y + 25 - r, width: r * 2, height: r * 2)),
-                         with: .color(Color.white.opacity(o)))
-            }
-        }
-        .allowsHitTesting(false)
     }
 }

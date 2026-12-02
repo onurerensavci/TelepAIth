@@ -82,9 +82,9 @@ enum Preferences {
         set { defaults.set(newValue, forKey: "launchAtLoginChosen") }
     }
 
-    /// Mevsimlik kostüm: "auto" (Aralık – 6 Ocak kış), "winter" (hep), "off"
+    /// Seçili efekt: bir efekt kimliği ya da "off" (eski "auto" da kapalı sayılır; otomatik mod 0.31.0'da kalktı)
     static var costume: String {
-        get { defaults.string(forKey: "costume") ?? "auto" }
+        get { defaults.string(forKey: "costume") ?? "off" }
         set { defaults.set(newValue, forKey: "costume") }
     }
 
@@ -250,12 +250,6 @@ enum Preferences {
         set { defaults.set(newValue, forKey: "dropToChat") }
     }
     /// Pazartesi sabahı geçen haftanın özeti
-    /// Otomatik efekt gösterilen sohbetin konusuna göre değişsin (kod → kod yağmuru, video → sahne ışıkları…)
-    static var topicEffects: Bool {
-        get { defaults.object(forKey: "topicEffects") as? Bool ?? true }
-        set { defaults.set(newValue, forKey: "topicEffects") }
-    }
-
     static var weeklyRecap: Bool {
         get { defaults.object(forKey: "weeklyRecap") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "weeklyRecap") }
@@ -304,11 +298,7 @@ enum Preferences {
     }
 
     /// İlk açılış sihirbazı tamamlandı mı?
-    /// Son söylenen mevsim (otomatik efekt geçişi) ve en son çalışan sürüm (güncellemeden sonra yeniliği söylemek için)
-    static var lastSeason: String? {
-        get { defaults.string(forKey: "lastSeason") }
-        set { defaults.set(newValue, forKey: "lastSeason") }
-    }
+    /// En son çalışan sürüm (güncellemeden sonra yeniliği söylemek için)
 
     static var lastRunVersion: String? {
         get { defaults.string(forKey: "lastRunVersion") }

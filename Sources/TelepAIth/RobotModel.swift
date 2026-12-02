@@ -23,6 +23,8 @@ final class RobotModel: ObservableObject {
         var reminded = false
         /// Kullanıcı bu sohbete en son ne zaman baktı (listeden açtı, uygulamada öndeydi)
         var seenAt = Date.distantPast
+        /// Yalnız Anlatıcı ("mcp"): cümlenin hangi sohbetten geldiği (tahmin: o an çalışan tek sohbet ya da açık olan)
+        var linked: String?
     }
 
     struct Notice {
@@ -72,11 +74,56 @@ final class RobotModel: ObservableObject {
     /// Ön plandaki uygulamanın açık sohbeti ("app-{pid}-…") görülüyor sayılır
     func markSeen(prefix: String, now: Date = Date()) {
         for id in sessions.keys where id.hasPrefix(prefix) { sessions[id]?.seenAt = now }
+        if let l = sessions["mcp"]?.linked, l.hasPrefix(prefix) { narratorSeen(now) }
     }
 
     /// Sohbete bakıldı: okunmamış noktası söner
     func markSeen(_ sessionID: String, now: Date = Date()) {
         sessions[sessionID]?.seenAt = now
+        if sessionID == "mcp" || sessions["mcp"]?.linked == sessionID { narratorSeen(now) }
+    }
+
+    /// Anlatıcının "bekliyorum" dediği sohbete bakıldı: bekleme söner
+    private func narratorSeen(_ now: Date) {
+        guard let n = sessions["mcp"], n.state == .waiting, now > n.updated else { return }
+        sessions.removeValue(forKey: "mcp")
+    }
+
+    /// Masaüstü uygulamasından izlenen sohbet mi (açık: "app-", arkada: "bg-")
+    static func isDesktopChat(_ id: String) -> Bool { id.hasPrefix("app-") || id.hasPrefix("bg-") }
+
+    /// Anlatıcının cümlesi hangi sohbetten: o an çalışan tek sohbet; birden çoksa çalışan tek açık sohbet; yoksa önceki tahmin
+    private func narratorLink(previous: String?, now: Date) -> String? {
+        let working = sessions.filter { $0.key != "mcp" && effectiveState($0.value, id: $0.key, now: now).isWorking }.map { $0.key }
+        if working.count == 1 { return working[0] }
+        let open = working.filter { $0.hasPrefix("app-") }
+        if open.count == 1 { return open[0] }
+        if let p = previous, sessions[p] != nil { return p }
+        // Hiçbiri çalışmıyor: az önce (2 dk içinde) hareket eden son sohbet
+        return sessions.filter { $0.key != "mcp" && now.timeIntervalSince($0.value.updated) <= 120 }
+            .max { $0.value.updated < $1.value.updated }?.key
+    }
+
+    /// Listeden kaldır (satırı sürükleyip bırakınca): biten sohbet listeden çıkar; yeniden çalışırsa geri gelir.
+    /// Çalışan ya da seni bekleyen sohbet kaldırılmaz. Anlatıcı satırı ("mcp") her zaman kaldırılır.
+    @discardableResult
+    func dismiss(_ sessionID: String, now: Date = Date()) -> Bool {
+        guard let s = sessions[sessionID] else { return false }
+        if sessionID != "mcp" {
+            let st = effectiveState(s, id: sessionID, now: now)
+            guard !st.isWorking && st != .waiting else { return false }
+            // Aynı sohbetin ikiz kaydı (açık + arkada) varsa o da gider
+            if let title = s.project, RobotModel.isDesktopChat(sessionID) {
+                for (id, x) in sessions where id != sessionID && RobotModel.isDesktopChat(id) && x.project == title {
+                    let xs = effectiveState(x, id: id, now: now)
+                    if !xs.isWorking && xs != .waiting { sessions.removeValue(forKey: id) }
+                }
+            }
+            if sessions["mcp"]?.linked == sessionID { sessions.removeValue(forKey: "mcp") }
+        }
+        sessions.removeValue(forKey: sessionID)
+        refresh(now: now)
+        return true
     }
 
     /// Robotun yanındaki minik kafalar: aynı anda çalışan diğer oturumlar.
@@ -380,9 +427,14 @@ final class RobotModel: ObservableObject {
             default:
                 break
             }
+            if e.sessionID == "mcp" { s.linked = narratorLink(previous: s.linked, now: now) }
             sessions[e.sessionID] = s
-            // Uygulama işi bitirdiyse anlatıcının son cümlesi ekranda asılı kalmasın
-            if e.kind == .stop && e.sessionID != "mcp" { sessions.removeValue(forKey: "mcp") }
+            // Uygulama işi bitirdiyse anlatıcının son cümlesi ekranda asılı kalmasın; "bekliyorum" dediyse kalır
+            // (o sohbete bakılınca ya da yarım saatte söner), başka sohbetin bitişi de anlatıcıyı silmez
+            if e.kind == .stop && e.sessionID != "mcp", let n = sessions["mcp"], n.state != .waiting,
+               n.linked == nil || n.linked == e.sessionID {
+                sessions.removeValue(forKey: "mcp")
+            }
         }
 
         refresh(now: now)
@@ -652,15 +704,28 @@ final class RobotModel: ObservableObject {
         .sorted { $0.id < $1.id }
     }
 
-    /// Kafaya tıklayınca açılan liste: seni bekleyen, çalışan ve son 15 dakikada biten sohbetler (Windows'taki ChatRows'un aynısı)
+    /// Kafaya tıklayınca açılan liste: seni bekleyen, çalışan ve son 2 saatte biten sohbetler (Windows'taki ChatRows'un aynısı)
     func chatRows(now: Date = Date()) -> [ChatRow] {
         var rows: [ChatRow] = []
-        // Anlatıcı ("mcp") açık sohbetle aynı olduğu için listede ayrı satır olmaz; ama seni bekliyorsa ve bekleyen başka
-        // masaüstü satırı yoksa kendi satırıyla görünür: robot "!" derken listede neyin beklediği anlaşılsın
-        let narratorWaits = sessions["mcp"].map { effectiveState($0, id: "mcp", now: now) == .waiting } == true
+        var keys: [String] = []
+        // Anlatıcı ("mcp") ayrı satır olmaz. "Bekliyorum" dediyse: hangi sohbetten geldiği biliniyorsa o sohbetin satırı
+        // "seni bekliyor" olur; bilinmiyorsa (ve bekleyen başka masaüstü satırı yoksa) kendi cümlesiyle ayrı satır
+        let narrator = sessions["mcp"]
+        var narratorWaits = narrator.map { effectiveState($0, id: "mcp", now: now) == .waiting } == true
+        var link: String?
+        if narratorWaits, let n = narrator, let l = n.linked, let ls = sessions[l] {
+            // O cümleden sonra sohbet yeniden çalışmaya başladıysa artık beklemiyor
+            if effectiveState(ls, id: l, now: now).isWorking && ls.updated > n.updated { narratorWaits = false } else { link = l }
+        }
+        let narratorRow = narratorWaits && link == nil
             && !sessions.contains { $0.key.hasPrefix("app-") && effectiveState($0.value, id: $0.key, now: now) == .waiting }
-        for (id, s) in sessions where id != "mcp" || narratorWaits {
-            let st = effectiveState(s, id: id, now: now)
+        for (id, s) in sessions where id != "mcp" || narratorRow {
+            var st = effectiveState(s, id: id, now: now)
+            var waitAt = s.waitingSince ?? s.updated
+            if id == link, st != .waiting, let n = narrator {
+                st = .waiting
+                waitAt = n.updated
+            }
             let age = now.timeIntervalSince(s.updated)
             let status: String
             let time: String
@@ -668,7 +733,7 @@ final class RobotModel: ObservableObject {
             let at: Date
             var unread = false
             if st == .waiting {
-                at = s.waitingSince ?? s.updated
+                at = waitAt
                 time = shortDuration(now.timeIntervalSince(at))
                 status = loc("seni bekliyor · ", "waiting for you · ") + time
                 rank = 0
@@ -691,8 +756,18 @@ final class RobotModel: ObservableObject {
             }
             let title = id == "mcp" ? RobotModel.narratorTitle(s.text)
                 : s.project ?? (id.hasPrefix("app-") ? loc("Açık sohbet", "Open chat") : loc("Oturum", "Session"))
-            rows.append(ChatRow(source: source, sessionID: id, title: title, state: st == .idle ? s.state : st, status: status,
-                                target: s.target, rank: rank, at: at, time: time, unread: unread))
+            let row = ChatRow(source: source, sessionID: id, title: title, state: st == .idle ? s.state : st, status: status,
+                              target: s.target, rank: rank, at: at, time: time, unread: unread)
+            // Aynı masaüstü sohbeti hem açık ("app-") hem arkada ("bg-") izleniyorsa tek satır: en acil olanı, eşitse en yenisi
+            let key = s.project != nil && RobotModel.isDesktopChat(id) ? "chat:" + title : id
+            if let i = keys.firstIndex(of: key) {
+                // Öncelik: bekliyor, çalışıyor, yeni bitti, bakılmış
+                func urgency(_ rank: Int) -> Int { rank == 2 ? 1 : rank == 1 ? 2 : rank }
+                if urgency(row.rank) < urgency(rows[i].rank) || (row.rank == rows[i].rank && row.at > rows[i].at) { rows[i] = row }
+            } else {
+                keys.append(key)
+                rows.append(row)
+            }
         }
         return rows
     }

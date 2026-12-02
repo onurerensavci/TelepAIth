@@ -18,6 +18,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\TelepAIth.Core\TelepAIth.Core.csproj" />
+    <!-- Sağ tık menüsünde renkli emoji (WPF emojiyi tek renk çizer) -->
+    <PackageReference Include="Emoji.Wpf" Version="0.3.4" />
     <Resource Include="Assets\AppIcon.ico" />
     <EmbeddedResource Include="Assets\AppIcon.ico" LogicalName="AppIcon.ico" />
   </ItemGroup>

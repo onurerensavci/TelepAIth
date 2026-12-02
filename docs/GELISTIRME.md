@@ -24,6 +24,7 @@ swift test                    # birim testleri
 | `RobotManager.swift` | Hangi AI gösterilecek, pencereye uçma, masaüstleri, kilit |
 | `RobotModel.swift` | Olaylardan durum, balon metni, ruh hâlleri, tur özeti |
 | `RobotWindow.swift` / `RobotView.swift` | Panel, sürükleme, sağ tık menüsü; kafa, LED gözler, balon çizimi |
+| `ChatListView.swift`, `RobotShellView.swift`, `RobotExtrasView.swift`, `EffectView.swift` | RobotView'den ayrılan çizimler: sohbet listesi; kabuk, gardırop ve kar; kota halkası, minik kafalar, ışıklar; efektler (Windows'ta `RobotView.ChatList.cs`, `.Outfit.cs`, `.Eyes.cs`, `.Effects.cs`) |
 | `AppWatcher.swift` | Claude/ChatGPT masaüstü uygulamalarını Erişilebilirlik ile izleme |
 | `EventServer.swift` / `AgentEvent.swift` | Yerel HTTP sunucusu, hook/ClaudeBar/genel olay ayrıştırma |
 | `HookInstaller.swift` | Claude Code ve Codex hook'ları, Kalkan, kullanım sınırları için durum satırı (`UsageLine`) |

@@ -25,6 +25,8 @@ public sealed class RobotModel
         public bool Reminded;
         /// <summary>Kullanıcı bu sohbete en son ne zaman baktı (listeden açtı, uygulamada öndeydi)</summary>
         public DateTime SeenAt = DateTime.MinValue;
+        /// <summary>Yalnız Anlatıcı ("mcp"): cümlenin hangi sohbetten geldiği (tahmin: o an çalışan tek sohbet ya da açık olan)</summary>
+        public string? Linked;
     }
 
     /// <summary>Kind: ses ayarı için olay türü (done, waiting, reminder, error, usage, alert, summary)</summary>
@@ -53,12 +55,63 @@ public sealed class RobotModel
     {
         foreach (var (id, s) in _sessions)
             if (id.StartsWith(prefix, StringComparison.Ordinal)) s.SeenAt = now;
+        if (_sessions.TryGetValue("mcp", out var n) && n.Linked is { } l && l.StartsWith(prefix, StringComparison.Ordinal)) NarratorSeen(now);
     }
 
     /// <summary>Sohbete bakıldı: okunmamış noktası söner</summary>
     public void MarkSeen(string sessionId, DateTime now)
     {
         if (_sessions.TryGetValue(sessionId, out var s)) s.SeenAt = now;
+        if (sessionId == "mcp" || (_sessions.TryGetValue("mcp", out var n) && n.Linked == sessionId)) NarratorSeen(now);
+    }
+
+    /// <summary>Anlatıcının "bekliyorum" dediği sohbete bakıldı: bekleme söner</summary>
+    private void NarratorSeen(DateTime now)
+    {
+        if (_sessions.TryGetValue("mcp", out var n) && n.State == RobotState.Waiting && now > n.Updated) _sessions.Remove("mcp");
+    }
+
+    /// <summary>Masaüstü uygulamasından izlenen sohbet mi (açık: "app-", arkada: "bg-")</summary>
+    public static bool IsDesktopChat(string id) => id.StartsWith("app-", StringComparison.Ordinal) || id.StartsWith("bg-", StringComparison.Ordinal);
+
+    /// <summary>Anlatıcının cümlesi hangi sohbetten: o an çalışan tek sohbet; birden çoksa çalışan tek açık sohbet; yoksa önceki tahmin</summary>
+    private string? NarratorLink(string? previous, DateTime now)
+    {
+        var working = _sessions.Where(kv => kv.Key != "mcp" && EffectiveState(kv.Value, kv.Key, now).IsWorking()).Select(kv => kv.Key).ToList();
+        if (working.Count == 1) return working[0];
+        var open = working.Where(id => id.StartsWith("app-", StringComparison.Ordinal)).ToList();
+        if (open.Count == 1) return open[0];
+        if (previous != null && _sessions.ContainsKey(previous)) return previous;
+        // Hiçbiri çalışmıyor: az önce (2 dk içinde) hareket eden son sohbet
+        var recent = _sessions.Where(kv => kv.Key != "mcp" && (now - kv.Value.Updated).TotalSeconds <= 120)
+            .OrderByDescending(kv => kv.Value.Updated).Select(kv => kv.Key).FirstOrDefault();
+        return recent;
+    }
+
+    /// <summary>
+    /// Listeden kaldır (satırı sürükleyip bırakınca): biten sohbet listeden çıkar; yeniden çalışırsa geri gelir.
+    /// Çalışan ya da seni bekleyen sohbet kaldırılmaz. Anlatıcı satırı ("mcp") her zaman kaldırılır.
+    /// </summary>
+    public bool Dismiss(string sessionId, DateTime now)
+    {
+        if (!_sessions.TryGetValue(sessionId, out var s)) return false;
+        if (sessionId != "mcp")
+        {
+            var st = EffectiveState(s, sessionId, now);
+            if (st.IsWorking() || st == RobotState.Waiting) return false;
+            // Aynı sohbetin ikiz kaydı (açık + arkada) varsa o da gider
+            if (s.Project is { } title && IsDesktopChat(sessionId))
+                foreach (var (id, x) in _sessions.ToList())
+                {
+                    if (id == sessionId || !IsDesktopChat(id) || x.Project != title) continue;
+                    var xs = EffectiveState(x, id, now);
+                    if (!xs.IsWorking() && xs != RobotState.Waiting) _sessions.Remove(id);
+                }
+            if (_sessions.TryGetValue("mcp", out var n) && n.Linked == sessionId) _sessions.Remove("mcp");
+        }
+        _sessions.Remove(sessionId);
+        Refresh(now);
+        return true;
     }
 
     /// <summary>Robotun yanındaki minik kafalar: aynı anda çalışan diğer oturumlar.</summary>
@@ -398,8 +451,12 @@ public sealed class RobotModel
                         s.TurnStart = null;
                         break;
                 }
-                // Uygulama işi bitirdiyse anlatıcının son cümlesi ekranda asılı kalmasın
-                if (e.Kind == EventKind.Stop && e.SessionId != "mcp") _sessions.Remove("mcp");
+                if (e.SessionId == "mcp") s.Linked = NarratorLink(s.Linked, now);
+                // Uygulama işi bitirdiyse anlatıcının son cümlesi ekranda asılı kalmasın; "bekliyorum" dediyse kalır
+                // (o sohbete bakılınca ya da yarım saatte söner), başka sohbetin bitişi de anlatıcıyı silmez
+                if (e.Kind == EventKind.Stop && e.SessionId != "mcp" && _sessions.TryGetValue("mcp", out var nar)
+                    && nar.State != RobotState.Waiting && (nar.Linked == null || nar.Linked == e.SessionId))
+                    _sessions.Remove("mcp");
                 break;
             }
         }
@@ -619,20 +676,36 @@ public sealed class RobotModel
     }
 
     /// <summary>
-    /// Kafaya tıklayınca açılan liste: seni bekleyen, çalışan ve son 15 dakikada biten sohbetler.
-    /// Rank: 0 bekliyor, 1 çalışıyor, 2 bitti/hata. At: o hâle girdiği an (süre bundan).
+    /// Kafaya tıklayınca açılan liste: seni bekleyen, çalışan ve son 2 saatte biten sohbetler.
+    /// Rank: 0 bekliyor, 1 yeni bitti, 2 çalışıyor, 3 bitti (bakıldı). At: o hâle girdiği an (süre bundan).
     /// </summary>
     public List<ChatRow> ChatRows(DateTime now)
     {
         var rows = new List<ChatRow>();
-        // Anlatıcı ("mcp") açık sohbetle aynı olduğu için listede ayrı satır olmaz; ama seni bekliyorsa ve bekleyen başka
-        // masaüstü satırı yoksa kendi satırıyla görünür: robot "!" derken listede neyin beklediği anlaşılsın
-        var narratorWaits = _sessions.TryGetValue("mcp", out var narrator) && EffectiveState(narrator, "mcp", now) == RobotState.Waiting
+        var keys = new List<string>();
+        // Anlatıcı ("mcp") ayrı satır olmaz. "Bekliyorum" dediyse: hangi sohbetten geldiği biliniyorsa o sohbetin satırı
+        // "seni bekliyor" olur; bilinmiyorsa (ve bekleyen başka masaüstü satırı yoksa) kendi cümlesiyle ayrı satır
+        _sessions.TryGetValue("mcp", out var narrator);
+        var narratorWaits = narrator != null && EffectiveState(narrator, "mcp", now) == RobotState.Waiting;
+        string? link = null;
+        if (narratorWaits && narrator!.Linked is { } l && _sessions.TryGetValue(l, out var ls))
+        {
+            // O cümleden sonra sohbet yeniden çalışmaya başladıysa artık beklemiyor
+            if (EffectiveState(ls, l, now).IsWorking() && ls.Updated > narrator.Updated) narratorWaits = false;
+            else link = l;
+        }
+        var narratorRow = narratorWaits && link == null
             && !_sessions.Any(kv => kv.Key.StartsWith("app-", StringComparison.Ordinal) && EffectiveState(kv.Value, kv.Key, now) == RobotState.Waiting);
         foreach (var (id, s) in _sessions)
         {
-            if (id == "mcp" && !narratorWaits) continue;   // anlatıcı: açık sohbetle aynı
+            if (id == "mcp" && !narratorRow) continue;
             var st = EffectiveState(s, id, now);
+            var waitAt = s.WaitingSince ?? s.Updated;
+            if (id == link && st != RobotState.Waiting)
+            {
+                st = RobotState.Waiting;
+                waitAt = narrator!.Updated;
+            }
             var age = (now - s.Updated).TotalSeconds;
             string status, time;
             int rank;
@@ -640,7 +713,7 @@ public sealed class RobotModel
             var unread = false;
             if (st == RobotState.Waiting)
             {
-                at = s.WaitingSince ?? s.Updated;
+                at = waitAt;
                 time = ShortDuration((now - at).TotalSeconds);
                 status = L("seni bekliyor · ", "waiting for you · ") + time;
                 rank = 0;
@@ -667,7 +740,21 @@ public sealed class RobotModel
             else continue;
             var title = id == "mcp" ? NarratorTitle(s.Text)
                 : s.Project ?? (id.StartsWith("app-", StringComparison.Ordinal) ? L("Açık sohbet", "Open chat") : L("Oturum", "Session"));
-            rows.Add(new ChatRow(Source, id, title, st == RobotState.Idle ? s.State : st, status, s.Target, rank, at, time, unread));
+            var row = new ChatRow(Source, id, title, st == RobotState.Idle ? s.State : st, status, s.Target, rank, at, time, unread);
+            // Aynı masaüstü sohbeti hem açık ("app-") hem arkada ("bg-") izleniyorsa tek satır: en acil olanı, eşitse en yenisi
+            var key = s.Project != null && IsDesktopChat(id) ? "chat:" + title : id;
+            var i = keys.IndexOf(key);
+            if (i >= 0)
+            {
+                // Öncelik: bekliyor, çalışıyor, yeni bitti, bakılmış
+                static int Urgency(int rank) => rank == 2 ? 1 : rank == 1 ? 2 : rank;
+                if (Urgency(row.Rank) < Urgency(rows[i].Rank) || (row.Rank == rows[i].Rank && row.At > rows[i].At)) rows[i] = row;
+            }
+            else
+            {
+                keys.Add(key);
+                rows.Add(row);
+            }
         }
         return rows;
     }

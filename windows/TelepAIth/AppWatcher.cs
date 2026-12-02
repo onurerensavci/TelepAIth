@@ -533,8 +533,18 @@ internal sealed class AppWatcher
         return l.Contains("message") || l.Contains("reply") || l.Contains("ask anything") || l.Contains("mesaj") || l.Contains("sor");
     }
 
+    private static int _logWrites;
+
     internal static void Log(string s)
     {
-        try { System.IO.File.AppendAllText(AppInfo.DebugFile, $"{DateTime.Now:HH:mm:ss} {s}\n"); } catch { }
+        try
+        {
+            // Her 200 yazımda bir boyuta bak: 512 KB'ı geçince son 256 KB kalır (dosya sonsuza kadar büyümesin)
+            if (_logWrites++ % 200 == 0 && System.IO.File.Exists(AppInfo.DebugFile) && new System.IO.FileInfo(AppInfo.DebugFile).Length > LogTrim.Limit
+                && LogTrim.Tail(System.IO.File.ReadAllBytes(AppInfo.DebugFile), LogTrim.Limit) is { } cut)
+                System.IO.File.WriteAllBytes(AppInfo.DebugFile, cut);
+            System.IO.File.AppendAllText(AppInfo.DebugFile, $"{DateTime.Now:HH:mm:ss} {s}\n");
+        }
+        catch { }
     }
 }

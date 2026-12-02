@@ -263,8 +263,8 @@ public static class Prefs
     public static bool Shield { get => GetBool("shield", true); set => Set("shield", value); }
     /// <summary>Akıllı uyarılar: takıldı, iki sohbet aynı dosyada, push sonrası CI, commit'lenmemiş iş, kullanım sınırları</summary>
     public static bool Insights { get => GetBool("insights", true); set => Set("insights", value); }
-    /// <summary>Mevsimlik kostüm: "auto" (Aralık – 6 Ocak kış), "winter" (hep), "off"</summary>
-    public static string Costume { get => GetString("costume") ?? "auto"; set => Set("costume", value); }
+    /// <summary>Seçili efekt: bir efekt kimliği ya da "off" (eski "auto" da kapalı sayılır; otomatik mod 0.31.0'da kalktı)</summary>
+    public static string Costume { get => GetString("costume") ?? "off"; set => Set("costume", value); }
     /// <summary>Gardırop: yuvaya (head, eyes, face, side) takılı parça; yoksa null</summary>
     public static string? Outfit(string slot) => GetString("outfit." + slot) is { Length: > 0 } s ? s : null;
     public static void SetOutfit(string slot, string? id) => Set("outfit." + slot, id ?? "");
@@ -299,8 +299,6 @@ public static class Prefs
     /// <summary>Robota bırakılan dosya sohbete eklenir</summary>
     public static bool DropToChat { get => GetBool("dropToChat", true); set => Set("dropToChat", value); }
     /// <summary>Pazartesi sabahı geçen haftanın özeti</summary>
-    /// <summary>Otomatik efekt gösterilen sohbetin konusuna göre değişsin (kod → kod yağmuru, video → sahne ışıkları…)</summary>
-    public static bool TopicEffects { get => GetBool("topicEffects", true); set => Set("topicEffects", value); }
     public static bool WeeklyRecap { get => GetBool("weeklyRecap", true); set => Set("weeklyRecap", value); }
     /// <summary>Sağ tık menüsünde yeni sohbet, ekran görüntüsü gönder ve odak turu</summary>
     public static bool ExtraMenu { get => GetBool("extraMenu", true); set => Set("extraMenu", value); }
@@ -313,8 +311,7 @@ public static class Prefs
     public static string? RobotMenu { get => GetString("robotMenu") is { Length: > 0 } s ? s : null; set => Set("robotMenu", value ?? ""); }
     public static int DailySummaryHour { get => (int)GetDouble("dailySummaryHour", 18); set => Set("dailySummaryHour", value); }
     public static bool OnboardingDone { get => GetBool("onboardingDone", false); set => Set("onboardingDone", value); }
-    /// <summary>Son söylenen mevsim (otomatik efekt geçişi) ve en son çalışan sürüm (güncellemeden sonra yeniliği söylemek için)</summary>
-    public static string? LastSeason { get => GetString("lastSeason") is { Length: > 0 } v ? v : null; set => Set("lastSeason", value ?? ""); }
+    /// <summary>En son çalışan sürüm (güncellemeden sonra yeniliği söylemek için)</summary>
     public static string? LastRunVersion { get => GetString("lastRunVersion") is { Length: > 0 } v ? v : null; set => Set("lastRunVersion", value ?? ""); }
     public static bool StartWithWindows { get => GetBool("startWithWindows", true); set => Set("startWithWindows", value); }
 
@@ -413,4 +410,20 @@ public static class UpdatePlan
     /// <summary>"12.3 / 61.8 MB" gibi</summary>
     public static string Progress(long done, long? total) =>
         total is > 0 ? $"{done / 1048576.0:0.0} / {total.Value / 1048576.0:0.0} MB" : $"{done / 1048576.0:0.0} MB";
+}
+
+/// <summary>Algılama günlüğünü kırpma (Mac'te AppWatcher.trimmedLog)</summary>
+public static class LogTrim
+{
+    public const int Limit = 512 * 1024;
+
+    /// <summary>Sınırı aşmışsa son yarısı, satır başından; aşmamışsa null</summary>
+    public static byte[]? Tail(byte[] data, int limit)
+    {
+        if (data.Length <= limit) return null;
+        var start = data.Length - limit / 2;
+        var nl = Array.IndexOf(data, (byte)0x0A, start);
+        if (nl >= 0) start = nl + 1;
+        return data[start..];
+    }
 }

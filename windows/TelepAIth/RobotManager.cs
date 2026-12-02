@@ -94,6 +94,12 @@ internal sealed class RobotManager
         window.RapidClicked += () => _avatar?.Current.React(Mood.Dizzy, 2.5, WithEmoji("😵‍💫", L("Başım döndü!", "I'm dizzy!")));
         window.BubbleClicked += BubbleClicked;
         window.ChatRowClicked += OpenChat;
+        window.ChatRowDismissed += row =>
+        {
+            // Biten sohbet listeden çıkar (yeniden çalışırsa geri gelir); liste açık kalır
+            if (_models.TryGetValue(row.Source, out var owner)) owner.Dismiss(row.SessionId, DateTime.Now);
+            if (_avatar != null) _avatar.ChatList = DisplayPicker.AllChatRows(AllModels, DateTime.Now);
+        };
         window.FilesDropped += DropFiles;
         window.ApprovalClicked += Choose;
         window.BuildMenu = () => BuildRobotMenu!();
@@ -189,10 +195,6 @@ internal sealed class RobotManager
         // Terminaldeki Claude Code / Codex: hook'u çalıştıran sürecin penceresi olan atası (terminal, VS Code…)
         if (e.AppPid == null && e.HookParentPid is { } ppid) e.AppPid = WindowedAncestor(ppid);
         var m = Model(e.Source);
-        // Otomatik efekt: sohbette bir duygu geçerse (aşk → kalpler, kutlama → konfeti…)
-        Effects.Hear(string.Join(" ", new[] { e.Text, e.LastMessage, e.Project }.Where(s => s != null)), DateTime.Now);
-        // Sohbetin konusu: efekt o sohbete göre seçilsin (kod → kod yağmuru, video → sahne ışıkları…)
-        Effects.Learn(e.Source + "/" + e.SessionId, e.Project, string.Join(" ", new[] { e.Text, e.LastMessage }.Where(s => s != null)));
         if (m.Apply(e) is { } notice) Deliver(notice, e.QuietIfForegroundPid);
         ChooseDisplay();
         Changed?.Invoke();
@@ -582,19 +584,6 @@ internal sealed class RobotManager
         Updater.Shared.InstallNow();
     }
 
-    /// <summary>Otomatik efektte mevsim değişti: robot söyler ("🍂 Sonbahar geldi!"); ilk açılışta sessizce kaydeder</summary>
-    private void CheckSeason()
-    {
-        if (!Effects.IsAuto || FocusMode.IsActive || _avatar == null) return;
-        var key = Effects.SeasonKey(DateTime.Now);
-        var last = Prefs.LastSeason;
-        if (last == key) return;
-        Prefs.LastSeason = key;
-        if (last == null) return;
-        Effects.Kick(1);
-        _avatar.Current.Say(Effects.SeasonGreeting(key), 8);
-    }
-
     /// <summary>Güncellemeden sonraki ilk açılış: robot yeni bir özelliği söyler ("🎁 0.23.0 geldi! Şuna bakabilirsin: …")</summary>
     private bool _whatsNewChecked;
     private void CheckWhatsNew()
@@ -935,7 +924,6 @@ internal sealed class RobotManager
             CheckDailySummary();
             CheckWeeklyRecap();
             CheckFocusTimer();
-            CheckSeason();
             CheckWhatsNew();
         }
         _window?.Frame(dt, render: !(_avatar?.Paused ?? false));

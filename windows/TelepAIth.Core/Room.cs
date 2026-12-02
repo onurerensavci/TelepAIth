@@ -67,7 +67,7 @@ public sealed record OutfitShape(string? Path, double[]? Ellipse, double[]? Rect
 
 /// <summary>Gardırop parçası; Type: hangi tipin (polis, kral…), Legendary: tipin parıltılı gizli ödülü.</summary>
 public sealed record OutfitItem(string Id, string Slot, string NameTr, string NameEn, int Level, string? Achievement, IReadOnlyList<OutfitShape> Shapes,
-                                string Type = "", bool Legendary = false)
+                                string Type = "", bool Legendary = false, string Group = "")
 {
     public string Name => L(NameTr, NameEn);
 }
@@ -154,6 +154,27 @@ public static class Outfits
     private static IReadOnlyList<OutfitItem>? _all;
     public static IReadOnlyList<OutfitItem> All => _all ??= Parse(OutfitData.Json);
 
+    /// <summary>Kıyafet grupları, gardıroptaki sırayla (Mac'te Outfits.groups)</summary>
+    public static readonly string[] Groups = { "everyday", "jackets", "sport", "jobs", "costumes" };
+
+    public static string GroupName(string id) => id switch
+    {
+        "everyday" => L("Günlük", "Everyday"),
+        "jackets" => L("Ceketler", "Jackets"),
+        "sport" => L("Spor ve dünya", "Sport & world"),
+        "jobs" => L("Meslekler", "Jobs"),
+        "costumes" => L("Kostümler", "Costumes"),
+        _ => "",
+    };
+
+    /// <summary>Bir yuvanın parçaları gruplarıyla: gruplu yuvada (kıyafet) her grup ayrı, diğerlerinde tek adsız grup</summary>
+    public static List<(string Group, List<OutfitItem> Items)> Sections(string slot)
+    {
+        var items = All.Where(i => i.Slot == slot).ToList();
+        if (items.All(i => i.Group.Length == 0)) return new() { ("", items) };
+        return Groups.Select(g => (g, items.Where(i => i.Group == g).OrderBy(i => i.Level).ToList())).Where(x => x.Item2.Count > 0).ToList();
+    }
+
     /// <summary>Kaldırılan boyunlukların yerine gelen kıyafetler (takılı olan kaybolmasın; Mac'te Outfits.renamed)</summary>
     public static readonly IReadOnlyDictionary<string, string> Renamed = new Dictionary<string, string>
     {
@@ -189,7 +210,7 @@ public static class Outfits
             }
             list.Add(new OutfitItem(node.Str("id") ?? "", node.Str("slot") ?? "head", node.Str("tr") ?? "", node.Str("en") ?? "",
                 (int)(node.Num("level") ?? 0), node.Str("achievement"), shapes, node.Str("type") ?? "",
-                node["legendary"]?.GetValue<bool>() ?? false));
+                node["legendary"]?.GetValue<bool>() ?? false, node.Str("group") ?? ""));
         }
         return list;
     }

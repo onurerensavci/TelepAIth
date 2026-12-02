@@ -409,6 +409,34 @@ internal static class SettingsWindow
             nav.Items.Add(item);
         }
         nav.SelectedIndex = _page;
+        // Arama: ayarın adını yaz, bulunduğu sayfaya git
+        var searchPanel = new StackPanel { Margin = new Thickness(14, 0, 14, 8) };
+        searchPanel.Children.Add(Ui.Themed(new TextBlock { Text = L("Ayarlarda ara", "Search settings"), FontSize = 11.5, Margin = new Thickness(2, 0, 0, 4) }, "SubText"));
+        var search = new TextBox { FontSize = 13, Padding = new Thickness(6, 4, 6, 4) };
+        var hits = new StackPanel();
+        search.TextChanged += (_, _) =>
+        {
+            hits.Children.Clear();
+            if (string.IsNullOrWhiteSpace(search.Text)) return;
+            var found = SettingsIndex.Search(search.Text);
+            if (found.Count == 0) hits.Children.Add(Ui.Para(L("Bulunamadı", "Nothing found"), true, 11.5).Also(t => t.Margin = new Thickness(2, 6, 0, 0)));
+            foreach (var hit in found)
+            {
+                var line = Ui.Para(hit.Title + "  ·  " + Pages[hit.Page].Title(), false, 12);
+                line.Margin = new Thickness(2, 6, 0, 0);
+                line.Cursor = System.Windows.Input.Cursors.Hand;
+                line.MouseLeftButtonUp += (_, _) =>
+                {
+                    search.Text = "";
+                    nav.SelectedIndex = hit.Page;
+                };
+                hits.Children.Add(line);
+            }
+        };
+        searchPanel.Children.Add(search);
+        searchPanel.Children.Add(hits);
+        DockPanel.SetDock(searchPanel, Dock.Top);
+        side.Children.Add(searchPanel);
         side.Children.Add(nav);
         root.Children.Add(side);
 
@@ -465,14 +493,11 @@ internal static class SettingsWindow
                 L("Yeni sürüm çıkınca, hiçbir sohbet çalışmıyor ya da seni beklemiyorken kendini günceller ve neyin yeni olduğunu söyler",
                   "When a new version is out, it updates itself while no chat is working or waiting for you, then tells you what's new"),
                 Prefs.AutoUpdate, v => Prefs.AutoUpdate = v, ""),
-            // Mochi'den esinlenen özellikler: her biri buradan kapatılabilir
-            Ui.Section(L("Yeni özellikler", "New features")),
+            Ui.Section(L("Balon ve sohbetler", "Bubble & chats")),
             Ui.SwitchCard(L("Robota bırakılan dosyayı sohbete ekle", "Add files dropped on the robot to the chat"), null,
                 Prefs.DropToChat, v => Prefs.DropToChat = v, ""),
             Ui.SwitchCard(L("Düzenlemelerde satır sayısını göster (+12 −3)", "Show line counts for edits (+12 −3)"), null,
-                Prefs.DiffCounts, v => Prefs.DiffCounts = v, ""),
-            Ui.SwitchCard(L("Pazartesi sabahı haftanın özeti", "Weekly recap on Monday morning"), null,
-                Prefs.WeeklyRecap, v => Prefs.WeeklyRecap = v, ""));
+                Prefs.DiffCounts, v => Prefs.DiffCounts = v, ""));
     }
 
     /// <summary>Sağ tık menüsü: işaretliler ana menüde (sırası oklarla), gerisi Diğer'de (Mac'te menuPage)</summary>
@@ -570,7 +595,10 @@ internal static class SettingsWindow
             Ui.SwitchCard(L("Akşam günün özetini söylesin", "Evening summary"), L("Kaç iş bitti, ne kadar sürdü, kaç kez seni bekledi", "How many tasks, how long, how often it waited for you"),
                 Prefs.DailySummary, v => Prefs.DailySummary = v, ""),
             Ui.PickerCard(L("Saat", "Time"), null, Enumerable.Range(15, 8).Select(h => (h, $"{h:00}:00")), Prefs.DailySummaryHour, v => Prefs.DailySummaryHour = v, ""),
-            Ui.Card(L("Bugünün özeti", "Today's summary"), null, Ui.Button(L("Şimdi göster", "Show now"), m.ShowSummary), ""));
+            Ui.Card(L("Bugünün özeti", "Today's summary"), null, Ui.Button(L("Şimdi göster", "Show now"), m.ShowSummary), ""),
+            Ui.Section(L("Haftanın özeti", "Weekly recap")),
+            Ui.SwitchCard(L("Pazartesi sabahı haftanın özeti", "Weekly recap on Monday morning"), null,
+                Prefs.WeeklyRecap, v => Prefs.WeeklyRecap = v, "\uE787"));
     }
 
     private static UIElement Connections(ISettingsHost host)
@@ -620,7 +648,7 @@ internal static class OnboardingWindow
 {
     private static Window? _window;
     private static int _step;
-    private const int Last = 7;
+    private const int Last = 6;
 
     public static void Show(ISettingsHost host)
     {
@@ -691,14 +719,9 @@ internal static class OnboardingWindow
                 Ui.Card(L("Haftalık özet ve satır sayısı", "Weekly recap and line counts"), L("Pazartesi sabahı geçen hafta; Claude Code düzenlerken +12 −3.",
                     "Last week on Monday morning; +12 −3 while Claude Code edits."), null, "\uE787"),
                 Ui.Card(L("Otomatik güncelleme", "Automatic updates"), L("İstersen güncellemeleri kendim kurarım: Ayarlar → Genel.",
-                    "I can install updates myself: Settings → General."), null, "\uE896")),
-            6 => Ui.Page(
-                Ui.PageTitle(L("Sağ tık menüsü 🖱️", "Right-click menu 🖱️")),
-                Ui.Card(L("Bunu sonradan Ayarlar → Sağ tık menüsü'nden istediğin zaman değiştirebilirsin.",
-                          "You can change this any time later in Settings → Right-click menu."), null, null, "\uE946"),
-                Ui.Para(L("Robota sağ tıklayınca açılan menüde neler olsun? Satırları ve çizgileri sürükleyip sırala; işaretini kaldırdıkların Diğer'in içine gider.",
-                          "What should the robot's right-click menu show? Drag rows and lines to reorder; unchecked items move under More.")),
-                MenuEditor.Build()),
+                    "I can install updates myself: Settings → General."), null, "\uE896"),
+                Ui.Card(L("Sağ tık menüsü", "Right-click menu"), L("Menüyü sonra istediğin gibi düzenlersin: Ayarlar → Sağ tık menüsü.",
+                    "Arrange the menu later however you like: Settings → Right-click menu."), null, "\uE700")),
             _ => Ui.Page(
                 Ui.PageTitle(L("Hazırız 🎉", "All set 🎉")),
                 Ui.Card(L("Köşeye bırak", "Drop it in a corner"), L("Robotu sürükleyip bir köşeye bırak, oraya yapışır.", "Drag the robot near a corner and it snaps there."), null, ""),
@@ -754,12 +777,12 @@ internal static class OnboardingWindow
             Ui.Para(L("Sen çalıştıkça robot seviye atlar ve gardıropta yeni parçalar açılır. Robota sağ tıkla → Robotun Odası.",
                 "As you work, the robot levels up and new pieces open in the wardrobe. Right-click the robot → Robot's Room.")),
             row,
-            Ui.Card(L("89 parça", "89 pieces"), L("Baş, gözlük, yüz, kıyafet ve yanına: her yuvadan istediğini giy, kendi kombinini yap.",
+            Ui.Card(L("109 parça", "109 pieces"), L("Baş, gözlük, yüz, kıyafet ve yanına: her yuvadan istediğini giy, kendi kombinini yap.",
                 "Head, eyes, face, clothes and side: wear anything per slot and make your own combo."), null, "\uE7BF"),
             Ui.Card(L("Gizli ödüller ✨", "Secret rewards ✨"), L("Bazı parçalar parıltılı bir sürpriz; belli bir seviyede açılır.",
                 "Some pieces are shiny surprises that open at a certain level."), null, "\uE734"),
-            Ui.Card(L("Efektler", "Effects"), L("Mevsime göre kar, güneş, yaprak; sohbette aşk geçerse kalpler, kutlamada konfeti. Odadan değiştirebilirsin.",
-                "Snow, sun or leaves by season; hearts when love comes up in a chat, confetti for celebrations. Change it in the room."), null, "\uE790"));
+            Ui.Card(L("Efektler", "Effects"), L("24 efektten birini seç (kar, güneş, kod yağmuru, sakura…); iş bitince ya da seni bekleyince canlanır.",
+                "Pick one of 24 (snow, sun, code rain, cherry blossoms…); it livens up when a task finishes or needs you."), null, "\uE790"));
     }
 
     private static UIElement Header()
