@@ -76,7 +76,7 @@ enum MCPServer {
                     "state": [
                         "type": "string",
                         "enum": ["thinking", "reading", "searching", "editing", "running", "waiting", "done", "error"],
-                        "description": "What kind of step this is. Use 'done' when the whole task is finished.",
+                        "description": "What kind of step this is. Use 'waiting' only when you need the user (a question or an approval); while you wait for a build, render or upload use 'running'. Use 'done' when the whole task is finished.",
                     ],
                     "emoji": ["type": "string", "description": "Optional single emoji that fits the step."],
                 ],

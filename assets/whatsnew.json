@@ -1,5 +1,18 @@
 [
  {
+  "version": "0.30.1",
+  "tr": [
+   "Robot \"!\" diyorken sohbet listesinde neyin beklediği görünüyor: Anlatıcı \"bekliyorum\" dediyse o cümle turuncu \"!\" işaretiyle listenin en üstünde",
+   "Claude'a Anlatıcı'nın \"bekliyor\" durumunu yalnız senden bir şey isterken (soru, onay) kullanmasını söylüyorum; derleme ya da render beklerken \"çalışıyor\" görünüyor",
+   "Anlatıcının \"bekliyorum\"u yarım saat ses gelmezse kendiliğinden sönüyor"
+  ],
+  "en": [
+   "When the robot shows \"!\", the chat list now shows what's waiting: if the narrator said it's waiting, that sentence sits at the top with an orange \"!\"",
+   "Claude is told to use the narrator's \"waiting\" state only when it needs you (a question or an approval); waiting for a build or render shows as working",
+   "The narrator's \"waiting\" clears by itself after half an hour of silence"
+  ]
+ },
+ {
   "version": "0.30.0",
   "tr": [
    "Kıyafet yuvasına 50 yeni tarz: tişörtler (basic, rock, gülen yüz, batik), Hawaii gömleği, polo, balıkçı yaka, örgü ve yılbaşı kazağı, hırka, kolej, bomber, kot ve deri ceket, şişme mont, rüzgârlık, yağmurluk, trençkot, salopet, oyuncu kapüşonlusu, futbol ve basketbol forması, denizci üstü, panço, kimono, yarış tulumu, meslekler (aşçı, doktor, itfaiyeci, inşaat yeleği, pilot, kaptan, tamirci, barista, kovboy, mezuniyet, smokin, okul) ve kostümler (şövalye, samuray, ninja, vampir, korsan, melek, arı, dinozor, kaplan, mekanik zırh, disko, punk)",

@@ -266,6 +266,34 @@ final class TelepAIthTests: XCTestCase {
         XCTAssertEqual(RobotModel.extras(current: gpt, now: t0.addingTimeInterval(1)).count, 1)
     }
 
+    func testNarratorWaitingShowsInList() {
+        let claude = RobotModel(source: "claude")
+        let t0 = Date()
+        var bg = AgentEvent(source: "claude", sessionID: "bg-1-x", kind: .prompt, state: .thinking, text: "Arkada")
+        bg.project = "Bytedance hook varyasyonları"
+        _ = claude.apply(bg, now: t0)
+        _ = claude.apply(AgentEvent(source: "claude", sessionID: "mcp", kind: .waiting, state: .waiting, text: "Onayını bekliyorum"),
+                         now: t0.addingTimeInterval(5))
+        var rows = RobotModel.chatRows([claude], now: t0.addingTimeInterval(60))
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(rows.first?.sessionID, "mcp")
+        XCTAssertEqual(rows.first?.tone, "waiting")
+        XCTAssertEqual(rows.first?.title, "Onayını bekliyorum")
+        _ = claude.apply(AgentEvent(source: "claude", sessionID: "mcp", kind: .status, state: .editing, text: "Düzenliyorum"),
+                         now: t0.addingTimeInterval(70))
+        XCTAssertFalse(RobotModel.chatRows([claude], now: t0.addingTimeInterval(80)).contains { $0.sessionID == "mcp" })
+        _ = claude.apply(AgentEvent(source: "claude", sessionID: "mcp", kind: .waiting, state: .waiting, text: "Cevabını bekliyorum"),
+                         now: t0.addingTimeInterval(90))
+        var app = AgentEvent(source: "claude", sessionID: "app-1-0", kind: .waiting, state: .waiting, text: "onay")
+        app.project = "Oes-os"
+        _ = claude.apply(app, now: t0.addingTimeInterval(91))
+        rows = RobotModel.chatRows([claude], now: t0.addingTimeInterval(100))
+        XCTAssertEqual(rows.filter { $0.tone == "waiting" }.count, 1)
+        XCTAssertFalse(rows.contains { $0.sessionID == "mcp" })
+        XCTAssertEqual(RobotModel.narratorTitle("  "), loc("Anlatıcı", "Narrator"))
+        XCTAssertEqual(RobotModel.narratorTitle(String(repeating: "a", count: 80)).count, 48)
+    }
+
     func testChatListRows() {
         let claude = RobotModel(source: "claude"), gpt = RobotModel(source: "gpt")
         let t0 = Date()

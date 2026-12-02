@@ -655,7 +655,11 @@ final class RobotModel: ObservableObject {
     /// Kafaya tıklayınca açılan liste: seni bekleyen, çalışan ve son 15 dakikada biten sohbetler (Windows'taki ChatRows'un aynısı)
     func chatRows(now: Date = Date()) -> [ChatRow] {
         var rows: [ChatRow] = []
-        for (id, s) in sessions where id != "mcp" {   // anlatıcı: açık sohbetle aynı
+        // Anlatıcı ("mcp") açık sohbetle aynı olduğu için listede ayrı satır olmaz; ama seni bekliyorsa ve bekleyen başka
+        // masaüstü satırı yoksa kendi satırıyla görünür: robot "!" derken listede neyin beklediği anlaşılsın
+        let narratorWaits = sessions["mcp"].map { effectiveState($0, id: "mcp", now: now) == .waiting } == true
+            && !sessions.contains { $0.key.hasPrefix("app-") && effectiveState($0.value, id: $0.key, now: now) == .waiting }
+        for (id, s) in sessions where id != "mcp" || narratorWaits {
             let st = effectiveState(s, id: id, now: now)
             let age = now.timeIntervalSince(s.updated)
             let status: String
@@ -685,11 +689,19 @@ final class RobotModel: ObservableObject {
             } else {
                 continue
             }
-            let title = s.project ?? (id.hasPrefix("app-") ? loc("Açık sohbet", "Open chat") : loc("Oturum", "Session"))
+            let title = id == "mcp" ? RobotModel.narratorTitle(s.text)
+                : s.project ?? (id.hasPrefix("app-") ? loc("Açık sohbet", "Open chat") : loc("Oturum", "Session"))
             rows.append(ChatRow(source: source, sessionID: id, title: title, state: st == .idle ? s.state : st, status: status,
                                 target: s.target, rank: rank, at: at, time: time, unread: unread))
         }
         return rows
+    }
+
+    /// Anlatıcının listedeki adı: söylediği cümle (ilk satır, en çok 48 harf), yoksa "Anlatıcı"
+    static func narratorTitle(_ text: String?) -> String {
+        let line = (text ?? "").split(separator: "\n").first.map(String.init)?.trimmingCharacters(in: .whitespaces) ?? ""
+        if line.isEmpty { return loc("Anlatıcı", "Narrator") }
+        return line.count > 48 ? String(line.prefix(47)) + "…" : line
     }
 
     /// Tüm AI'lardan sohbet listesi: seni bekleyenler, yeni bitenler (bakılmamış), çalışanlar (en eski önce),
@@ -725,6 +737,7 @@ final class RobotModel: ObservableObject {
     private func effectiveState(_ s: Session, id: String, now: Date) -> RobotState {
         let age = now.timeIntervalSince(s.updated)
         if id == "mcp" && s.state.isWorking && age > 90 { return .idle }   // anlatıcı sustuysa
+        if id == "mcp" && s.state == .waiting && age > 1800 { return .idle }   // anlatıcının "bekliyorum"u yarım saatte söner
         if s.state == .done && age > 90 { return .idle }
         if s.state == .error && age > 60 { return .idle }
         if s.state.isWorking && age > 300 { return .idle } // takılı kalan oturum

@@ -625,9 +625,13 @@ public sealed class RobotModel
     public List<ChatRow> ChatRows(DateTime now)
     {
         var rows = new List<ChatRow>();
+        // Anlatıcı ("mcp") açık sohbetle aynı olduğu için listede ayrı satır olmaz; ama seni bekliyorsa ve bekleyen başka
+        // masaüstü satırı yoksa kendi satırıyla görünür: robot "!" derken listede neyin beklediği anlaşılsın
+        var narratorWaits = _sessions.TryGetValue("mcp", out var narrator) && EffectiveState(narrator, "mcp", now) == RobotState.Waiting
+            && !_sessions.Any(kv => kv.Key.StartsWith("app-", StringComparison.Ordinal) && EffectiveState(kv.Value, kv.Key, now) == RobotState.Waiting);
         foreach (var (id, s) in _sessions)
         {
-            if (id == "mcp") continue;   // anlatıcı: açık sohbetle aynı
+            if (id == "mcp" && !narratorWaits) continue;   // anlatıcı: açık sohbetle aynı
             var st = EffectiveState(s, id, now);
             var age = (now - s.Updated).TotalSeconds;
             string status, time;
@@ -661,7 +665,8 @@ public sealed class RobotModel
                 rank = unread ? 1 : 3;
             }
             else continue;
-            var title = s.Project ?? (id.StartsWith("app-", StringComparison.Ordinal) ? L("Açık sohbet", "Open chat") : L("Oturum", "Session"));
+            var title = id == "mcp" ? NarratorTitle(s.Text)
+                : s.Project ?? (id.StartsWith("app-", StringComparison.Ordinal) ? L("Açık sohbet", "Open chat") : L("Oturum", "Session"));
             rows.Add(new ChatRow(Source, id, title, st == RobotState.Idle ? s.State : st, status, s.Target, rank, at, time, unread));
         }
         return rows;
@@ -670,10 +675,19 @@ public sealed class RobotModel
     /// <summary>Şu an çalışan sohbet sayısı (başarım: aynı anda 3 sohbet)</summary>
     public int WorkingCount(DateTime now) => _sessions.Count(kv => EffectiveState(kv.Value, kv.Key, now).IsWorking());
 
+    /// <summary>Anlatıcının listedeki adı: söylediği cümle (ilk satır, en çok 48 harf), yoksa "Anlatıcı"</summary>
+    public static string NarratorTitle(string? text)
+    {
+        var line = (text ?? "").Split('\n')[0].Trim();
+        if (line.Length == 0) return L("Anlatıcı", "Narrator");
+        return line.Length > 48 ? line[..47] + "…" : line;
+    }
+
     private static RobotState EffectiveState(Session s, string id, DateTime now)
     {
         var age = (now - s.Updated).TotalSeconds;
         if (id == "mcp" && s.State.IsWorking() && age > 90) return RobotState.Idle;   // anlatıcı sustuysa
+        if (id == "mcp" && s.State == RobotState.Waiting && age > 1800) return RobotState.Idle;   // anlatıcının "bekliyorum"u yarım saatte söner
         if (s.State == RobotState.Done && age > 90) return RobotState.Idle;
         if (s.State == RobotState.Error && age > 60) return RobotState.Idle;
         if (s.State.IsWorking() && age > 300) return RobotState.Idle;   // takılı kalan oturum

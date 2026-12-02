@@ -682,6 +682,30 @@ public static partial class Tests
         A.Eq("Tarif", SidebarChats.CurrentTitle(items, "https://claude.ai/chat/aaa/"));
     }
 
+    public static void NarratorWaitingShowsInList()
+    {
+        // Anlatıcı "bekliyorum" derse robot "!" der; listede de kendi satırıyla görünür (hangi şeyin beklediği anlaşılsın)
+        var claude = new RobotModel("claude");
+        var t0 = DateTime.Now;
+        claude.Apply(new AgentEvent("claude", "bg-1-x", EventKind.Prompt, RobotState.Thinking, "Arkada", project: "Bytedance hook varyasyonları"), t0);
+        claude.Apply(new AgentEvent("claude", "mcp", EventKind.Waiting, RobotState.Waiting, "Onayını bekliyorum"), t0.AddSeconds(5));
+        var rows = DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(60));
+        A.Eq(2, rows.Count);
+        A.True(rows[0].SessionId == "mcp" && rows[0].Tone == "waiting" && rows[0].Title == "Onayını bekliyorum", rows[0].Title);
+        A.Eq(Text.L("1 bekliyor · 1 çalışıyor", "1 waiting · 1 working"), DisplayPicker.ChatSummary(rows));
+        // Çalışırken anlatıcı ayrı satır olmaz (açık sohbetle aynı)
+        claude.Apply(new AgentEvent("claude", "mcp", EventKind.Status, RobotState.Editing, "Düzenliyorum"), t0.AddSeconds(70));
+        A.True(DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(80)).All(r => r.SessionId != "mcp"));
+        // Bekleyen masaüstü sohbeti varsa anlatıcı ikinci satır açmaz
+        claude.Apply(new AgentEvent("claude", "mcp", EventKind.Waiting, RobotState.Waiting, "Cevabını bekliyorum"), t0.AddSeconds(90));
+        claude.Apply(new AgentEvent("claude", "app-1-0", EventKind.Waiting, RobotState.Waiting, "onay", project: "Oes-os"), t0.AddSeconds(91));
+        rows = DisplayPicker.ChatRows(new[] { claude }, t0.AddSeconds(100));
+        A.True(rows.Count(r => r.Tone == "waiting") == 1 && rows.All(r => r.SessionId != "mcp"));
+        // Uzun ad kısalır, boşsa "Anlatıcı"
+        A.Eq(Text.L("Anlatıcı", "Narrator"), RobotModel.NarratorTitle("  "));
+        A.Eq(48, RobotModel.NarratorTitle(new string('a', 80)).Length);
+    }
+
     public static void TrackerHoldsWhenBlind()
     {
         // Uygulama arkadayken ağaç boş gelirse "bitti" deme; gerçekten bitince (yazı kutusu var, Durdur yok) de
