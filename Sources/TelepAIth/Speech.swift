@@ -1,7 +1,7 @@
 import AVFoundation
 
 /// Robotun önemli anlarda (bitti, seni bekliyor, güncelleme) sesli konuşması.
-enum Phrasing {
+enum Speech {
     private static let synthesizer = AVSpeechSynthesizer()
 
     static func say(_ text: String, kind: String? = nil) {
