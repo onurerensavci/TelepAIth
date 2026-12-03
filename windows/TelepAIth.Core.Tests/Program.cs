@@ -707,7 +707,7 @@ public static partial class Tests
         var solo = new RobotModel("claude");
         solo.Apply(new AgentEvent("claude", "mcp", EventKind.Waiting, RobotState.Waiting, "Onayını bekliyorum"), t0);
         rows = DisplayPicker.ChatRows(new[] { solo }, t0.AddSeconds(30));
-        A.True(rows.Count == 1 && rows[0].SessionId == "mcp" && rows[0].Title == "Onayını bekliyorum" && rows[0].Tone == "waiting");
+        A.True(rows.Count == 1 && rows[0].SessionId == "mcp" && rows[0].Title == "Onayını bekliyorum." && rows[0].Tone == "waiting");
         A.True(solo.Dismiss("mcp", t0.AddSeconds(31)));
         A.Eq(0, DisplayPicker.ChatRows(new[] { solo }, t0.AddSeconds(32)).Count);
         A.Eq(Text.L("Anlatıcı", "Narrator"), RobotModel.NarratorTitle("  "));

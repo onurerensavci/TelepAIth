@@ -75,8 +75,18 @@ public static class Text
         var flat = s.Replace("\r", "").Replace("\n", " ").Trim();
         var info = new StringInfo(flat);
         if (info.LengthInTextElements <= max) return flat;
-        return info.SubstringByTextElements(0, Math.Max(1, max - 1)) + "…";
+        var keep = Math.Max(1, max - 1);
+        var cut = info.SubstringByTextElements(0, keep);
+        // Kelimenin ortasından kesme: kesilen yer bir kelimenin içindeyse (ve yakında boşluk varsa) son boşluğa dön
+        var next = info.SubstringByTextElements(keep, 1);
+        var space = cut.LastIndexOf(' ');
+        if (!char.IsWhiteSpace(next, 0) && space > 0 && cut.Length - space <= Math.Max(4, max / 3)) cut = cut[..space];
+        // "…" öncesinde boşluk ya da yarım kalmış noktalama kalmasın: "geldi, …" değil "geldi…"
+        cut = cut.TrimEnd(ClipTail);
+        return (cut.Length > 0 ? cut : info.SubstringByTextElements(0, keep)) + "…";
     }
+
+    private static readonly char[] ClipTail = { ' ', ',', ';', ':', '.', '…', '-', '–', '—', '(', '[', '{', '«', '"', '\'', '/', '·', '!', '?' };
 
     /// <summary>Kısa süre: 40 → "40 sn", 200 → "3 dk", 4000 → "1 sa 6 dk"</summary>
     private static readonly HashSet<string> SmallWords = new(StringComparer.Ordinal)
@@ -425,5 +435,64 @@ public static class LogTrim
         var nl = Array.IndexOf(data, (byte)0x0A, start);
         if (nl >= 0) start = nl + 1;
         return data[start..];
+    }
+}
+
+/// <summary>
+/// Robotun balonda söylediği yazının noktalaması. Tidy: güvenli temizlik (boşluklar, "..." → "…", "!!" → "!", noktalamadan
+/// önceki boşluk, Markdown işaretleri). Sentence: serbest cümle (Anlatıcı) için ayrıca virgülden sonra boşluk bırakır, büyük harfle
+/// başlatır ve sonuna nokta koyar. Hazır durum etiketleri ("Kod düzenliyor", "Komut: git status") cümle sayılmaz, nokta almaz.
+/// (Mac'te Speech, aynı kurallar)
+/// </summary>
+public static class Speech
+{
+    private static readonly System.Text.RegularExpressions.Regex Spaces = new(@"[ \t\u00A0]{2,}");
+    private static readonly System.Text.RegularExpressions.Regex Dots = new(@"(?<=[\p{L}\p{Nd}\s]|^)\.{3,}(?![\w/])|…{2,}");
+    private static readonly System.Text.RegularExpressions.Regex Repeats = new(@"(?<=\p{L})([!?,])\1+(?=\s|$)");
+    private static readonly System.Text.RegularExpressions.Regex SpaceBefore = new(@"(?<=[\p{L}\p{Nd}])[ \t]+(?=[,!?…](?:\s|$)|[!?]+$)");
+    private static readonly System.Text.RegularExpressions.Regex CommaJoin = new(@"(?<=\p{L}),(?=\p{L})");
+    private static readonly System.Text.RegularExpressions.Regex Bold = new(@"\*\*(.+?)\*\*|__(.+?)__|`([^`\n]+)`");
+    private static readonly System.Text.RegularExpressions.Regex Lead = new(@"^(?:#{1,6}[ \t]+|[-*•][ \t]+|>[ \t]+)");
+
+    public static string Tidy(string text) => string.Join("\n", text.Replace("\r", "").Split('\n').Select(TidyLine).Where(l => l.Length > 0));
+
+    private static string TidyLine(string line)
+    {
+        var t = line.Trim();
+        t = Lead.Replace(t, "");
+        t = Bold.Replace(t, m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value);
+        t = Dots.Replace(t, "…");
+        t = SpaceBefore.Replace(t, "");
+        t = Repeats.Replace(t, "$1");
+        t = Spaces.Replace(t, " ");
+        return t.Trim();
+    }
+
+    /// <summary>Küçük harfle yazılan araç adları cümle başında da küçük kalır ("npm test çalışıyor.")</summary>
+    private static readonly HashSet<string> ToolWords = new(StringComparer.Ordinal)
+    {
+        "npm", "npx", "pnpm", "yarn", "bun", "node", "git", "gh", "pip", "uv", "python", "cargo", "go", "swift", "dotnet",
+        "docker", "kubectl", "brew", "make", "curl", "ssh", "cd", "ls", "grep", "sed", "awk", "bash", "zsh", "sudo",
+    };
+
+    /// <summary>Serbest cümle: temizle, ilk harfi büyüt, sonunda noktalama yoksa nokta koy</summary>
+    public static string Sentence(string text)
+    {
+        var t = CommaJoin.Replace(Tidy(text.Replace("\r", "").Replace("\n", " ")), ", ");
+        if (t.Length == 0) return t;
+        // İlk kelime düz bir kelimeyse (npm, v0.32, dosya.txt gibi değilse) büyük harfle başlar
+        var end = t.IndexOf(' ');
+        var word = end < 0 ? t : t[..end];
+        word = word.TrimEnd(',', ':', ';', '.', '!', '?', '…');
+        if (char.IsLower(t[0]) && word.All(char.IsLetter) && word.All(c => !char.IsUpper(c)) && !ToolWords.Contains(word))
+        {
+            var culture = Lang.Current == Language.Tr ? new CultureInfo("tr-TR") : CultureInfo.InvariantCulture;
+            t = char.ToUpper(t[0], culture) + t[1..];
+        }
+        t = t.TrimEnd(' ', ',', ';', '-', '–', '—');
+        if (t.Length == 0) return t;
+        var last = t[^1];
+        if (char.IsLetterOrDigit(last) || last is ')' or ']' or '"' or '»' or '%' or '\'' or '’' or '”') t += ".";
+        return t;
     }
 }

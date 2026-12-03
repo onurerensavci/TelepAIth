@@ -339,7 +339,7 @@ final class RobotModel: ObservableObject {
             // Yan menüdeki bir sohbet arkada çalışmaya başladı (Ses sekmesinden açılırsa kısa ses)
             if !wasWorking && s.state.isWorking && e.emoji == "🔄" { RobotModel.play("Tink", "background") }
             if let t = e.text {
-                s.text = t
+                s.text = e.sessionID == "mcp" ? Speech.sentence(t) : t   // Anlatıcı serbest cümle söyler: büyük harf, sonda nokta
                 s.emoji = e.emoji ?? s.state.emoji
             }
             if let p = e.project { s.project = p }
@@ -592,7 +592,8 @@ final class RobotModel: ObservableObject {
         }
         let explicit = (explicitUntil.map { $0 > now } ?? false) && text != nil
         if explicit != bubbleIsExplicit { bubbleIsExplicit = explicit }
-        if text != bubbleText { bubbleText = text }
+        let tidy = text.map(Speech.tidy)
+        if tidy != bubbleText { bubbleText = tidy }
         if subtitle != bubbleSubtitle { bubbleSubtitle = subtitle }
         // Yüz değiştiyse (durum ya da ruh hâli) çizim eskisinden yenisine yumuşakça geçsin
         if state != visualState || mood != visualMood {
@@ -776,7 +777,7 @@ final class RobotModel: ObservableObject {
     static func narratorTitle(_ text: String?) -> String {
         let line = (text ?? "").split(separator: "\n").first.map(String.init)?.trimmingCharacters(in: .whitespaces) ?? ""
         if line.isEmpty { return loc("Anlatıcı", "Narrator") }
-        return line.count > 48 ? String(line.prefix(47)) + "…" : line
+        return clip(line, 48)
     }
 
     /// Tüm AI'lardan sohbet listesi: seni bekleyenler, yeni bitenler (bakılmamış), çalışanlar (en eski önce),

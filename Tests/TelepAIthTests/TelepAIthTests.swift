@@ -296,7 +296,7 @@ final class TelepAIthTests: XCTestCase {
         _ = solo.apply(ev("mcp", .waiting, .waiting, "Onayını bekliyorum"), now: t0)
         rows = RobotModel.chatRows([solo], now: t0.addingTimeInterval(30))
         XCTAssertEqual(rows.map { $0.sessionID }, ["mcp"])
-        XCTAssertEqual(rows.first?.title, "Onayını bekliyorum")
+        XCTAssertEqual(rows.first?.title, "Onayını bekliyorum.")
         XCTAssertTrue(solo.dismiss("mcp", now: t0.addingTimeInterval(31)))
         XCTAssertTrue(RobotModel.chatRows([solo], now: t0.addingTimeInterval(32)).isEmpty)
         XCTAssertEqual(RobotModel.narratorTitle("  "), loc("Anlatıcı", "Narrator"))

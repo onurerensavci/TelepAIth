@@ -353,7 +353,7 @@ public sealed class McpServer
             ["type"] = "object",
             ["properties"] = new JsonObject
             {
-                ["text"] = new JsonObject { ["type"] = "string", ["description"] = "Short sentence (max ~8 words) in the user's language." },
+                ["text"] = new JsonObject { ["type"] = "string", ["description"] = "Short sentence (max ~8 words) in the user's language, written as a proper sentence: capital first letter, correct punctuation." },
                 ["state"] = new JsonObject
                 {
                     ["type"] = "string",

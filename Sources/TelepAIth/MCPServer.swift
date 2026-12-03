@@ -72,7 +72,7 @@ enum MCPServer {
             "inputSchema": [
                 "type": "object",
                 "properties": [
-                    "text": ["type": "string", "description": "Short sentence (max ~8 words) in the user's language."],
+                    "text": ["type": "string", "description": "Short sentence (max ~8 words) in the user's language, written as a proper sentence: capital first letter, correct punctuation."],
                     "state": [
                         "type": "string",
                         "enum": ["thinking", "reading", "searching", "editing", "running", "waiting", "done", "error"],

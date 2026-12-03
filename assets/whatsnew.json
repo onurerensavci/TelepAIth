@@ -1,5 +1,18 @@
 [
  {
+  "version": "0.32.2",
+  "tr": [
+   "Robotun konuşmalarında noktalama düzeldi: Anlatıcı cümleleri büyük harfle başlıyor ve noktayla bitiyor",
+   "Balondaki yazılar temizleniyor: fazla boşluklar, noktalamadan önceki boşluk, \"...\" yerine \"…\", \"!!\" yerine \"!\", Markdown işaretleri (** ve `)",
+   "Uzun yazılar kelimenin ortasından kesilmiyor; \"…\" öncesinde virgül ya da boşluk kalmıyor"
+  ],
+  "en": [
+   "Punctuation in the robot's speech is fixed: Narrator sentences start with a capital letter and end with a full stop",
+   "Bubble text is cleaned up: extra spaces, spaces before punctuation, \"…\" instead of \"...\", \"!\" instead of \"!!\", Markdown marks (** and `)",
+   "Long text is no longer cut in the middle of a word; no comma or space is left before \"…\""
+  ]
+ },
+ {
   "version": "0.32.1",
   "tr": [
    "Gözlüklerde sap ve kayışlar kalktı: yalnızca çerçeve görünüyor (50 gözlüğün hepsinde)",

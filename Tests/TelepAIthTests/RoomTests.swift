@@ -133,6 +133,31 @@ final class RoomTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(e.totalSeconds, 5400)
     }
 
+    func testSpeechPunctuation() {
+        let old = UserDefaults.standard.string(forKey: "language")
+        defer { UserDefaults.standard.set(old, forKey: "language") }
+        UserDefaults.standard.set("tr", forKey: "language")
+        XCTAssertEqual(Speech.sentence("incelemeye başlıyorum"), "İncelemeye başlıyorum.")
+        XCTAssertEqual(Speech.sentence("Testler geçti!"), "Testler geçti!")
+        XCTAssertEqual(Speech.sentence("bekliyorum ..."), "Bekliyorum…")
+        XCTAssertEqual(Speech.sentence("dosyaları okudum,şimdi düzeltiyorum ,"), "Dosyaları okudum, şimdi düzeltiyorum.")
+        XCTAssertEqual(Speech.sentence("npm test çalışıyor"), "npm test çalışıyor.")
+        XCTAssertEqual(Speech.sentence("0.32.1 yayında: sapsız gözlükler"), "0.32.1 yayında: sapsız gözlükler.")
+        XCTAssertEqual(Speech.sentence("  Bitti   (3 dosya) "), "Bitti (3 dosya).")
+        XCTAssertEqual(Speech.sentence("**Önemli** nokta `burada`"), "Önemli nokta burada.")
+        UserDefaults.standard.set("en", forKey: "language")
+        XCTAssertEqual(Speech.sentence("installing packages"), "Installing packages.")
+        XCTAssertEqual(Speech.tidy("Kod düzenliyor"), "Kod düzenliyor")
+        XCTAssertEqual(Speech.tidy("💻 Komut: go test ./... -run x,y"), "💻 Komut: go test ./... -run x,y")
+        XCTAssertEqual(Speech.tidy("Tamam , bitti !!"), "Tamam, bitti!")
+        XCTAssertEqual(Speech.tidy("Düşünüyor...\n\n«merhaba»"), "Düşünüyor…\n«merhaba»")
+        XCTAssertEqual(Speech.tidy("Okuyor: Room.swift"), "Okuyor: Room.swift")
+        XCTAssertEqual(clip("Dosyaları okudum, şimdi düzeltiyorum", 22), "Dosyaları okudum…")
+        XCTAssertEqual(clip("kısa", 22), "kısa")
+        XCTAssertEqual(clip("abcdefghijklmnopqrstuvwxyz", 20), "abcdefghijklmnopqrs…")
+        XCTAssertEqual(RobotModel.narratorTitle("Merhaba dünya."), "Merhaba dünya.")
+    }
+
     func testMenuTitlesCapitalized() {
         XCTAssertEqual(menuTitle("Robotun odası…"), "Robotun Odası")
         XCTAssertEqual(menuTitle("Güncellemeleri denetle…"), "Güncellemeleri Denetle")

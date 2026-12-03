@@ -456,9 +456,78 @@ extension NSColor {
 
 /// Metni tek satıra indirip kısaltır.
 func clip(_ s: String, _ max: Int) -> String {
-    let flat = s.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
+    let flat = s.replacingOccurrences(of: "\r", with: "").replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
     if flat.count <= max { return flat }
-    return String(flat.prefix(Swift.max(1, max - 1))) + "…"
+    let keep = Swift.max(1, max - 1)
+    var cut = String(flat.prefix(keep))
+    // Kelimenin ortasından kesme: kesilen yer bir kelimenin içindeyse (ve yakında boşluk varsa) son boşluğa dön
+    let next = flat[flat.index(flat.startIndex, offsetBy: keep)]
+    if !next.isWhitespace, let space = cut.lastIndex(of: " "), space > cut.startIndex,
+       cut.distance(from: space, to: cut.endIndex) <= Swift.max(4, max / 3) {
+        cut = String(cut[..<space])
+    }
+    // "…" öncesinde boşluk ya da yarım kalmış noktalama kalmasın: "geldi, …" değil "geldi…"
+    while let last = cut.last, clipTail.contains(last) { cut.removeLast() }
+    return (cut.isEmpty ? String(flat.prefix(keep)) : cut) + "…"
+}
+
+private let clipTail: Set<Character> = [" ", ",", ";", ":", ".", "…", "-", "–", "—", "(", "[", "{", "«", "\"", "'", "/", "·", "!", "?"]
+
+/// Robotun balonda söylediği yazının noktalaması. tidy: güvenli temizlik (boşluklar, "..." → "…", "!!" → "!", noktalamadan
+/// önceki boşluk, Markdown işaretleri). sentence: serbest cümle (Anlatıcı) için ayrıca virgülden sonra boşluk bırakır, büyük harfle
+/// başlatır ve sonuna nokta koyar. Hazır durum etiketleri ("Kod düzenliyor", "Komut: git status") cümle sayılmaz, nokta almaz.
+/// (Windows'ta Speech, aynı kurallar)
+enum Speech {
+    private static func rx(_ p: String) -> NSRegularExpression { try! NSRegularExpression(pattern: p, options: [.anchorsMatchLines]) }
+    private static let spaces = rx("[ \\t\\u00A0]{2,}")
+    private static let dots = rx("(?<=[\\p{L}\\p{Nd}\\s]|^)\\.{3,}(?![\\w/])|…{2,}")
+    private static let repeats = rx("(?<=\\p{L})([!?,])\\1+(?=\\s|$)")
+    private static let spaceBefore = rx("(?<=[\\p{L}\\p{Nd}])[ \\t]+(?=[,!?…](?:\\s|$)|[!?]+$)")
+    private static let commaJoin = rx("(?<=\\p{L}),(?=\\p{L})")
+    private static let bold = rx("\\*\\*(.+?)\\*\\*|__(.+?)__|`([^`\\n]+)`")
+    private static let lead = rx("^(?:#{1,6}[ \\t]+|[-*•][ \\t]+|>[ \\t]+)")
+
+    private static func sub(_ r: NSRegularExpression, _ s: String, _ with: String) -> String {
+        r.stringByReplacingMatches(in: s, options: [], range: NSRange(s.startIndex..., in: s), withTemplate: with)
+    }
+
+    static func tidy(_ text: String) -> String {
+        text.replacingOccurrences(of: "\r", with: "").components(separatedBy: "\n").map(tidyLine).filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    private static func tidyLine(_ line: String) -> String {
+        var t = line.trimmingCharacters(in: .whitespaces)
+        t = sub(lead, t, "")
+        t = sub(bold, t, "$1$2$3")
+        t = sub(dots, t, "…")
+        t = sub(spaceBefore, t, "")
+        t = sub(repeats, t, "$1")
+        t = sub(spaces, t, " ")
+        return t.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Küçük harfle yazılan araç adları cümle başında da küçük kalır ("npm test çalışıyor.")
+    private static let toolWords: Set<String> = [
+        "npm", "npx", "pnpm", "yarn", "bun", "node", "git", "gh", "pip", "uv", "python", "cargo", "go", "swift", "dotnet",
+        "docker", "kubectl", "brew", "make", "curl", "ssh", "cd", "ls", "grep", "sed", "awk", "bash", "zsh", "sudo",
+    ]
+
+    /// Serbest cümle: temizle, ilk harfi büyüt, sonunda noktalama yoksa nokta koy
+    static func sentence(_ text: String) -> String {
+        var t = sub(commaJoin, tidy(text.replacingOccurrences(of: "\r", with: "").replacingOccurrences(of: "\n", with: " ")), ", ")
+        guard let first = t.first else { return t }
+        // İlk kelime düz bir kelimeyse (npm, v0.32, dosya.txt gibi değilse) büyük harfle başlar
+        var word = String(t.prefix { $0 != " " })
+        while let l = word.last, ",:;.!?…".contains(l) { word.removeLast() }
+        if first.isLowercase, word.allSatisfy({ $0.isLetter && !$0.isUppercase }), !toolWords.contains(word) {
+            let locale = Language.current == .tr ? Locale(identifier: "tr_TR") : Locale(identifier: "en_US_POSIX")
+            t = String(first).uppercased(with: locale) + t.dropFirst()
+        }
+        while let l = t.last, " ,;-–—".contains(l) { t.removeLast() }
+        guard let last = t.last else { return t }
+        if last.isLetter || last.isNumber || ")]\"»%'’”".contains(last) { t += "." }
+        return t
+    }
 }
 
 /// Kısa süre: 40 → "40 sn", 200 → "3 dk", 4000 → "1 sa 6 dk"
