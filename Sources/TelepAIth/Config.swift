@@ -476,8 +476,8 @@ private let clipTail: Set<Character> = [" ", ",", ";", ":", ".", "…", "-", "�
 /// Robotun balonda söylediği yazının noktalaması. tidy: güvenli temizlik (boşluklar, "..." → "…", "!!" → "!", noktalamadan
 /// önceki boşluk, Markdown işaretleri). sentence: serbest cümle (Anlatıcı) için ayrıca virgülden sonra boşluk bırakır, büyük harfle
 /// başlatır ve sonuna nokta koyar. Hazır durum etiketleri ("Kod düzenliyor", "Komut: git status") cümle sayılmaz, nokta almaz.
-/// (Windows'ta Speech, aynı kurallar)
-enum Speech {
+/// (Windows'ta Phrasing, aynı kurallar)
+enum Phrasing {
     private static func rx(_ p: String) -> NSRegularExpression { try! NSRegularExpression(pattern: p, options: [.anchorsMatchLines]) }
     private static let spaces = rx("[ \\t\\u00A0]{2,}")
     private static let dots = rx("(?<=[\\p{L}\\p{Nd}\\s]|^)\\.{3,}(?![\\w/])|…{2,}")

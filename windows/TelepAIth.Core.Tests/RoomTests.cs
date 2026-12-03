@@ -155,23 +155,23 @@ public static partial class Tests
     {
         Lang.Set(Language.Tr);
         // Anlatıcı cümlesi: büyük harf, sonda nokta; var olan noktalama bozulmaz
-        A.Eq("İncelemeye başlıyorum.", Speech.Sentence("incelemeye başlıyorum"));
-        A.Eq("Testler geçti!", Speech.Sentence("Testler geçti!"));
-        A.Eq("Bekliyorum…", Speech.Sentence("bekliyorum ..."));
-        A.Eq("Dosyaları okudum, şimdi düzeltiyorum.", Speech.Sentence("dosyaları okudum,şimdi düzeltiyorum ,"));
-        A.Eq("npm test çalışıyor.", Speech.Sentence("npm test çalışıyor"));
-        A.Eq("0.32.1 yayında: sapsız gözlükler.", Speech.Sentence("0.32.1 yayında: sapsız gözlükler"));
-        A.Eq("Bitti (3 dosya).", Speech.Sentence("  Bitti   (3 dosya) "));
-        A.Eq("Önemli nokta burada.", Speech.Sentence("**Önemli** nokta `burada`"));
+        A.Eq("İncelemeye başlıyorum.", Phrasing.Sentence("incelemeye başlıyorum"));
+        A.Eq("Testler geçti!", Phrasing.Sentence("Testler geçti!"));
+        A.Eq("Bekliyorum…", Phrasing.Sentence("bekliyorum ..."));
+        A.Eq("Dosyaları okudum, şimdi düzeltiyorum.", Phrasing.Sentence("dosyaları okudum,şimdi düzeltiyorum ,"));
+        A.Eq("npm test çalışıyor.", Phrasing.Sentence("npm test çalışıyor"));
+        A.Eq("0.32.1 yayında: sapsız gözlükler.", Phrasing.Sentence("0.32.1 yayında: sapsız gözlükler"));
+        A.Eq("Bitti (3 dosya).", Phrasing.Sentence("  Bitti   (3 dosya) "));
+        A.Eq("Önemli nokta burada.", Phrasing.Sentence("**Önemli** nokta `burada`"));
         Lang.Set(Language.En);
-        A.Eq("Installing packages.", Speech.Sentence("installing packages"));
+        A.Eq("Installing packages.", Phrasing.Sentence("installing packages"));
         Lang.Set(Language.Tr);
         // Balondaki her yazı: güvenli temizlik, etiketlere nokta eklenmez, komut ve dosya adları bozulmaz
-        A.Eq("Kod düzenliyor", Speech.Tidy("Kod düzenliyor"));
-        A.Eq("💻 Komut: go test ./... -run x,y", Speech.Tidy("💻 Komut: go test ./... -run x,y"));
-        A.Eq("Tamam, bitti!", Speech.Tidy("Tamam , bitti !!"));
-        A.Eq("Düşünüyor…\n«merhaba»", Speech.Tidy("Düşünüyor...\n\n«merhaba»"));
-        A.Eq("Okuyor: Room.swift", Speech.Tidy("Okuyor: Room.swift"));
+        A.Eq("Kod düzenliyor", Phrasing.Tidy("Kod düzenliyor"));
+        A.Eq("💻 Komut: go test ./... -run x,y", Phrasing.Tidy("💻 Komut: go test ./... -run x,y"));
+        A.Eq("Tamam, bitti!", Phrasing.Tidy("Tamam , bitti !!"));
+        A.Eq("Düşünüyor…\n«merhaba»", Phrasing.Tidy("Düşünüyor...\n\n«merhaba»"));
+        A.Eq("Okuyor: Room.swift", Phrasing.Tidy("Okuyor: Room.swift"));
         // Kısaltma: kelime ortasından kesmez, "…" öncesinde boşluk ya da virgül bırakmaz
         A.Eq("Dosyaları okudum…", Text.Clip("Dosyaları okudum, şimdi düzeltiyorum", 22));
         A.Eq("kısa", Text.Clip("kısa", 22));

@@ -339,7 +339,7 @@ final class RobotModel: ObservableObject {
             // Yan menüdeki bir sohbet arkada çalışmaya başladı (Ses sekmesinden açılırsa kısa ses)
             if !wasWorking && s.state.isWorking && e.emoji == "🔄" { RobotModel.play("Tink", "background") }
             if let t = e.text {
-                s.text = e.sessionID == "mcp" ? Speech.sentence(t) : t   // Anlatıcı serbest cümle söyler: büyük harf, sonda nokta
+                s.text = e.sessionID == "mcp" ? Phrasing.sentence(t) : t   // Anlatıcı serbest cümle söyler: büyük harf, sonda nokta
                 s.emoji = e.emoji ?? s.state.emoji
             }
             if let p = e.project { s.project = p }
@@ -592,7 +592,7 @@ final class RobotModel: ObservableObject {
         }
         let explicit = (explicitUntil.map { $0 > now } ?? false) && text != nil
         if explicit != bubbleIsExplicit { bubbleIsExplicit = explicit }
-        let tidy = text.map(Speech.tidy)
+        let tidy = text.map(Phrasing.tidy)
         if tidy != bubbleText { bubbleText = tidy }
         if subtitle != bubbleSubtitle { bubbleSubtitle = subtitle }
         // Yüz değiştiyse (durum ya da ruh hâli) çizim eskisinden yenisine yumuşakça geçsin

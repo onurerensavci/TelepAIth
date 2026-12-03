@@ -442,9 +442,9 @@ public static class LogTrim
 /// Robotun balonda söylediği yazının noktalaması. Tidy: güvenli temizlik (boşluklar, "..." → "…", "!!" → "!", noktalamadan
 /// önceki boşluk, Markdown işaretleri). Sentence: serbest cümle (Anlatıcı) için ayrıca virgülden sonra boşluk bırakır, büyük harfle
 /// başlatır ve sonuna nokta koyar. Hazır durum etiketleri ("Kod düzenliyor", "Komut: git status") cümle sayılmaz, nokta almaz.
-/// (Mac'te Speech, aynı kurallar)
+/// (Mac'te Phrasing, aynı kurallar)
 /// </summary>
-public static class Speech
+public static class Phrasing
 {
     private static readonly System.Text.RegularExpressions.Regex Spaces = new(@"[ \t\u00A0]{2,}");
     private static readonly System.Text.RegularExpressions.Regex Dots = new(@"(?<=[\p{L}\p{Nd}\s]|^)\.{3,}(?![\w/])|…{2,}");

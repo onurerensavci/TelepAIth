@@ -352,7 +352,7 @@ public sealed class RobotModel
                 if (!wasWorking && s.State.IsWorking() && e.Emoji == "🔄") Play("Tink", "background");
                 if (e.Text != null)
                 {
-                    s.Text = e.SessionId == "mcp" ? Speech.Sentence(e.Text) : e.Text;   // Anlatıcı serbest cümle söyler: büyük harf, sonda nokta
+                    s.Text = e.SessionId == "mcp" ? Phrasing.Sentence(e.Text) : e.Text;   // Anlatıcı serbest cümle söyler: büyük harf, sonda nokta
                     s.Emoji = e.Emoji ?? s.State.Emoji();
                 }
                 if (e.Project != null) s.Project = e.Project;
@@ -629,7 +629,7 @@ public sealed class RobotModel
             StateChanged?.Invoke();
         }
         BubbleIsExplicit = _explicitUntil is { } eu && eu > now && text != null;
-        BubbleText = text == null ? null : Speech.Tidy(text);
+        BubbleText = text == null ? null : Phrasing.Tidy(text);
         BubbleSubtitle = subtitle;
         // Yüz değiştiyse (durum ya da ruh hâli) çizim eskisinden yenisine yumuşakça geçsin
         if (State != _visualState || Mood != _visualMood)
