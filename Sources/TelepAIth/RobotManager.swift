@@ -897,6 +897,7 @@ final class RobotManager {
             let dx = mouse.x - avatar.head.x, dy = mouse.y - avatar.head.y
             let reach = 900 * avatar.scale
             if dx * dx + dy * dy < reach * reach { pointerMovedAt = time }
+        }
         let m = avatar.current
         let restingStates: [RobotState] = [.idle, .sleeping, .done]
         var calmNow = restingStates.contains(m.state)

@@ -172,6 +172,16 @@ public static partial class Tests
         A.Eq("Tamam, bitti!", Phrasing.Tidy("Tamam , bitti !!"));
         A.Eq("Düşünüyor…\n«merhaba»", Phrasing.Tidy("Düşünüyor...\n\n«merhaba»"));
         A.Eq("Okuyor: Room.swift", Phrasing.Tidy("Okuyor: Room.swift"));
+        // Balon: her satır noktalamayla biter; zaten bitenlere, emojilere ve sayılara dokunulmaz
+        A.Eq("🔄 Arkada çalışıyor.", Phrasing.Finish("🔄 Arkada çalışıyor"));
+        A.Eq("Kod düzenliyor.", Phrasing.Finish("Kod düzenliyor "));
+        A.Eq("Bitti!", Phrasing.Finish("Bitti!"));
+        A.Eq("Düşünüyor…", Phrasing.Finish("Düşünüyor..."));
+        A.Eq("Sıradaki:", Phrasing.Finish("Sıradaki:"));
+        A.Eq("+12 −3", Phrasing.Finish("+12 −3"));
+        A.Eq("Harika 🎉", Phrasing.Finish("Harika 🎉"));
+        A.Eq("🏅 Yeni başarım: Gece kuşu.\n⭐ Seviye 3!", Phrasing.Finish("🏅 Yeni başarım: Gece kuşu\n⭐ Seviye 3!"));
+        A.Eq("«Merhaba dünya».", Phrasing.Finish("«Merhaba dünya»"));
         // Kısaltma: kelime ortasından kesmez, "…" öncesinde boşluk ya da virgül bırakmaz
         A.Eq("Dosyaları okudum…", Text.Clip("Dosyaları okudum, şimdi düzeltiyorum", 22));
         A.Eq("kısa", Text.Clip("kısa", 22));

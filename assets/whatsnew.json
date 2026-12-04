@@ -2,6 +2,7 @@
  {
   "version": "0.33.1",
   "tr": [
+   "Balondaki her cümle artık noktalamayla bitiyor (\"Arkada çalışıyor.\"); zaten \"!\", \"?\", \"…\" ya da emojiyle bitenlere dokunulmuyor",
    "Robot yine saniyede 30 kare akıyor: 15 kare kuralı kalktı",
    "İşlemci artık kare sayısından değil, karenin maliyetinden kısılıyor: kıyafet parçalarının yolları ve boyaları her karede yeniden hazırlanmak yerine bir kez hazırlanıp saklanıyor",
    "Hareketsiz kıyafet parçaları her karede yeniden çizilmiyor; robot boştayken sohbet listesi açık olsa da çizim duruyor (Mac)",
@@ -11,6 +12,7 @@
    "Yenilenen sihirbaz bu sürüme güncelleyen herkese bir kez gösteriliyor"
   ],
   "en": [
+   "Every sentence in the bubble now ends with punctuation (\"Working in the background.\"); lines already ending in \"!\", \"?\", \"…\" or an emoji are left alone",
    "The robot runs at 30 frames a second again: the 15-frame rule is gone",
    "CPU is now saved on the cost of each frame, not on the frame count: outfit paths and paints are prepared once and kept instead of being rebuilt every frame",
    "Outfit pieces that don't move are no longer redrawn every frame; when the robot is idle, drawing stops even with the chat list open (Mac)",

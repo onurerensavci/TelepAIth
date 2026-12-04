@@ -512,6 +512,22 @@ enum Phrasing {
         return t.trimmingCharacters(in: .whitespaces)
     }
 
+    /// Balondaki yazı: temizlenir ve her satır noktalamayla biter ("Arkada çalışıyor" → "Arkada çalışıyor."). Zaten "!", "?", "…",
+    /// ":" ya da emojiyle biten satırlara ve harf içermeyen satırlara ("+12 −3") dokunulmaz. (Windows'ta Phrasing.Finish)
+    static func finish(_ text: String) -> String {
+        tidy(text).components(separatedBy: "\n").map(finishLine).joined(separator: "\n")
+    }
+
+    private static func finishLine(_ line: String) -> String {
+        var t = line
+        while let l = t.last, " ,;-–—".contains(l) { t.removeLast() }
+        guard let last = t.last else { return line }
+        var run = 0, word = false
+        for ch in t { run = ch.isLetter ? run + 1 : 0; if run >= 2 { word = true; break } }
+        guard word else { return line }   // iki harf yan yana hiç yoksa (sayı, simge) cümle değil
+        return last.isLetter || last.isNumber || ")]\"»%'’”".contains(last) ? t + "." : t
+    }
+
     /// Küçük harfle yazılan araç adları cümle başında da küçük kalır ("npm test çalışıyor.")
     private static let toolWords: Set<String> = [
         "npm", "npx", "pnpm", "yarn", "bun", "node", "git", "gh", "pip", "uv", "python", "cargo", "go", "swift", "dotnet",

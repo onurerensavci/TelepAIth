@@ -133,7 +133,7 @@ final class TelepAIthTests: XCTestCase {
         XCTAssertNil(m.eyeGlyph(at: m.visualChangedAt.addingTimeInterval(2)))
         let w = RobotModel(source: "gpt")
         w.wake(greet: "Merhaba", always: true)
-        XCTAssertEqual(w.bubbleText, "Merhaba")
+        XCTAssertEqual(w.bubbleText, "Merhaba.")
         w.react(.dizzy, for: 2.5, say: "Başım döndü!")
         XCTAssertEqual(w.mood, .dizzy)
         XCTAssertNil(w.eyeGlyph(at: Date()))

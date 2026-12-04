@@ -369,7 +369,7 @@ public static partial class Tests
         w.Apply(new AgentEvent("gpt", "s", EventKind.Prompt, RobotState.Thinking, "x"), t0.AddHours(-2));
         w.Refresh(t0);
         w.Wake("Merhaba", always: true, at: t0);
-        A.Eq("Merhaba", w.BubbleText);
+        A.Eq("Merhaba.", w.BubbleText);
         // Art arda tıklama tepkisi
         w.React(Mood.Dizzy, 2.5, "Başım döndü!");
         A.Eq(Mood.Dizzy, w.Mood);

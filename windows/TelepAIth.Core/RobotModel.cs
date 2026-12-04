@@ -629,7 +629,7 @@ public sealed class RobotModel
             StateChanged?.Invoke();
         }
         BubbleIsExplicit = _explicitUntil is { } eu && eu > now && text != null;
-        BubbleText = text == null ? null : Phrasing.Tidy(text);
+        BubbleText = text == null ? null : Phrasing.Finish(text);   // her cümle noktalamayla biter
         BubbleSubtitle = subtitle;
         // Yüz değiştiyse (durum ya da ruh hâli) çizim eskisinden yenisine yumuşakça geçsin
         if (State != _visualState || Mood != _visualMood)

@@ -592,7 +592,7 @@ final class RobotModel: ObservableObject {
         }
         let explicit = (explicitUntil.map { $0 > now } ?? false) && text != nil
         if explicit != bubbleIsExplicit { bubbleIsExplicit = explicit }
-        let tidy = text.map(Phrasing.tidy)
+        let tidy = text.map(Phrasing.finish)   // her cümle noktalamayla biter
         if tidy != bubbleText { bubbleText = tidy }
         if subtitle != bubbleSubtitle { bubbleSubtitle = subtitle }
         // Yüz değiştiyse (durum ya da ruh hâli) çizim eskisinden yenisine yumuşakça geçsin

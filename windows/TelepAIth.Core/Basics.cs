@@ -470,6 +470,23 @@ public static class Phrasing
         return t.Trim();
     }
 
+    /// <summary>
+    /// Balondaki yazı: temizlenir ve her satır noktalamayla biter ("Arkada çalışıyor" → "Arkada çalışıyor."). Zaten "!", "?", "…",
+    /// ":" ya da emojiyle biten satırlara ve harf içermeyen satırlara ("+12 −3") dokunulmaz.
+    /// </summary>
+    public static string Finish(string text) => string.Join("\n", Tidy(text).Split('\n').Select(FinishLine));
+
+    private static string FinishLine(string line)
+    {
+        var t = line.TrimEnd(' ', ',', ';', '-', '–', '—');
+        if (t.Length == 0) return line;
+        var words = 0;
+        for (var i = 0; i < t.Length && words < 2; i++) words = char.IsLetter(t[i]) ? words + 1 : 0;
+        if (words < 2) return line;   // iki harf yan yana hiç yoksa (sayı, simge) cümle değil
+        var last = t[^1];
+        return char.IsLetterOrDigit(last) || last is ')' or ']' or '"' or '»' or '%' or '\'' or '’' or '”' ? t + "." : t;
+    }
+
     /// <summary>Küçük harfle yazılan araç adları cümle başında da küçük kalır ("npm test çalışıyor.")</summary>
     private static readonly HashSet<string> ToolWords = new(StringComparer.Ordinal)
     {
