@@ -35,10 +35,6 @@ internal sealed class RobotManager
     // Sakin çizim
     private bool _calm;
     private double _calmSince, _calmFrom, _pointerMovedAt;
-    // Çizim hızı için: imlecin robotun yakınında oynadığı, durumun ve balonun değiştiği son anlar
-    private double _pointerNearAt, _stateChangedAt, _bubbleChangedAt;
-    private string _lastStateKey = "";
-    private string? _lastBubble;
     private (int X, int Y) _lastCursor;
 
     public Dictionary<string, string> WatcherStatus { get; private set; } = new();
@@ -964,7 +960,6 @@ internal sealed class RobotManager
             _lastCursor = (c.X, c.Y);
             double dx = c.X - _avatar.HeadX, dy = c.Y - _avatar.HeadY;
             if (dx * dx + dy * dy < Math.Pow(900 * _avatar.PixelScale, 2)) _pointerMovedAt = now;
-            if (dx * dx + dy * dy < Math.Pow(280 * _avatar.PixelScale, 2)) _pointerNearAt = now;
         }
         var m = _avatar.Current;
         var date = DateTime.Now;
@@ -985,15 +980,7 @@ internal sealed class RobotManager
         _avatar.Stillness = reduce ? 1 : Calm.Stillness(calm, _calmSince, time, _calmFrom);
         // Uyurken gözler kapalı: kırpma için de uyanmasın
         _avatar.Paused = calm && time - _calmSince >= Calm.Settle && (m.State != RobotState.Idle || !Calm.InBlink(time));
-        // Çizim hızı: bir şey olurken 30 kare, robot kendi hâlinde çalışırken 15, dururken 10 (Mac'te updateCalm, aynı kural)
-        var stateKey = m.Source + "/" + m.State;
-        if (stateKey != _lastStateKey) { _lastStateKey = stateKey; _stateChangedAt = now; }
-        if (m.BubbleText != _lastBubble) { _lastBubble = m.BubbleText; _bubbleChangedAt = now; }
-        var celebrating = m.CelebrateStart is { } started && (date - started).TotalSeconds <= 3;
-        var lively = Calm.Lively(_avatar.Moving || _avatar.Peeking,
-            m.Mood != null || celebrating || _avatar.Approval != null || _avatar.RowDrag != null,
-            now - _pointerNearAt, Math.Min(now - _stateChangedAt, (date - _avatar.CurrentSince).TotalSeconds), now - _bubbleChangedAt);
-        var interval = _avatar.Paused ? 100 : lively ? (int)(1000 / Calm.LivelyFps) : (int)(1000 / Calm.SteadyFps);
+        var interval = _avatar.Paused ? 100 : 33;
         if ((int)_timer.Interval.TotalMilliseconds != interval) _timer.Interval = TimeSpan.FromMilliseconds(interval);
     }
 }

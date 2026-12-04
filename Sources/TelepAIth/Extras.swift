@@ -78,7 +78,7 @@ enum WeeklyRecap {
 /// Kurulum sihirbazının bir kez yeniden gösterilmesi: `version` sürümüne (ya da sonrasına) güncelleyen herkes sihirbazı bir kez
 /// daha görür; yeni kuranlar zaten görür. seen: sihirbazın en son gösterildiği "yeniden gösterme" sürümü. (Windows'ta OnboardingReplay)
 enum OnboardingReplay {
-    static let version = "0.33.0"
+    static let version = "0.33.1"
     static func due(done: Bool, seen: String?) -> Bool { !done || seen != version }
 }
 

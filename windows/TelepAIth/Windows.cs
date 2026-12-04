@@ -648,7 +648,7 @@ internal static class OnboardingWindow
 {
     private static Window? _window;
     private static int _step;
-    private const int Last = 6;
+    private const int Last = 8;
 
     public static void Show(ISettingsHost host)
     {
@@ -678,8 +678,11 @@ internal static class OnboardingWindow
                 Ui.PageTitle(L("TelepAIth'e hoş geldin 👋", "Welcome to TelepAIth 👋")),
                 Ui.Para(L("Claude ve GPT o an ne yapıyorsa ekranının köşesindeki robot söyler.",
                     "A little robot in your screen corner tells you what Claude and GPT are doing.")),
-                Ui.Para(L("Birkaç adımda bildirimleri ve bağlantıları kuralım. Hepsini sonra Ayarlar'dan değiştirebilirsin.",
-                    "Let's set up notifications and connections in a few steps. You can change all of it later in Settings.")),
+                Ui.Para(L("Birkaç adımda bildirimleri ve bağlantıları kuralım, robotu ve sağ tık menüsünü sana göre ayarlayalım. Hepsini sonra Ayarlar'dan değiştirebilirsin.",
+                    "In a few steps we'll set up notifications and connections, then tune the robot and its right-click menu for you. You can change all of it later in Settings.")),
+                Ui.Card(L("Bildirimler ve bağlantılar", "Notifications and connections"), L("İş bitince ya da seni bekleyince haber; Claude, ChatGPT, Claude Code ve Codex.", "Hear when a task finishes or needs you; Claude, ChatGPT, Claude Code and Codex."), null, "\uEA8F"),
+                Ui.Card(L("Robotunu ayarla", "Tune your robot"), L("Boyut, efekt ve davranış; değişiklik robotta anında görünür.", "Size, effect and behaviour; changes show on the robot right away."), null, "\uE713"),
+                Ui.Card(L("Sağ tık menüsünü kendin kur", "Build your own right-click menu"), L("Hangi satırlar menüde dursun, sen seç.", "You pick which rows sit in the menu."), null, "\uE700"),
                 Ui.Card(L("Deneme sürümü", "Trial build"), L("Bir şey ters giderse robota sağ tıkla → Hata bildir.", "If something goes wrong, right-click the robot → Report a problem."), null, "")),
             1 => Ui.Page(
                 Ui.PageTitle(L("Bildirimler ve ses 🔔", "Notifications & sound 🔔")),
@@ -704,8 +707,10 @@ internal static class OnboardingWindow
                     "If you use Claude Code or Codex in a terminal, connect them; I'll see every step instantly.")),
                 Ui.SwitchCard("Claude Code", L("Yeni açacağın oturumlar bağlanır", "New sessions connect"), HookInstaller.IsInstalled(HookTarget.Claude), v => host.SetHook(HookTarget.Claude, v, true), ""),
                 Ui.SwitchCard("Codex", L("Codex'te bir kere /hooks yazıp onayla", "Type /hooks once in Codex and approve"), HookInstaller.IsInstalled(HookTarget.Codex), v => host.SetHook(HookTarget.Codex, v, true), "")),
-            4 => RoomStep(),
-            5 => Ui.Page(
+            4 => LookStep(host),
+            5 => MenuStep(host),
+            6 => RoomStep(),
+            7 => Ui.Page(
                 Ui.PageTitle(L("Kısayollar ✨", "Shortcuts ✨")),
                 Ui.Para(L("Robot sadece izlemiyor, işini de kolaylaştırıyor:", "The robot doesn't just watch, it saves you steps too:")),
                 Ui.Card(L("Dosya bırak", "Drop a file"), L("Bir dosyayı robota sürükle bırak: o sohbete eklenir. Listedeki bir satıra bırakırsan o sohbete.",
@@ -720,8 +725,8 @@ internal static class OnboardingWindow
                     "Last week on Monday morning; +12 −3 while Claude Code edits."), null, "\uE787"),
                 Ui.Card(L("Otomatik güncelleme", "Automatic updates"), L("İstersen güncellemeleri kendim kurarım: Ayarlar → Genel.",
                     "I can install updates myself: Settings → General."), null, "\uE896"),
-                Ui.Card(L("Sağ tık menüsü", "Right-click menu"), L("Menüyü sonra istediğin gibi düzenlersin: Ayarlar → Sağ tık menüsü.",
-                    "Arrange the menu later however you like: Settings → Right-click menu."), null, "\uE700")),
+                Ui.Card(L("Uygulamayı kapat", "Quit the app"), L("Sağ tık menüsünün en altında: TelepAIth'i kapat.",
+                    "At the bottom of the right-click menu: Quit TelepAIth."), null, "\uE7E8")),
             _ => Ui.Page(
                 Ui.PageTitle(L("Hazırız 🎉", "All set 🎉")),
                 Ui.Card(L("Köşeye bırak", "Drop it in a corner"), L("Robotu sürükleyip bir köşeye bırak, oraya yapışır.", "Drag the robot near a corner and it snaps there."), null, ""),
@@ -736,16 +741,29 @@ internal static class OnboardingWindow
 
         var bar = Ui.Themed(new DockPanel { LastChildFill = false }, bg: "Side");
         var dots = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 0, 0, 0) };
+        // Noktalar: hangi adımda olduğun; tıklayınca o adıma gider. Yanında "Adım 3 / 9"
         for (var i = 0; i <= Last; i++)
         {
             var current = i == _step;
-            var d = new Ellipse { Width = current ? 8 : 6, Height = current ? 8 : 6, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center };
+            var target = i;
+            var d = new Ellipse { Width = current ? 9 : 7, Height = current ? 9 : 7, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand };
             d.SetResourceReference(Shape.FillProperty, current ? "Accent" : "CardBorder");
+            d.MouseLeftButtonUp += (_, _) => { _step = target; Render(host); };
             dots.Children.Add(d);
         }
+        var counter = Ui.Para(L($"Adım {_step + 1} / {Last + 1}", $"Step {_step + 1} of {Last + 1}"), muted: true, size: 12);
+        counter.Margin = new Thickness(8, 0, 0, 0);
+        counter.VerticalAlignment = VerticalAlignment.Center;
+        dots.Children.Add(counter);
         DockPanel.SetDock(dots, Dock.Left);
         bar.Children.Add(dots);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 24, 14) };
+        if (_step < Last)
+            buttons.Children.Add(Ui.Button(L("Atla", "Skip"), () =>
+            {
+                Prefs.OnboardingDone = true;
+                _window?.Close();
+            }));
         if (_step > 0) buttons.Children.Add(Ui.Button(L("Geri", "Back"), () => { _step--; Render(host); }));
         if (_step < Last)
             buttons.Children.Add(Ui.Button(_step == 0 ? L("Başlayalım", "Let's go") : L("İleri", "Next"), () => { _step++; Render(host); }, true));
@@ -763,6 +781,72 @@ internal static class OnboardingWindow
         root.Children.Add(bar);
         root.Children.Add(content);
         _window!.Content = root;
+    }
+
+    /// <summary>Robotunu ayarla: boyut, efekt, davranış; her değişiklik ekrandaki robotta anında görünür (Mac'te lookStep)</summary>
+    private static UIElement LookStep(ISettingsHost host)
+    {
+        var m = host.Manager;
+        var effects = new List<(string Value, string Text)> { ("off", L("Kapalı", "Off")) };
+        effects.AddRange(Effects.All.Select(e => (e.Id, e.Name())));
+        return Ui.Page(
+            Ui.PageTitle(L("Robotunu ayarla 🎛️", "Tune your robot 🎛️")),
+            Ui.Para(L("Burada değiştirdiğin her şey ekrandaki robotta anında görünür. Dene, beğenmezsen geri al.",
+                "Everything you change here shows on the robot right away. Try things; undo what you don't like.")),
+            Ui.PickerCard(L("Robot boyutu", "Robot size"), L("Robot ve balonu bu oranda büyür", "Scales the robot and its bubble"),
+                new[] { (0.75, L("Küçük (%75)", "Small (75%)")), (1.0, L("Normal (%100)", "Normal (100%)")), (1.3, L("Büyük (%130)", "Large (130%)")), (1.6, L("Çok büyük (%160)", "Extra large (160%)")) },
+                new[] { 0.75, 1.0, 1.3, 1.6 }.OrderBy(v => Math.Abs(v - Prefs.RobotScale)).First(), v => m.SetRobotScale(v), "\uE740"),
+            Ui.PickerCard(L("Efekt", "Effect"), L("Robotun çevresinde: kar, güneş, kod yağmuru, sakura…", "Around the robot: snow, sun, code rain, cherry blossoms…"),
+                effects, Effects.Selected ?? "off", v => Prefs.Costume = v, "\uE790"),
+            Ui.SwitchCard(L("Her zaman üstte", "Always on top"), L("Diğer pencereler robotu örtmesin", "Other windows won't cover the robot"), Prefs.AlwaysOnTop, v => m.SetAlwaysOnTop(v), "\uE718"),
+            Ui.SwitchCard(L("Kilitli", "Locked"), L("Yerinde kalsın, Claude ve ChatGPT pencerelerinin peşinden gitmesin", "Stay put, don't follow the Claude and ChatGPT windows"), Prefs.RobotLocked, v => m.SetLocked(v), "\uE72E"),
+            Ui.SwitchCard(L("Minik kafalar", "Mini heads"), L("Aynı anda çalışan diğer sohbetler robotun yanında görünsün", "Show other running chats next to the robot"), Prefs.MiniHeads, v => Prefs.MiniHeads = v, "\uE716"),
+            Ui.SwitchCard(L("Boştayken laf atsın", "Idle chatter"), L("Arada bir küçük şeyler söyler", "Says little things now and then"), Prefs.IdleChatter, v => Prefs.IdleChatter = v, "\uE8BD"),
+            Ui.Para(L("Hepsi sonra Ayarlar → Genel'de; kıyafet ve efektlerin tamamı Robotun Odası'nda.",
+                "All of this is in Settings → General later; every outfit and effect is in the Robot's Room."), muted: true));
+    }
+
+    /// <summary>Sağ tık menüsünü burada kur: satırları aç kapa, altta menünün alacağı hâl (Mac'te menuStep)</summary>
+    private static UIElement MenuStep(ISettingsHost host)
+    {
+        // Menünün o anki hâli (gerçek menü gibi: çizgiler, Diğer, Ayarlar, Kapat); anahtarlar değişince yalnızca bu yazı yenilenir
+        var preview = Ui.Para("", size: 13);
+        preview.LineHeight = 21;
+        void Update()
+        {
+            var (main, more) = RobotMenu.Current;
+            var lines = new List<string>();
+            foreach (var token in RobotMenu.Normalize(main))
+                lines.Add(token == RobotMenu.Separator ? "──────────────" : RobotMenu.Find(token) is { } row ? row.Emoji + "  " + MenuTitle(row.Title) : token);
+            if (more.Count > 0) lines.Add("🧰  " + MenuTitle(L("Diğer", "More")) + "  ›");
+            lines.Add("──────────────");
+            lines.Add("🚪  " + MenuTitle(L("TelepAIth'i kapat", "Quit TelepAIth")));
+            preview.Text = string.Join("\n", lines);
+        }
+        Update();
+        var shown = RobotMenu.Current.Main;
+        var grid = new UniformGrid { Columns = 2, Margin = new Thickness(0, 4, 0, 4) };
+        foreach (var info in RobotMenu.All.Where(i => i.Id != RobotMenu.SettingsId))
+        {
+            var id = info.Id;
+            var card = Ui.SwitchCard(info.Emoji + "  " + info.Title, null, shown.Contains(id), v =>
+            {
+                RobotMenu.SetShown(id, v);
+                Update();
+            }, null);
+            card.Margin = new Thickness(0, 0, 6, 6);
+            grid.Children.Add(card);
+        }
+        return Ui.Page(
+            Ui.PageTitle(L("Sağ tık menüsü 🖱️", "Right-click menu 🖱️")),
+            Ui.Para(L("Robota sağ tıklayınca açılan menüyü sen kurarsın. Açık olanlar ana menüde, kapalılar \"Diğer\" altında durur. Aç kapa, aşağıda nasıl göründüğüne bak; sonra robota sağ tıklayıp dene.",
+                "You build the menu that opens when you right-click the robot. Rows that are on sit in the main menu, the rest go under \"More\". Flip them, watch the preview below, then right-click the robot to try it.")),
+            grid,
+            Ui.Row(Ui.Button(L("Varsayılana dön", "Reset to default"), () => { RobotMenu.Reset(); Render(host); })),
+            Ui.Section(L("Menün şöyle görünecek", "Your menu will look like this")),
+            preview,
+            Ui.Para(L("Sırayı ve çizgileri sonra Ayarlar → Sağ tık menüsü'nde sürükleyerek değiştirirsin.",
+                "Change the order and dividers later by dragging in Settings → Right-click menu."), muted: true));
     }
 
     /// <summary>Robotun odası: tipler, gizli ödüller, efektler (Mac'te roomStep)</summary>

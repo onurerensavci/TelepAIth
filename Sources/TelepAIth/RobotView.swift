@@ -15,7 +15,7 @@ struct AvatarView: View {
                         health: avatar.health, locked: avatar.locked, minis: avatar.minis, focus: avatar.focus,
                         approval: avatar.approval, pointer: avatar.pointer, extras: avatar.extras,
                         extrasPoppedAt: avatar.extrasPoppedAt, chatList: avatar.chatList, chatScroll: avatar.chatScroll,
-                        usage: avatar.usage, paused: avatar.paused, calm: avatar.calm, fps: avatar.fps, outfit: avatar.outfit)
+                        usage: avatar.usage, paused: avatar.paused, calm: avatar.calm, outfit: avatar.outfit)
                 .id(avatar.current.source)
                 .transition(.scale(scale: 0.4).combined(with: .opacity))
         }
@@ -85,8 +85,6 @@ struct AvatarStage: View {
     /// Sakin çizim: hiçbir şey olmuyorken kafa yeniden çizilmez
     var paused = false
     var calm = CalmState()
-    /// Çizim hızı (kare/sn): hareketli anlarda 30, kendi hâlinde çalışırken 15
-    var fps = Calm.livelyFps
     /// Gardırop: takılı parçalar
     var outfit: [OutfitItem] = []
 
@@ -116,8 +114,7 @@ struct AvatarStage: View {
                            usage: Preferences.usageInList ? usage : [],
                            hoverIndex: { [weak avatar = pointer?.avatar] in avatar?.chatRowIndex(at: NSEvent.mouseLocation) },
                            scroll: chatScroll,
-                           drag: { [weak avatar = pointer?.avatar] in avatar?.rowDrag },
-                           lively: fps >= Calm.livelyFps)
+                           drag: { [weak avatar = pointer?.avatar] in avatar?.rowDrag })
                 .background(GeometryReader { g in
                     Color.clear.preference(key: BubbleFrameKey.self, value: g.frame(in: .named("avatar")))
                 })
@@ -154,14 +151,14 @@ struct AvatarStage: View {
     @ViewBuilder
     private var minisView: some View {
         if Preferences.miniHeads && !minis.isEmpty {
-            MiniHeadsView(minis: minis, lively: fps >= Calm.livelyFps)
+            MiniHeadsView(minis: minis)
                 .padding(.bottom, 14)
                 .transition(.scale.combined(with: .opacity))
         }
     }
 
     private var head: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / fps, paused: paused)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: paused)) { context in
             HeadFigure(model: model,
                        time: context.date.timeIntervalSinceReferenceDate,
                        stillness: calm.stillness(at: context.date.timeIntervalSinceReferenceDate),

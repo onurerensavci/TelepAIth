@@ -55,6 +55,68 @@ struct VisorGlass: View {
     }
 }
 
+/// Gardırop parçasının çizime hazır hâli. Yollar ve boyalar bir kez hazırlanır: eskiden her karede (saniyede 30 kez) her şeklin
+/// yolu metinden yeniden okunuyor, her boya yeniden kuruluyordu; çizimin en pahalı kısmı buydu.
+enum OutfitRender {
+    struct Shape {
+        let path: Path
+        let fill: GraphicsContext.Shading?
+        let stroke: GraphicsContext.Shading?
+        let width: Double
+        let anim: OutfitAnim?
+    }
+
+    private static var cache: [String: [Shape]] = [:]
+    private static var moving: [String: Bool] = [:]
+
+    /// Parçalardan herhangi biri hareketli mi (ponpon, buhar, alev…). Değilse çizim her karede yenilenmez.
+    static func animated(_ items: [OutfitItem]) -> Bool {
+        items.contains { item in
+            if let hit = moving[item.id] { return hit }
+            let value = item.shapes.contains { $0.anim != nil }
+            moving[item.id] = value
+            return value
+        }
+    }
+
+    static func shapes(_ item: OutfitItem, theme rgb: (r: Double, g: Double, b: Double)) -> [Shape] {
+        let key = "\(item.id)|\(Int(rgb.r * 255)),\(Int(rgb.g * 255)),\(Int(rgb.b * 255))"
+        if let hit = cache[key] { return hit }
+        if cache.count > 1500 { cache.removeAll() }
+        func color(_ token: String) -> Color {
+            let c = Outfits.color(token, theme: rgb)
+            return Color(red: c.r, green: c.g, blue: c.b).opacity(c.a)
+        }
+        func shading(_ p: OutfitPaint) -> GraphicsContext.Shading {
+            if let solid = p.color { return .color(color(solid)) }
+            let gradient = Gradient(stops: p.stops.map { Gradient.Stop(color: color($0.color), location: $0.offset) })
+            if let l = p.linear, l.count == 4 {
+                return .linearGradient(gradient, startPoint: CGPoint(x: l[0], y: l[1]), endPoint: CGPoint(x: l[2], y: l[3]))
+            }
+            if let r = p.radial, r.count == 3 {
+                return .radialGradient(gradient, center: CGPoint(x: r[0], y: r[1]), startRadius: 0, endRadius: r[2])
+            }
+            return .color(.clear)
+        }
+        var list: [Shape] = []
+        for s in item.shapes {
+            let path: Path
+            if let d = s.path {
+                path = SVGPath.parse(d)
+            } else if let e = s.ellipse, e.count == 4 {
+                path = Path(ellipseIn: CGRect(x: e[0] - e[2], y: e[1] - e[3], width: e[2] * 2, height: e[3] * 2))
+            } else if let r = s.rect, r.count == 5 {
+                path = Path(roundedRect: CGRect(x: r[0], y: r[1], width: r[2], height: r[3]), cornerRadius: r[4])
+            } else {
+                continue
+            }
+            list.append(Shape(path: path, fill: s.fill.map(shading), stroke: s.stroke.map(shading), width: s.width, anim: s.anim))
+        }
+        cache[key] = list
+        return list
+    }
+}
+
 /// Gardırop parçalarını çizer (100×100 kafa alanı; parçalar dışarı taşabilir: tuval 140×140, 20 nokta kaydırılmış).
 /// Windows'ta RobotView.DrawOutfit ile aynı veri (assets/outfits.json).
 struct OutfitView: View {
@@ -64,25 +126,29 @@ struct OutfitView: View {
     var time: Double = 0.3
 
     var body: some View {
+        // Hareketli parça yoksa saat sabit kalır: çizim değişmediği için SwiftUI her karede yeniden çizmez
+        OutfitCanvas(items: items, theme: theme, time: OutfitRender.animated(items) ? time : 0.3)
+            .equatable()
+            .frame(width: 140, height: 140)
+            .position(x: 50, y: 50)
+            .allowsHitTesting(false)
+    }
+}
+
+struct OutfitCanvas: View, Equatable {
+    let items: [OutfitItem]
+    let theme: NSColor
+    let time: Double
+
+    static func == (a: OutfitCanvas, b: OutfitCanvas) -> Bool {
+        a.time == b.time && a.theme == b.theme && a.items.count == b.items.count && zip(a.items, b.items).allSatisfy { $0.id == $1.id }
+    }
+
+    var body: some View {
         Canvas { ctx, _ in
             ctx.translateBy(x: 20, y: 20)
             let t = theme.usingColorSpace(.sRGB) ?? .systemPurple
             let rgb = (r: Double(t.redComponent), g: Double(t.greenComponent), b: Double(t.blueComponent))
-            func color(_ token: String) -> Color {
-                let c = Outfits.color(token, theme: rgb)
-                return Color(red: c.r, green: c.g, blue: c.b).opacity(c.a)
-            }
-            func shading(_ p: OutfitPaint) -> GraphicsContext.Shading {
-                if let solid = p.color { return .color(color(solid)) }
-                let gradient = Gradient(stops: p.stops.map { Gradient.Stop(color: color($0.color), location: $0.offset) })
-                if let l = p.linear, l.count == 4 {
-                    return .linearGradient(gradient, startPoint: CGPoint(x: l[0], y: l[1]), endPoint: CGPoint(x: l[2], y: l[3]))
-                }
-                if let r = p.radial, r.count == 3 {
-                    return .radialGradient(gradient, center: CGPoint(x: r[0], y: r[1]), startRadius: 0, endRadius: r[2])
-                }
-                return .color(.clear)
-            }
             for item in items {
                 // Baş parçalarında alındaki ışığın yeri boş kalır: delik ışığın yeşil yuvarlağıyla birebir aynı (r 2,5; robotun beyazı görünmez) (Outfits.ledHole)
                 var itemCtx = ctx
@@ -91,17 +157,7 @@ struct OutfitView: View {
                     itemCtx.clip(to: Path(ellipseIn: CGRect(x: h.x - h.r, y: h.y - h.r, width: h.r * 2, height: h.r * 2)),
                                  options: .inverse)
                 }
-                for s in item.shapes {
-                    var path: Path
-                    if let d = s.path {
-                        path = SVGPath.parse(d)
-                    } else if let e = s.ellipse, e.count == 4 {
-                        path = Path(ellipseIn: CGRect(x: e[0] - e[2], y: e[1] - e[3], width: e[2] * 2, height: e[3] * 2))
-                    } else if let r = s.rect, r.count == 5 {
-                        path = Path(roundedRect: CGRect(x: r[0], y: r[1], width: r[2], height: r[3]), cornerRadius: r[4])
-                    } else {
-                        continue
-                    }
+                for s in OutfitRender.shapes(item, theme: rgb) {
                     var c = itemCtx
                     if let anim = s.anim {
                         // Hareket: pivot etrafında dönme/ölçek, kayma, saydamlık
@@ -115,17 +171,13 @@ struct OutfitView: View {
                         c.translateBy(x: -px, y: -py)
                         c.opacity = m.opacity
                     }
-                    if let fill = s.fill { c.fill(path, with: shading(fill), style: FillStyle(eoFill: true)) }
+                    if let fill = s.fill { c.fill(s.path, with: fill, style: FillStyle(eoFill: true)) }
                     if let stroke = s.stroke {
-                        c.stroke(path, with: shading(stroke),
-                                 style: StrokeStyle(lineWidth: s.width, lineCap: .round, lineJoin: .round))
+                        c.stroke(s.path, with: stroke, style: StrokeStyle(lineWidth: s.width, lineCap: .round, lineJoin: .round))
                     }
                 }
             }
         }
-        .frame(width: 140, height: 140)
-        .position(x: 50, y: 50)
-        .allowsHitTesting(false)
     }
 }
 

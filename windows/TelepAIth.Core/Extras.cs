@@ -84,7 +84,7 @@ public static class WeeklyRecap
 /// </summary>
 public static class OnboardingReplay
 {
-    public const string Version = "0.33.0";
+    public const string Version = "0.33.1";
     public static bool Due(bool done, string? seen) => !done || seen != Version;
 }
 

@@ -208,9 +208,6 @@ final class RobotAvatar: ObservableObject {
     /// Sakin çizim: hiçbir şey olmuyorken kafa yeniden çizilmez (paused); calm süzülmenin yumuşakça durmasını taşır
     @Published private(set) var paused = false
     @Published private(set) var calm = CalmState()
-    /// Çizim hızı (kare/sn): hareketli anlarda 30, kendi hâlinde çalışırken 15 (Calm.lively)
-    @Published private(set) var fps = Calm.livelyFps
-    func setFps(_ value: Double) { if fps != value { fps = value } }
     /// Kafa uçuyor ya da sürükleniyor mu
     var isMoving: Bool { isDragging || target != nil }
 

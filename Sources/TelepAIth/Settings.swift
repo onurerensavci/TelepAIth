@@ -481,29 +481,61 @@ struct OnboardingView: View {
     let onFinish: () -> Void
     @State private var step = 0
 
-    private let steps = 7
+    private let steps = 9
 
     var body: some View {
         VStack(spacing: 0) {
+            // Üstte ilerleme: ince çubuk, "Adım 3 / 9" ve Atla
+            VStack(spacing: 6) {
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.secondary.opacity(0.18))
+                        Capsule().fill(Color.accentColor)
+                            .frame(width: g.size.width * CGFloat(step + 1) / CGFloat(steps))
+                            .animation(.easeOut(duration: 0.25), value: step)
+                    }
+                }
+                .frame(height: 4)
+                HStack {
+                    Text(loc("Adım \(step + 1) / \(steps)", "Step \(step + 1) of \(steps)"))
+                        .font(.caption).foregroundColor(.secondary)
+                    Spacer()
+                    if step < steps - 1 {
+                        Button(loc("Atla", "Skip")) { onFinish() }
+                            .buttonStyle(.plain).font(.caption).foregroundColor(.secondary)
+                    }
+                }
+            }
+            .padding(.horizontal, 28)
+            .padding(.top, 14)
+
             Group {
                 switch step {
                 case 0: welcome
                 case 1: notificationsStep
                 case 2: accessibilityStep
                 case 3: connectionsStep
-                case 4: roomStep
-                case 5: shortcutsStep
+                case 4: lookStep
+                case 5: menuStep
+                case 6: roomStep
+                case 7: shortcutsStep
                 default: doneStep
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(28)
+            .padding(.horizontal, 28)
+            .padding(.top, 14)
+            .padding(.bottom, 20)
 
             Divider()
             HStack {
+                // Noktalar: hangi adımda olduğun; tıklayınca o adıma gider
                 HStack(spacing: 6) {
                     ForEach(0..<steps, id: \.self) { i in
-                        Circle().fill(i == step ? Color.accentColor : Color.secondary.opacity(0.3)).frame(width: 7, height: 7)
+                        Circle().fill(i == step ? Color.accentColor : Color.secondary.opacity(0.3))
+                            .frame(width: i == step ? 9 : 7, height: i == step ? 9 : 7)
+                            .contentShape(Rectangle().inset(by: -3))
+                            .onTapGesture { step = i }
                     }
                 }
                 Spacer()
@@ -520,7 +552,107 @@ struct OnboardingView: View {
             }
             .padding(16)
         }
-        .frame(width: 560, height: 480)
+        .frame(width: 600, height: 560)
+    }
+
+    /// Robotunu ayarla: boyut, efekt, davranış. Her değişiklik ekrandaki robotta anında görünür.
+    private var lookStep: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            title(loc("Robotunu ayarla 🎛️", "Tune your robot 🎛️"))
+            para(loc("Burada değiştirdiğin her şey ekrandaki robotta anında görünür. Dene, beğenmezsen geri al.",
+                     "Everything you change here shows on the robot right away. Try things; undo what you don't like."))
+            Picker(loc("Boyut", "Size"), selection: Binding(get: { Preferences.robotScale }, set: { value in
+                model.host?.setRobotScale(value)
+                model.changed()
+            })) {
+                ForEach(Layout.scaleOptions, id: \.0) { option in Text(loc(option.1, option.2)).tag(option.0) }
+            }
+            .pickerStyle(.segmented)
+            .padding(.top, 4)
+            Picker(loc("Efekt", "Effect"), selection: Binding(get: { Effects.selected ?? "off" }, set: { value in
+                Preferences.costume = value
+                model.changed()
+            })) {
+                Text(loc("Kapalı", "Off")).tag("off")
+                ForEach(Effects.all) { fx in Text(fx.name).tag(fx.id) }
+            }
+            .frame(maxWidth: 320)
+            Divider().padding(.vertical, 2)
+            Toggle(loc("Her zaman üstte: diğer pencereler robotu örtmesin", "Always on top: other windows won't cover the robot"),
+                   isOn: model.toggle({ Preferences.alwaysOnTop }, { model.host?.setAlwaysOnTop($0) }))
+            Toggle(loc("Kilitli: yerinde kalsın, Claude ve ChatGPT pencerelerinin peşinden gitmesin", "Locked: stay put, don't follow the Claude and ChatGPT windows"),
+                   isOn: model.toggle({ model.host?.robotLocked ?? false }, { model.host?.setRobotLocked($0) }))
+            Toggle(loc("Minik kafalar: aynı anda çalışan diğer sohbetler robotun yanında görünsün", "Mini heads: show other running chats next to the robot"),
+                   isOn: model.toggle({ Preferences.miniHeads }, { Preferences.miniHeads = $0 }))
+            Toggle(loc("Boştayken arada bir laf atsın", "Say little things when idle"),
+                   isOn: model.toggle({ Preferences.idleChatter }, { Preferences.idleChatter = $0 }))
+            Spacer(minLength: 0)
+            para(loc("Hepsi sonra Ayarlar → Genel'de; kıyafet ve efektlerin tamamı Robotun Odası'nda.",
+                     "All of this is in Settings → General later; every outfit and effect is in the Robot's Room."))
+                .font(.callout)
+        }
+    }
+
+    /// Sağ tık menüsünü burada kur: solda satırları aç kapa, sağda menünün alacağı hâl
+    private var menuStep: some View {
+        let layout = RobotMenu.current()
+        return VStack(alignment: .leading, spacing: 9) {
+            title(loc("Sağ tık menüsü 🖱️", "Right-click menu 🖱️"))
+            para(loc("Robota sağ tıklayınca açılan menüyü sen kurarsın. Açık olanlar ana menüde, kapalılar \"Diğer\" altında durur. Aç kapa, sağda nasıl göründüğüne bak; sonra robota sağ tıklayıp dene.",
+                     "You build the menu that opens when you right-click the robot. Rows that are on sit in the main menu, the rest go under \"More\". Flip them, watch the preview on the right, then right-click the robot to try it."))
+            HStack(alignment: .top, spacing: 18) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(RobotMenu.all.filter { $0.id != RobotMenu.settingsID }, id: \.id) { item in
+                            Toggle(item.emoji + "  " + item.title,
+                                   isOn: model.toggle({ RobotMenu.current().main.contains(item.id) }, { RobotMenu.setShown(item.id, $0) }))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.trailing, 6)
+                }
+                menuPreview(layout)
+            }
+            .padding(.top, 2)
+            HStack(spacing: 10) {
+                Button(loc("Varsayılana dön", "Reset to default")) {
+                    RobotMenu.reset()
+                    model.changed()
+                }
+                Text(loc("Sırayı ve çizgileri sonra Ayarlar → Sağ tık menüsü'nde sürükleyerek değiştirirsin.",
+                         "Change the order and dividers later by dragging in Settings → Right-click menu."))
+                    .font(.callout).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// Menünün o anki hâli (gerçek menü gibi: çizgiler, Diğer, Ayarlar, Kapat)
+    private func menuPreview(_ layout: (main: [String], more: [String])) -> some View {
+        let rows = RobotMenu.normalize(layout.main)
+        return VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { entry in
+                if entry.element == RobotMenu.separator {
+                    Divider()
+                } else if let info = RobotMenu.find(entry.element) {
+                    Text(info.emoji + "  " + menuTitle(info.title)).font(.system(size: 12)).lineLimit(1)
+                }
+            }
+            if !layout.more.isEmpty {
+                HStack {
+                    Text("🧰  " + menuTitle(loc("Diğer", "More"))).font(.system(size: 12))
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundColor(.secondary)
+                }
+            }
+            Divider()
+            Text("🚪  " + menuTitle(loc("TelepAIth'i kapat", "Quit TelepAIth"))).font(.system(size: 12))
+        }
+        .padding(11)
+        .frame(width: 232, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: .controlBackgroundColor))
+            .shadow(color: Color.black.opacity(0.22), radius: 9, x: 0, y: 3))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.secondary.opacity(0.25)))
+        .animation(.easeOut(duration: 0.18), value: rows)
     }
 
     private func title(_ text: String) -> some View {
@@ -550,9 +682,17 @@ struct OnboardingView: View {
                              "A little robot in your screen corner tells you what Claude and GPT are doing."))
                 }
             }
-            para(loc("Birkaç adımda izinleri ve bağlantıları kuralım. Hepsini sonra Ayarlar'dan değiştirebilirsin.",
-                     "Let's set up permissions and connections in a few steps. You can change all of it later in Settings."))
+            para(loc("Birkaç adımda izinleri ve bağlantıları kuralım, robotu ve sağ tık menüsünü sana göre ayarlayalım. Hepsini sonra Ayarlar'dan değiştirebilirsin.",
+                     "In a few steps we'll set up permissions and connections, then tune the robot and its right-click menu for you. You can change all of it later in Settings."))
                 .padding(.top, 8)
+            VStack(alignment: .leading, spacing: 9) {
+                tip("bell.badge", loc("Bildirimler ve ses: iş bitince ya da seni bekleyince haber", "Notifications and sound: hear when a task finishes or needs you"))
+                tip("link", loc("Bağlantılar: Claude, ChatGPT, Claude Code ve Codex", "Connections: Claude, ChatGPT, Claude Code and Codex"))
+                tip("slider.horizontal.3", loc("Robotunu ayarla: boyut, efekt, davranış", "Tune your robot: size, effect, behaviour"))
+                tip("contextualmenu.and.cursorarrow", loc("Sağ tık menüsünü kendin kur", "Build your own right-click menu"))
+                tip("tshirt", loc("Robotun odası ve kısayollar", "The robot's room and shortcuts"))
+            }
+            .padding(.top, 10)
         }
     }
 
@@ -602,8 +742,6 @@ struct OnboardingView: View {
                                     "A weekly recap on Monday morning; line counts while Claude Code edits (+12 −3)."))
                 tip("arrow.down.circle", loc("İstersen güncellemeleri kendim kurarım: Ayarlar → Genel → Güncellemeleri otomatik kur.",
                                              "I can install updates myself: Settings → General → Install updates automatically."))
-                tip("filemenu.and.selection", loc("Sağ tık menüsünü sonra istediğin gibi düzenlersin: Ayarlar → Sağ tık menüsü.",
-                                                  "Arrange the right-click menu later however you like: Settings → Right-click menu."))
             }
             Spacer(minLength: 0)
         }
@@ -712,7 +850,7 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
     func show(host: SettingsHost) {
         if window == nil {
             let model = SettingsModel(host: host)
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 480),
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 560),
                              styleMask: [.titled, .closable],
                              backing: .buffered, defer: false)
             w.title = AppInfo.name

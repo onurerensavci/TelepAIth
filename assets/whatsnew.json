@@ -1,5 +1,26 @@
 [
  {
+  "version": "0.33.1",
+  "tr": [
+   "Robot yine saniyede 30 kare akıyor: 15 kare kuralı kalktı",
+   "İşlemci artık kare sayısından değil, karenin maliyetinden kısılıyor: kıyafet parçalarının yolları ve boyaları her karede yeniden hazırlanmak yerine bir kez hazırlanıp saklanıyor",
+   "Hareketsiz kıyafet parçaları her karede yeniden çizilmiyor; robot boştayken sohbet listesi açık olsa da çizim duruyor (Mac)",
+   "Kurulum sihirbazı yenilendi: üstte ilerleme çubuğu, tıklanabilir adımlar ve Atla",
+   "Yeni adım \"Robotunu ayarla\": boyut, efekt ve davranış; değişiklik robotta anında görünür",
+   "Yeni adım \"Sağ tık menüsü\": satırları aç kapa, menünün nasıl görüneceğini canlı önizlemede gör",
+   "Yenilenen sihirbaz bu sürüme güncelleyen herkese bir kez gösteriliyor"
+  ],
+  "en": [
+   "The robot runs at 30 frames a second again: the 15-frame rule is gone",
+   "CPU is now saved on the cost of each frame, not on the frame count: outfit paths and paints are prepared once and kept instead of being rebuilt every frame",
+   "Outfit pieces that don't move are no longer redrawn every frame; when the robot is idle, drawing stops even with the chat list open (Mac)",
+   "The setup assistant is refreshed: a progress bar on top, clickable steps and Skip",
+   "New step \"Tune your robot\": size, effect and behaviour; changes show on the robot right away",
+   "New step \"Right-click menu\": flip rows on and off and watch a live preview of the menu",
+   "The refreshed assistant is shown once to everyone who updates to this version"
+  ]
+ },
+ {
   "version": "0.33.0",
   "tr": [
    "Daha az işlemci: robot kendi hâlinde çalışırken saniyede 30 yerine 15 kare çiziliyor; bir şey olunca (durum ya da balon değişince, imleç yaklaşınca, robot taşınınca) yine 30'a çıkıyor",

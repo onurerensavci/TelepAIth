@@ -375,16 +375,6 @@ enum Calm {
     static func paused(calm: Bool, since: Double, time: Double) -> Bool {
         calm && time - since >= settle && !inBlink(time)
     }
-
-    /// Çizim hızı (kare/sn): hareketli anlarda 30, robot kendi hâlinde çalışırken 15. İşlemciyi en çok bu belirler.
-    static let livelyFps = 30.0
-    static let steadyFps = 15.0
-
-    /// Hareketli an mı: kafa uçuyor/sürükleniyor, robot heyecanlı (ruh hâli, kutlama, onay sorusu), imleç az önce robotun
-    /// yakınında oynadı, durum ya da balon az önce değişti. Değilse 15 kare yeter.
-    static func lively(moving: Bool, excited: Bool, sincePointer: Double, sinceState: Double, sinceBubble: Double) -> Bool {
-        moving || excited || sincePointer < 2 || sinceState < 2 || sinceBubble < 1.5
-    }
 }
 
 /// Sakin çizim durumu (robot penceresi bunu kafanın çizimine verir).
