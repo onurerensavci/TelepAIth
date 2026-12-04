@@ -45,6 +45,14 @@ final class RobotManager {
     let insights = Insights()
     // Sakin çizim
     private var pointerMovedAt = 0.0
+    /// Çizim hızı için: imlecin robotun yakınında oynadığı, durumun ve balonun değiştiği son anlar; hareketli an mı
+    private var pointerNearAt = 0.0
+    private var stateChangedAt = 0.0
+    private var bubbleChangedAt = 0.0
+    private var lastStateKey = ""
+    private var lastBubble: String?
+    private var lively = true
+    private var tickIndex = 0
     private var lastMouse = CGPoint.zero
 
     var onChange: (() -> Void)?
@@ -762,6 +770,10 @@ final class RobotManager {
     // MARK: - Döngü
 
     private func tick() {
+        // Zamanlayıcı 30 Hz; kendi hâlinde çalışırken iki tıktan biri, dururken üçte biri işlenir (işlemciyi boşa yormasın)
+        tickIndex &+= 1
+        let every = avatar?.paused == true ? 3 : (lively ? 1 : 2)
+        if tickIndex % every != 0 { return }
         let now = CACurrentMediaTime()
         let dt = CGFloat(Swift.min(0.1, now - lastTick))
         lastTick = now
@@ -893,8 +905,21 @@ final class RobotManager {
             let dx = mouse.x - avatar.head.x, dy = mouse.y - avatar.head.y
             let reach = 900 * avatar.scale
             if dx * dx + dy * dy < reach * reach { pointerMovedAt = time }
+            let near = 280 * avatar.scale
+            if dx * dx + dy * dy < near * near { pointerNearAt = time }
         }
         let m = avatar.current
+        // Çizim hızı: bir şey olurken 30 kare, robot kendi hâlinde çalışırken 15 (Windows'ta UpdateCalm, aynı kural)
+        let stateKey = "\(m.source)/\(m.state)"
+        if stateKey != lastStateKey { lastStateKey = stateKey; stateChangedAt = time }
+        if m.bubbleText != lastBubble { lastBubble = m.bubbleText; bubbleChangedAt = time }
+        let celebrating = m.celebrateStart.map { date.timeIntervalSince($0) <= 3 } ?? false
+        lively = Calm.lively(moving: avatar.isMoving || avatar.peeking,
+                             excited: m.mood != nil || celebrating || avatar.approval != nil || avatar.rowDrag != nil,
+                             sincePointer: time - pointerNearAt,
+                             sinceState: Swift.min(time - stateChangedAt, date.timeIntervalSince(avatar.currentSince)),
+                             sinceBubble: time - bubbleChangedAt)
+        avatar.setFps(lively ? Calm.livelyFps : Calm.steadyFps)
         let restingStates: [RobotState] = [.idle, .sleeping, .done]
         var calmNow = restingStates.contains(m.state)
         calmNow = calmNow && m.mood == nil && m.bubbleText == nil && m.eyeGlyph(at: date) == nil && m.quotaLeft == nil

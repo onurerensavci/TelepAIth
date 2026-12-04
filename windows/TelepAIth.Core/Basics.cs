@@ -321,6 +321,8 @@ public static class Prefs
     public static string? RobotMenu { get => GetString("robotMenu") is { Length: > 0 } s ? s : null; set => Set("robotMenu", value ?? ""); }
     public static int DailySummaryHour { get => (int)GetDouble("dailySummaryHour", 18); set => Set("dailySummaryHour", value); }
     public static bool OnboardingDone { get => GetBool("onboardingDone", false); set => Set("onboardingDone", value); }
+    /// <summary>Kurulum sihirbazının en son gösterildiği "yeniden gösterme" sürümü (OnboardingReplay)</summary>
+    public static string? OnboardingReplaySeen { get => GetString("onboardingReplaySeen") is { Length: > 0 } v ? v : null; set => Set("onboardingReplaySeen", value ?? ""); }
     /// <summary>En son çalışan sürüm (güncellemeden sonra yeniliği söylemek için)</summary>
     public static string? LastRunVersion { get => GetString("lastRunVersion") is { Length: > 0 } v ? v : null; set => Set("lastRunVersion", value ?? ""); }
     public static bool StartWithWindows { get => GetBool("startWithWindows", true); set => Set("startWithWindows", value); }

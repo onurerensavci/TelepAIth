@@ -75,6 +75,13 @@ enum WeeklyRecap {
 /// Robotun sağ tık menüsü: ana menüdeki satırlar ve çizgiler, sırasıyla; işaretsizler "Diğer"in içinde.
 /// Ayarlar → Sağ tık menüsü'nden ve kurulum sihirbazında sürükle-bırakla düzenlenir.
 /// "-" bir çizgi, "settings" Ayarlar satırı (her zaman menüde, yeri değişebilir). Güncelle (varsa) en üstte. (Windows'ta RobotMenu)
+/// Kurulum sihirbazının bir kez yeniden gösterilmesi: `version` sürümüne (ya da sonrasına) güncelleyen herkes sihirbazı bir kez
+/// daha görür; yeni kuranlar zaten görür. seen: sihirbazın en son gösterildiği "yeniden gösterme" sürümü. (Windows'ta OnboardingReplay)
+enum OnboardingReplay {
+    static let version = "0.33.0"
+    static func due(done: Bool, seen: String?) -> Bool { !done || seen != version }
+}
+
 enum RobotMenu {
     struct Item {
         let id: String

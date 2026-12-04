@@ -179,6 +179,14 @@ public static partial class Tests
         A.Eq("Merhaba dünya.", RobotModel.NarratorTitle("Merhaba dünya."));
     }
 
+    public static void OnboardingReplayOnce()
+    {
+        // Yeni kuran görür; 0.33.0'a güncelleyen (sihirbazı daha önce bitirmiş) bir kez daha görür; sonra bir daha çıkmaz
+        A.True(OnboardingReplay.Due(false, null));
+        A.True(OnboardingReplay.Due(true, null));
+        A.True(!OnboardingReplay.Due(true, OnboardingReplay.Version));
+    }
+
     public static void MenuTitlesCapitalized()
     {
         Lang.Set(Language.Tr);

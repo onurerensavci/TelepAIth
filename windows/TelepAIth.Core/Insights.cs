@@ -368,4 +368,14 @@ public static class Calm
     /// <summary>Çizim durabilir mi: dingin, yerleşmiş ve göz kırpma anında değil.</summary>
     public static bool Paused(bool calm, double since, double time) =>
         calm && time - since >= Settle && !InBlink(time);
+
+    /// <summary>Çizim hızı (kare/sn): hareketli anlarda 30, robot kendi hâlinde çalışırken 15. İşlemciyi en çok bu belirler.</summary>
+    public const double LivelyFps = 30, SteadyFps = 15;
+
+    /// <summary>
+    /// Hareketli an mı: kafa uçuyor/sürükleniyor, robot heyecanlı (ruh hâli, kutlama, onay sorusu), imleç az önce robotun
+    /// yakınında oynadı, durum ya da balon az önce değişti. Değilse 15 kare yeter.
+    /// </summary>
+    public static bool Lively(bool moving, bool excited, double sincePointer, double sinceState, double sinceBubble) =>
+        moving || excited || sincePointer < 2 || sinceState < 2 || sinceBubble < 1.5;
 }

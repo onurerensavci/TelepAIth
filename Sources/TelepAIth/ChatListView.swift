@@ -20,6 +20,8 @@ struct ChatListBubble: View {
     var scroll = 0
     /// Sürüklenen satır ("kaynak/oturum") ve ne kadar kaydığı: biten sohbet yana sürüklenip bırakılınca listeden çıkar
     var drag: () -> RobotAvatar.RowDrag? = { nil }
+    /// İmleç yakındayken ya da bir şey olurken sık (20 kare), yoksa seyrek (10 kare) çizilir
+    var lively = true
 
     /// Aynı anda görünen satır sayısı; fazlası balonun içinde kaydırılır
     static let maxRows = 6
@@ -43,7 +45,7 @@ struct ChatListBubble: View {
 
     private var card: some View {
         // Fare üstündeki satırı izlemek ve çalışan sohbetin dönen simgesi için kendi saati
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: false)) { context in
+        TimelineView(.animation(minimumInterval: lively ? 1.0 / 20.0 : 1.0 / 10.0, paused: false)) { context in
             cardContent(hover: hoverIndex(), drag: drag(), time: context.date.timeIntervalSinceReferenceDate)
         }
     }

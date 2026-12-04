@@ -78,6 +78,16 @@ public static class WeeklyRecap
 /// Ayarlar → Sağ tık menüsü'nden ve kurulum sihirbazında sürükle-bırakla düzenlenir.
 /// "-" bir çizgi, "settings" Ayarlar satırı (her zaman menüde, yeri değişebilir). Güncelle (varsa) en üstte. (Mac'te RobotMenu)
 /// </summary>
+/// <summary>
+/// Kurulum sihirbazının bir kez yeniden gösterilmesi: Version sürümüne (ya da sonrasına) güncelleyen herkes sihirbazı bir kez
+/// daha görür; yeni kuranlar zaten görür. seen: sihirbazın en son gösterildiği "yeniden gösterme" sürümü. (Mac'te OnboardingReplay)
+/// </summary>
+public static class OnboardingReplay
+{
+    public const string Version = "0.33.0";
+    public static bool Due(bool done, string? seen) => !done || seen != Version;
+}
+
 public static class RobotMenu
 {
     public sealed record Item(string Id, string Emoji, string Glyph, string Tr, string En, int Group, bool DefaultMain)

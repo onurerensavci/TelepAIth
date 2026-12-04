@@ -208,6 +208,9 @@ final class RobotAvatar: ObservableObject {
     /// Sakin çizim: hiçbir şey olmuyorken kafa yeniden çizilmez (paused); calm süzülmenin yumuşakça durmasını taşır
     @Published private(set) var paused = false
     @Published private(set) var calm = CalmState()
+    /// Çizim hızı (kare/sn): hareketli anlarda 30, kendi hâlinde çalışırken 15 (Calm.lively)
+    @Published private(set) var fps = Calm.livelyFps
+    func setFps(_ value: Double) { if fps != value { fps = value } }
     /// Kafa uçuyor ya da sürükleniyor mu
     var isMoving: Bool { isDragging || target != nil }
 
@@ -786,6 +789,9 @@ final class AvatarWindowController: NSObject {
             moreItem.submenu = more
             menu.addItem(moreItem)
         }
+        // En altta her zaman: uygulamayı kapat
+        menu.addItem(.separator())
+        menu.addItem(menuItem("🚪 " + loc("\(AppInfo.name)'i kapat", "Quit \(AppInfo.name)"), #selector(quitAction)))
         applyMenuTitles(menu)
         NSMenu.popUpContextMenu(menu, with: event, for: host)
     }
@@ -831,6 +837,7 @@ final class AvatarWindowController: NSObject {
     }
 
     @objc private func updateAction() { onUpdate?() }
+    @objc private func quitAction() { NSApp.terminate(nil) }
     @objc private func newClaudeAction() { onNewChat?("claude") }
     @objc private func newGPTAction() { onNewChat?("gpt") }
     @objc private func newClaudeCodeAction() { onNewChat?("code") }

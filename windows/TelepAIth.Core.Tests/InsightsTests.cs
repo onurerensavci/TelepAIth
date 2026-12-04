@@ -214,6 +214,11 @@ public static partial class Tests
         A.True(!Calm.InBlink(2.0));
         A.True(!Calm.Paused(true, 100, 100.3));          // daha yerleşmedi
         A.True(Calm.Paused(true, 100, 102.0));
+        // Çizim hızı: kendi hâlinde çalışırken 15 kare, bir şey olunca 30
+        A.True(!Calm.Lively(false, false, 10, 10, 10));
+        A.True(Calm.Lively(true, false, 10, 10, 10) && Calm.Lively(false, true, 10, 10, 10));
+        A.True(Calm.Lively(false, false, 1, 10, 10) && Calm.Lively(false, false, 10, 1.5, 10) && Calm.Lively(false, false, 10, 10, 1));
+        A.True(Calm.SteadyFps < Calm.LivelyFps);
         A.True(!Calm.Paused(false, 100, 102.0));
         A.Eq(1.0, Calm.Stillness(true, 100, 101, 0));
         A.Eq(0.0, Calm.Stillness(false, 100, 101, 1));

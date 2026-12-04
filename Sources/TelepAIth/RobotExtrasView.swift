@@ -26,9 +26,10 @@ struct QuotaRing: View {
 
 struct MiniHeadsView: View {
     let minis: [RobotModel.MiniSession]
+    var lively = true
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 15.0, paused: false)) { context in
+        TimelineView(.animation(minimumInterval: lively ? 1.0 / 15.0 : 1.0 / 8.0, paused: false)) { context in
             let time = context.date.timeIntervalSinceReferenceDate
             HStack(spacing: 4) {
                 ForEach(Array(minis.prefix(4).enumerated()), id: \.element.id) { index, mini in

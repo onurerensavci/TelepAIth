@@ -158,6 +158,12 @@ final class RoomTests: XCTestCase {
         XCTAssertEqual(RobotModel.narratorTitle("Merhaba dünya."), "Merhaba dünya.")
     }
 
+    func testOnboardingReplayOnce() {
+        XCTAssertTrue(OnboardingReplay.due(done: false, seen: nil))
+        XCTAssertTrue(OnboardingReplay.due(done: true, seen: nil))
+        XCTAssertFalse(OnboardingReplay.due(done: true, seen: OnboardingReplay.version))
+    }
+
     func testMenuTitlesCapitalized() {
         XCTAssertEqual(menuTitle("Robotun odası…"), "Robotun Odası")
         XCTAssertEqual(menuTitle("Güncellemeleri denetle…"), "Güncellemeleri Denetle")

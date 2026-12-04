@@ -81,8 +81,9 @@ final class AppController: NSObject {
         if UsageLine.isConnected { try? UsageLine.connect() }
         rebuildMenu()
 
-        // İlk açılışta kurulum sihirbazı
-        if !Preferences.onboardingDone {
+        // İlk açılışta kurulum sihirbazı; ayrıca OnboardingReplay sürümüne güncelleyen herkese bir kez daha
+        if OnboardingReplay.due(done: Preferences.onboardingDone, seen: Preferences.onboardingReplaySeen) {
+            Preferences.onboardingReplaySeen = OnboardingReplay.version
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
                 guard let self = self else { return }
                 OnboardingWindow.shared.show(host: self)

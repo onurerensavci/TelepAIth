@@ -310,6 +310,12 @@ enum Preferences {
         set { defaults.set(newValue, forKey: "onboardingDone") }
     }
 
+    /// Kurulum sihirbazının en son gösterildiği "yeniden gösterme" sürümü (OnboardingReplay)
+    static var onboardingReplaySeen: String? {
+        get { defaults.string(forKey: "onboardingReplaySeen") }
+        set { defaults.set(newValue, forKey: "onboardingReplaySeen") }
+    }
+
     /// Açılışta ekrana konacak robotlar.
     static var knownSources: [String] {
         get { defaults.stringArray(forKey: "knownSources") ?? ["claude"] }

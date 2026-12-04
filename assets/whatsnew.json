@@ -1,5 +1,20 @@
 [
  {
+  "version": "0.33.0",
+  "tr": [
+   "Daha az işlemci: robot kendi hâlinde çalışırken saniyede 30 yerine 15 kare çiziliyor; bir şey olunca (durum ya da balon değişince, imleç yaklaşınca, robot taşınınca) yine 30'a çıkıyor",
+   "Sohbet listesi ve minik kafalar da kimse bakmıyorken daha seyrek çiziliyor; arka plandaki zamanlayıcı yarı hızda çalışıyor",
+   "Sağ tık menüsünün en altına \"TelepAIth'i kapat\" geldi",
+   "Kurulum sihirbazı bu sürüme güncelleyen herkese bir kez daha gösteriliyor"
+  ],
+  "en": [
+   "Less CPU: while the robot is simply working it draws 15 frames a second instead of 30; when something happens (state or bubble changes, the pointer comes near, the robot moves) it goes back to 30",
+   "The chat list and mini heads also draw less often when nobody is looking; the background timer runs at half speed",
+   "\"Quit TelepAIth\" is now at the bottom of the right-click menu",
+   "The setup assistant is shown once more to everyone who updates to this version"
+  ]
+ },
+ {
   "version": "0.32.2",
   "tr": [
    "Robotun konuşmalarında noktalama düzeldi: Anlatıcı cümleleri büyük harfle başlıyor ve noktayla bitiyor",

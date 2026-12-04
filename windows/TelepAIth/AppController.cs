@@ -64,12 +64,16 @@ internal sealed class AppController : ISettingsHost
         if (Installer.IsInstalledCopy && Prefs.StartWithWindows && !Installer.AutostartEnabled) Installer.SetAutostart(true);
         Changed();
 
-        if (!Prefs.OnboardingDone)
+        // İlk açılışta kurulum sihirbazı; ayrıca OnboardingReplay sürümüne güncelleyen herkese bir kez daha
+        if (OnboardingReplay.Due(Prefs.OnboardingDone, Prefs.OnboardingReplaySeen))
+        {
+            Prefs.OnboardingReplaySeen = OnboardingReplay.Version;
             Application.Current.Dispatcher.BeginInvoke(async () =>
             {
                 await Task.Delay(1000);
                 OnboardingWindow.Show(this);
             });
+        }
     }
 
     public void Stop()
@@ -232,6 +236,9 @@ internal sealed class AppController : ISettingsHost
             lastGroup = info.Group;
         }
         if (moreEntries.Count > 0) entries.Add(new MenuEntry(L("Diğer", "More"), Emoji: "🧰", Children: moreEntries));
+        // En altta her zaman: uygulamayı kapat
+        entries.Add(null);
+        entries.Add(new MenuEntry(L("TelepAIth'i kapat", "Quit TelepAIth"), () => Application.Current.Shutdown(), Emoji: "🚪"));
         // En üstte: robotun şu an gösterdiği AI ve ne yaptığı
         if (current != null)
         {
