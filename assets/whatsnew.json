@@ -1,5 +1,16 @@
 [
  {
+  "version": "0.33.2",
+  "tr": [
+   "Windows: sağ tık ve tepsi menüsündeki simgeler artık gerçek, renkli emoji (balondakilerle aynı çizim)",
+   "Windows: açık olan seçeneklerde emoji yerinde kalıyor, onay işareti satırın sağına geçti"
+  ],
+  "en": [
+   "Windows: icons in the right-click and tray menus are now real colour emoji (drawn the same way as in the bubble)",
+   "Windows: options that are on keep their emoji; the check mark moved to the right of the row"
+  ]
+ },
+ {
   "version": "0.33.1",
   "tr": [
    "Balondaki her cümle artık noktalamayla bitiyor (\"Arkada çalışıyor.\"); zaten \"!\", \"?\", \"…\" ya da emojiyle bitenlere dokunulmuyor",

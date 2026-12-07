@@ -331,6 +331,10 @@ internal sealed class AppController : ISettingsHost
 
     private static FrameworkElement ColorEmoji(string emoji)
     {
+        // Önce Windows'un kendi renkli emoji çizimi (Emoji.Image, Direct2D; balondaki emojilerle aynı). Emoji.Wpf menüde tek renk
+        // çiziyordu; o ve yazı tipi yalnızca yedek.
+        if (Emoji.Image(emoji, 18, 2.0) is { } img)
+            return new System.Windows.Controls.Image { Source = img, Width = 18, Height = 18, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
         try
         {
             return EmojiWpfBlock(emoji);

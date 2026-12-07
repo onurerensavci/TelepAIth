@@ -175,8 +175,8 @@ internal static class Theme
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
               <ContentPresenter x:Name="IconBox" Grid.Column="0" ContentSource="Icon" VerticalAlignment="Center" HorizontalAlignment="Left"/>
-              <TextBlock x:Name="Check" Grid.Column="0" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
-                         VerticalAlignment="Center" HorizontalAlignment="Left" Foreground="{DynamicResource Accent}" Visibility="Collapsed"/>
+              <TextBlock x:Name="Check" Grid.Column="2" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                         VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{DynamicResource Accent}" Visibility="Collapsed"/>
               <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="False" VerticalAlignment="Center" Margin="0,6,18,6"/>
               <TextBlock x:Name="Arrow" Grid.Column="2" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10"
                          VerticalAlignment="Center" Foreground="{DynamicResource SubText}" Visibility="Collapsed"/>
@@ -192,7 +192,6 @@ internal static class Theme
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
-              <Setter TargetName="IconBox" Property="Visibility" Value="Hidden"/>
             </Trigger>
             <Trigger Property="HasItems" Value="True">
               <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
