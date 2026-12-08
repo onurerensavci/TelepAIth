@@ -248,7 +248,18 @@ public static partial class Tests
         var (rmMain, rmMore) = RobotMenu.Parse(null);
         A.Eq("lock", rmMain[0]);
         A.Eq("settings", rmMain[^1]);
-        A.Eq("-", rmMain[4]);
+        A.Eq("screen", rmMain[4]);
+        A.Eq("-", rmMain[5]);
+        // Yeni "Ekran" satırı eski kayıtlarda kendi grubunun (Kilitle… Her zaman üstte) arkasına gelir
+        var withScreen = RobotMenu.Parse("2|lock,mute,focus,ontop,-,room,-,settings|lock,mute,focus,ontop,room,settings").Main;
+        A.Eq(withScreen.IndexOf("ontop") + 1, withScreen.IndexOf("screen"));
+        // Ekran sabitleme: 1 ana ekran, sonra soldan sağa; olmayan numara otomatik
+        var screens = new List<(double X, bool Primary)> { (1920, false), (0, true), (-1440, false) };
+        A.True(ScreenPin.Order(screens).SequenceEqual(new[] { 1, 2, 0 }), "ana ekran önce, sonra soldan sağa");
+        A.Eq(1, ScreenPin.Pinned(1, screens));
+        A.Eq(0, ScreenPin.Pinned(3, screens));
+        A.True(ScreenPin.Pinned(0, screens) == null && ScreenPin.Pinned(4, screens) == null, "otomatik ya da ekran yok");
+        A.Eq(2, ScreenPin.Number(2, screens));
         A.True(rmMore.SequenceEqual(new[] { "history", "diagnostics", "bug", "whatsnew", "hide" }), string.Join(",", rmMore));
         A.True(RobotMenu.Parse("2|lock,-,settings|lock,mute,settings").More.Contains("whatsnew"), "yeni Diğer satırı Diğer'e");
         // Neler yeni: maddenin başındaki emoji ayrılır

@@ -335,6 +335,8 @@ public static class Prefs
 
     // Robotun yeri
     public static string? AvatarCorner { get => GetString("avatarCorner"); set => Set("avatarCorner", value); }
+    /// <summary>Ekran sabitleme: 0 otomatik, 1, 2…: o ekrandan çıkmaz (ScreenPin)</summary>
+    public static int PinnedScreen { get => (int)GetDouble("pinnedScreen", 0); set => Set("pinnedScreen", (double)value); }
     public static string? AvatarScreen { get => GetString("avatarScreen"); set => Set("avatarScreen", value); }
     public static double AvatarX { get => GetDouble("avatarX", double.NaN); set => Set("avatarX", value); }
     public static double AvatarY { get => GetDouble("avatarY", double.NaN); set => Set("avatarY", value); }

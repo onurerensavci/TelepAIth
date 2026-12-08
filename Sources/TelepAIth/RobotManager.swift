@@ -421,6 +421,12 @@ final class RobotManager {
         onChange?()
     }
 
+    /// Ekran sabitleme (Ayarlar'dan): robotun sözü ve yeri, sonra sohbet penceresine göre yeniden yerleşir
+    func setPinnedScreen(_ n: Int) {
+        window?.setPinnedScreen(n)
+        followSettingChanged()
+    }
+
     /// Menüden kilitle/aç
     func setLocked(_ value: Bool) {
         avatar?.setLocked(value)

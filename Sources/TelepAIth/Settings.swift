@@ -10,6 +10,8 @@ protocol SettingsHost: AnyObject {
     var watcherStatus: [String: String] { get }
     func setRobotLocked(_ value: Bool)
     func setAlwaysOnTop(_ value: Bool)
+    /// Ekran sabitleme: 0 otomatik, 1, 2…: o ekran
+    func setPinnedScreen(_ n: Int)
     func setRobotScale(_ value: Double)
     func followSettingChanged()
     func setWatchApps(_ value: Bool)
@@ -197,6 +199,19 @@ struct SettingsView: View {
                                                                                   { model.host?.robotVisible = $0 }))
                 Toggle(loc("Her zaman üstte", "Always on top"), isOn: model.toggle({ Preferences.alwaysOnTop },
                                                                                   { model.host?.setAlwaysOnTop($0) }))
+                if NSScreen.screens.count > 1 || Preferences.pinnedScreen > 0 {
+                    // Ekran sabitleme: robot yalnızca seçilen ekranda durur, başka ekrandaki sohbetin peşinden gitmez
+                    Picker(loc("Ekran", "Display"), selection: Binding(get: { Preferences.pinnedScreen }, set: { value in
+                        model.host?.setPinnedScreen(value)
+                        model.changed()
+                    })) {
+                        Text(loc("Otomatik (sohbet hangi ekrandaysa)", "Automatic (wherever the chat is)")).tag(0)
+                        ForEach(1...Swift.max(NSScreen.screens.count, Preferences.pinnedScreen), id: \.self) { n in
+                            Text(RobotAvatar.screenTitle(n)).tag(n)
+                        }
+                    }
+                    .frame(maxWidth: 380)
+                }
                 Toggle(loc("Kilitli (yerinde kalsın, AI pencerelerine gitmesin)", "Locked (stay put, don't follow AI windows)"),
                        isOn: model.toggle({ model.host?.robotLocked ?? false }, { model.host?.setRobotLocked($0) }))
                 Toggle(loc("Claude/ChatGPT'ye geçince o pencerenin köşesine gitsin", "Fly to the Claude/ChatGPT window corner"),

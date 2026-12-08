@@ -77,6 +77,30 @@ enum WeeklyRecap {
 /// "-" bir çizgi, "settings" Ayarlar satırı (her zaman menüde, yeri değişebilir). Güncelle (varsa) en üstte. (Windows'ta RobotMenu)
 /// Kurulum sihirbazının bir kez yeniden gösterilmesi: `version` sürümüne (ya da sonrasına) güncelleyen herkes sihirbazı bir kez
 /// daha görür; yeni kuranlar zaten görür. seen: sihirbazın en son gösterildiği "yeniden gösterme" sürümü. (Windows'ta OnboardingReplay)
+/// Ekran sabitleme. Preferences.pinnedScreen: 0 otomatik (robot Claude/GPT penceresi hangi ekrandaysa oraya gider), 1, 2…: o
+/// numaralı ekrandan çıkmaz. Numara sırası: 1 ana ekran, sonra soldan sağa. (Windows'ta ScreenPin, aynı kurallar)
+enum ScreenPin {
+    typealias Screen = (x: Double, primary: Bool)
+
+    /// Ekranların numara sırası: verilen listenin indeksleri (ana ekran önce, sonra soldan sağa)
+    static func order(_ screens: [Screen]) -> [Int] {
+        screens.indices.sorted { a, b in
+            if screens[a].primary != screens[b].primary { return screens[a].primary }
+            if screens[a].x != screens[b].x { return screens[a].x < screens[b].x }
+            return a < b
+        }
+    }
+
+    /// Sabitlenen ekranın listedeki indeksi; otomatikse ya da o numarada ekran yoksa nil
+    static func pinned(_ pin: Int, _ screens: [Screen]) -> Int? {
+        let o = order(screens)
+        return pin >= 1 && pin <= o.count ? o[pin - 1] : nil
+    }
+
+    /// Listedeki bir ekranın numarası (1'den)
+    static func number(_ index: Int, _ screens: [Screen]) -> Int { (order(screens).firstIndex(of: index) ?? 0) + 1 }
+}
+
 enum OnboardingReplay {
     static let version = "0.33.1"
     static func due(done: Bool, seen: String?) -> Bool { !done || seen != version }
@@ -101,6 +125,7 @@ enum RobotMenu {
         Item(id: "mute", emoji: "🔇", tr: "Sessize al", en: "Mute", group: 0, defaultMain: true),
         Item(id: "focus", emoji: "🌙", tr: "Odak modu (1 saat)", en: "Focus mode (1 hour)", group: 0, defaultMain: true),
         Item(id: "ontop", emoji: "📌", tr: "Her zaman üstte", en: "Always on top", group: 0, defaultMain: true),
+        Item(id: "screen", emoji: "🖥️", tr: "Ekran", en: "Display", group: 0, defaultMain: true),
         Item(id: "room", emoji: "🏠", tr: "Robotun odası", en: "Robot's room", group: 1, defaultMain: true),
         Item(id: "summary", emoji: "📊", tr: "Bugünün özeti", en: "Today's summary", group: 1, defaultMain: true),
         Item(id: "newchat", emoji: "✨", tr: "Yeni sohbet", en: "New chat", group: 2, defaultMain: true),
@@ -133,6 +158,15 @@ enum RobotMenu {
     }
 
     /// Yeni bir satırı Ayarlar'dan (ve üstündeki çizgiden) önceye koy
+    /// Kayıtta olmayan yeni bir satır: kendi grubunun son satırının arkasına; grubu menüde yoksa Ayarlar'dan önce
+    private static func insertNew(_ main: inout [String], _ item: Item) {
+        if let at = main.lastIndex(where: { t in find(t).map { $0.group == item.group && $0.id != settingsID } ?? false }) {
+            main.insert(item.id, at: at + 1)
+        } else {
+            insertBeforeSettings(&main, item.id)
+        }
+    }
+
     private static func insertBeforeSettings(_ main: inout [String], _ id: String) {
         guard var at = main.firstIndex(of: settingsID) else { main.append(id); return }
         if at > 0 && main[at - 1] == separator { at -= 1 }
@@ -164,7 +198,7 @@ enum RobotMenu {
             main = withGroupSeparators(all.filter { $0.defaultMain && !(extrasOff && extras.contains($0.id)) }.map(\.id))
             known.formUnion(all.map(\.id))
         }
-        for i in all where !known.contains(i.id) && !main.contains(i.id) && i.defaultMain { insertBeforeSettings(&main, i.id) }
+        for i in all where !known.contains(i.id) && !main.contains(i.id) && i.defaultMain { insertNew(&main, i) }
         if !main.contains(settingsID) { main += [separator, settingsID] }
         return (main, all.map(\.id).filter { $0 != settingsID && !main.contains($0) })
     }
@@ -243,6 +277,7 @@ enum SettingsIndex {
         Entry(tr: "Açılışta başlasın", en: "Start at login", page: 0),
         Entry(tr: "Robotu göster", en: "Show the robot", page: 0),
         Entry(tr: "Her zaman üstte", en: "Always on top", page: 0),
+        Entry(tr: "Ekran sabitleme (Ekran 1, Ekran 2)", en: "Pin to a display (Display 1, Display 2)", page: 0),
         Entry(tr: "Kilitli", en: "Locked", page: 0),
         Entry(tr: "Pencereye uç", en: "Fly to the window", page: 0),
         Entry(tr: "Güncellemeleri otomatik kur", en: "Install updates automatically", page: 0),

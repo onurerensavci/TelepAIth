@@ -263,6 +263,30 @@ final class RobotAvatar: ObservableObject {
         NSScreen.screens.first { displayID(of: $0) == id }
     }
 
+    // MARK: Ekran sabitleme (ScreenPin: 1 ana ekran, sonra soldan sağa)
+
+    private static var screenList: [ScreenPin.Screen] {
+        NSScreen.screens.enumerated().map { (x: Double($0.element.frame.minX), primary: $0.offset == 0) }
+    }
+
+    /// Sabitlenen ekran; otomatikse ya da o ekran takılı değilse nil
+    static var pinnedScreen: NSScreen? {
+        guard Preferences.pinnedScreen > 0 else { return nil }
+        return ScreenPin.pinned(Preferences.pinnedScreen, screenList).map { NSScreen.screens[$0] }
+    }
+
+    /// Ekranın numarası (1'den)
+    static func number(of screen: NSScreen) -> Int {
+        ScreenPin.number(NSScreen.screens.firstIndex(of: screen) ?? 0, screenList)
+    }
+
+    /// Menüde ve Ayarlar'da gösterilen ad: "Ekran 2 · DELL U2720Q"
+    static func screenTitle(_ number: Int) -> String {
+        let base = loc("Ekran \(number)", "Display \(number)")
+        guard let index = ScreenPin.pinned(number, screenList) else { return base }
+        return base + " · " + NSScreen.screens[index].localizedName
+    }
+
     private static func cornerPoint(_ corner: Corner, in frame: NSRect) -> CGPoint {
         let hw = Layout.headSize.width / 2 + inset
         let hh = Layout.headSize.height / 2 + inset
@@ -314,6 +338,16 @@ final class RobotAvatar: ObservableObject {
 
     private var homePoint: CGPoint {
         if peeking { return peekPoint }
+        let p = savedHomePoint
+        // Ekran sabitliyse ev o ekranda: kayıtlı yer başka ekrandaysa aynı köşe (yoksa sağ alt) sabit ekranda
+        if let pinned = RobotAvatar.pinnedScreen, !pinned.frame.contains(p) {
+            let corner = UserDefaults.standard.string(forKey: "avatarCorner").flatMap(Corner.init(rawValue:)) ?? .bottomRight
+            return RobotAvatar.cornerPoint(corner, in: pinned.visibleFrame)
+        }
+        return p
+    }
+
+    private var savedHomePoint: CGPoint {
         let defaults = UserDefaults.standard
         if let raw = defaults.string(forKey: "avatarCorner"), let corner = Corner(rawValue: raw) {
             let screen = RobotAvatar.screen(withID: defaults.integer(forKey: "avatarScreen")) ?? NSScreen.main ?? NSScreen.screens.first
@@ -351,6 +385,12 @@ final class RobotAvatar: ObservableObject {
         var p = CGPoint(x: window.maxX - RobotAvatar.dockOffset.x, y: window.minY + RobotAvatar.dockOffset.y)
         p.x = Swift.max(p.x, window.minX + Layout.headSize.width / 2)
         p.y = Swift.min(p.y, window.maxY - Layout.headSize.height / 2)
+        // Ekran sabitliyse başka ekrandaki pencerenin peşinden gitmez: kendi ekranındaki evinde bekler
+        if let pinned = RobotAvatar.pinnedScreen, RobotAvatar.screen(for: window) != pinned {
+            let home = homePoint, reference = target ?? head
+            if hypot(reference.x - home.x, reference.y - home.y) >= 1 { moveTo(home) }
+            return
+        }
         // Pencere iki ekrana yayılmışsa çoğunun durduğu ekran; robot hep o ekranın içinde kalır
         let frame = RobotAvatar.screen(for: window)?.visibleFrame ?? RobotAvatar.fallbackFrame
         p = RobotAvatar.clamp(p, to: frame)
@@ -400,6 +440,12 @@ final class RobotAvatar: ObservableObject {
         let screen = RobotAvatar.screen(containing: head)
             ?? NSScreen.screens.first { $0.frame.minX <= head.x && head.x < $0.frame.maxX }
         let frame = screen?.visibleFrame ?? RobotAvatar.fallbackFrame
+        // Sabit ekranlıyken başka ekrana taşındıysa sabit ekran da oraya geçer (kullanıcı onu orada istiyor)
+        if Preferences.pinnedScreen > 0, let s = screen, s != RobotAvatar.pinnedScreen {
+            let n = RobotAvatar.number(of: s)
+            Preferences.pinnedScreen = n
+            current.say(withEmoji("🖥️", loc("Artık şu ekrana sabitim: Ekran \(n).", "I'm now pinned to Display \(n).")), for: 4)
+        }
         // Ekranın altına itildiyse saklan: sadece kafasının üstü görünsün (kayıtlı yeri değişmez)
         if head.y < frame.minY + Layout.headSize.height * 0.1 {
             peeking = true
@@ -809,6 +855,25 @@ final class AvatarWindowController: NSObject {
         case "mute": return menuItem(title, #selector(muteAction), on: Preferences.muted)
         case "focus": return menuItem(title, #selector(focusAction), on: FocusMode.manualActive)
         case "ontop": return menuItem(title, #selector(alwaysOnTopAction), on: Preferences.alwaysOnTop)
+        case "screen":
+            // Ekran sabitleme: tek ekranda (ve sabit değilken) gösterilmez
+            let count = NSScreen.screens.count
+            guard count > 1 || Preferences.pinnedScreen > 0 else { return nil }
+            let screens = NSMenu()
+            let auto = menuItem(loc("Otomatik (sohbet hangi ekrandaysa)", "Automatic (wherever the chat is)"), #selector(screenAction(_:)),
+                                on: Preferences.pinnedScreen == 0)
+            auto.tag = 0
+            screens.addItem(auto)
+            screens.addItem(.separator())
+            for n in 1...Swift.max(count, Preferences.pinnedScreen) {
+                let item = menuItem(RobotAvatar.screenTitle(n), #selector(screenAction(_:)), on: Preferences.pinnedScreen == n)
+                item.tag = n
+                item.isEnabled = n <= count
+                screens.addItem(item)
+            }
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.submenu = screens
+            return item
         case "room": return menuItem(title, #selector(roomAction))
         case "summary": return menuItem(title, #selector(summaryAction))
         case "newchat":
@@ -845,6 +910,20 @@ final class AvatarWindowController: NSObject {
 
     @objc private func historyAction() {
         avatar.current.showHistory()
+    }
+
+    @objc private func screenAction(_ sender: NSMenuItem) {
+        setPinnedScreen(sender.tag)
+    }
+
+    /// Ekran sabitleme (Ayarlar'dan da): 0 otomatik, 1, 2…: o ekran
+    func setPinnedScreen(_ n: Int) {
+        Preferences.pinnedScreen = n
+        if !avatar.locked { avatar.goHome() }
+        avatar.current.say(n == 0
+            ? withEmoji("🖥️", loc("Otomatik: sohbet hangi ekrandaysa oraya giderim.", "Automatic: I'll go to whichever display the chat is on."))
+            : withEmoji("🖥️", loc("Sabitlendim: Ekran \(n). Sohbetler başka ekranda olsa da buradan ayrılmam.", "Pinned to Display \(n); I'll stay here even if chats are on another display.")),
+            for: 4)
     }
 
     @objc private func alwaysOnTopAction() {

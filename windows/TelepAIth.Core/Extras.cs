@@ -82,6 +82,27 @@ public static class WeeklyRecap
 /// Kurulum sihirbazının bir kez yeniden gösterilmesi: Version sürümüne (ya da sonrasına) güncelleyen herkes sihirbazı bir kez
 /// daha görür; yeni kuranlar zaten görür. seen: sihirbazın en son gösterildiği "yeniden gösterme" sürümü. (Mac'te OnboardingReplay)
 /// </summary>
+/// <summary>
+/// Ekran sabitleme. Prefs.PinnedScreen: 0 otomatik (robot Claude/GPT penceresi hangi ekrandaysa oraya gider), 1, 2…: o
+/// numaralı ekrandan çıkmaz. Numara sırası: 1 ana ekran, sonra soldan sağa. (Mac'te ScreenPin, aynı kurallar)
+/// </summary>
+public static class ScreenPin
+{
+    /// <summary>Ekranların numara sırası: verilen listenin indeksleri (ana ekran önce, sonra soldan sağa)</summary>
+    public static List<int> Order(IReadOnlyList<(double X, bool Primary)> screens) =>
+        Enumerable.Range(0, screens.Count).OrderBy(i => screens[i].Primary ? 0 : 1).ThenBy(i => screens[i].X).ThenBy(i => i).ToList();
+
+    /// <summary>Sabitlenen ekranın listedeki indeksi; otomatikse ya da o numarada ekran yoksa null</summary>
+    public static int? Pinned(int pin, IReadOnlyList<(double X, bool Primary)> screens)
+    {
+        var order = Order(screens);
+        return pin >= 1 && pin <= order.Count ? order[pin - 1] : null;
+    }
+
+    /// <summary>Listedeki bir ekranın numarası (1'den)</summary>
+    public static int Number(int index, IReadOnlyList<(double X, bool Primary)> screens) => Order(screens).IndexOf(index) + 1;
+}
+
 public static class OnboardingReplay
 {
     public const string Version = "0.33.1";
@@ -104,6 +125,7 @@ public static class RobotMenu
         new("mute", "🔇", "\uE74F", "Sessize al", "Mute", 0, true),
         new("focus", "🌙", "\uE708", "Odak modu (1 saat)", "Focus mode (1 hour)", 0, true),
         new("ontop", "📌", "\uE718", "Her zaman üstte", "Always on top", 0, true),
+        new("screen", "🖥️", "\uE7F4", "Ekran", "Display", 0, true),
         new("room", "🏠", "\uE80F", "Robotun odası", "Robot's room", 1, true),
         new("summary", "📊", "\uE787", "Bugünün özeti", "Today's summary", 1, true),
         new("newchat", "✨", "\uE710", "Yeni sohbet", "New chat", 2, true),
@@ -135,6 +157,14 @@ public static class RobotMenu
             last = info.Group;
         }
         return list;
+    }
+
+    /// <summary>Kayıtta olmayan yeni bir satır: kendi grubunun son satırının arkasına; grubu menüde yoksa Ayarlar'dan önce</summary>
+    private static void InsertNew(List<string> main, Item item)
+    {
+        var at = main.FindLastIndex(t => Find(t) is { } f && f.Group == item.Group && f.Id != SettingsId);
+        if (at >= 0) main.Insert(at + 1, item.Id);
+        else InsertBeforeSettings(main, item.Id);
     }
 
     /// <summary>Yeni bir satırı Ayarlar'dan (ve üstündeki çizgiden) önceye koy</summary>
@@ -178,7 +208,7 @@ public static class RobotMenu
             known.UnionWith(All.Select(i => i.Id));
         }
         foreach (var i in All)
-            if (!known.Contains(i.Id) && !main.Contains(i.Id) && i.DefaultMain) InsertBeforeSettings(main, i.Id);
+            if (!known.Contains(i.Id) && !main.Contains(i.Id) && i.DefaultMain) InsertNew(main, i);
         if (!main.Contains(SettingsId)) { main.Add(Separator); main.Add(SettingsId); }
         var more = All.Select(i => i.Id).Where(id => id != SettingsId && !main.Contains(id)).ToList();
         return (main, more);
@@ -261,6 +291,7 @@ public static class SettingsIndex
         new("Açılışta başlasın", "Start at login", 0),
         new("Robotu göster", "Show the robot", 0),
         new("Her zaman üstte", "Always on top", 0),
+        new("Ekran sabitleme (Ekran 1, Ekran 2)", "Pin to a display (Display 1, Display 2)", 0),
         new("Kilitli", "Locked", 0),
         new("Pencereye uç", "Fly to the window", 0),
         new("Güncellemeleri otomatik kur", "Install updates automatically", 0),

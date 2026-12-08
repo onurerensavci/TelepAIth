@@ -648,6 +648,18 @@ internal sealed class RobotManager
         Changed?.Invoke();
     }
 
+    /// <summary>Ekran sabitleme (menüden ve Ayarlar'dan): 0 otomatik, 1, 2…: o ekran</summary>
+    public void SetPinnedScreen(int n)
+    {
+        Prefs.PinnedScreen = n;
+        if (_avatar != null && !_avatar.Locked) _avatar.GoHome();
+        FollowSettingChanged();
+        Current?.Say(n == 0
+            ? WithEmoji("🖥️", L("Otomatik: sohbet hangi ekrandaysa oraya giderim.", "Automatic: I'll go to whichever display the chat is on."))
+            : WithEmoji("🖥️", L($"Sabitlendim: Ekran {n}. Sohbetler başka ekranda olsa da buradan ayrılmam.", $"Pinned to Display {n}; I'll stay here even if chats are on another display.")), 4);
+        Changed?.Invoke();
+    }
+
     public void FollowSettingChanged()
     {
         if (Prefs.FollowAppWindow)

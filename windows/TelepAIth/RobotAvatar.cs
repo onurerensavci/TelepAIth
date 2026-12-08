@@ -207,12 +207,62 @@ internal sealed class RobotAvatar
         }
     }
 
-    /// <summary>Ev konumu: kullanıcının bıraktığı köşe ya da nokta, hangi ekranda olursa.</summary>
+    // MARK: Ekran sabitleme (ScreenPin: 1 ana ekran, sonra soldan sağa)
+
+    private static List<(double X, bool Primary)> ScreenList(List<Native.Monitor> monitors) =>
+        monitors.Select(m => ((double)m.Bounds.Left, m.Bounds.Left == 0 && m.Bounds.Top == 0)).ToList();
+
+    /// <summary>Sabitlenen ekran; otomatikse ya da o ekran takılı değilse null</summary>
+    public static Native.Monitor? PinnedMonitor
+    {
+        get
+        {
+            if (Prefs.PinnedScreen <= 0) return null;
+            var monitors = Native.Monitors();
+            return ScreenPin.Pinned(Prefs.PinnedScreen, ScreenList(monitors)) is { } i ? monitors[i] : null;
+        }
+    }
+
+    /// <summary>Ekranın numarası (1'den)</summary>
+    public static int NumberOf(Native.Monitor m)
+    {
+        var monitors = Native.Monitors();
+        var i = monitors.FindIndex(x => x.Handle == m.Handle);
+        return ScreenPin.Number(Math.Max(0, i), ScreenList(monitors));
+    }
+
+    /// <summary>Menüde ve Ayarlar'da gösterilen ad: "Ekran 2 · 2560×1440"</summary>
+    public static string ScreenTitle(int number)
+    {
+        var monitors = Native.Monitors();
+        var name = Text.L($"Ekran {number}", $"Display {number}");
+        if (ScreenPin.Pinned(number, ScreenList(monitors)) is not { } i) return name;
+        var b = monitors[i].Bounds;
+        return $"{name} · {b.Right - b.Left}×{b.Bottom - b.Top}";
+    }
+
+    public static int ScreenCount => Native.Monitors().Count;
+
+    private static bool Same(Native.Monitor a, Native.Monitor b) => a.Handle == b.Handle;
+
+    /// <summary>Ev konumu: kullanıcının bıraktığı köşe ya da nokta; ekran sabitliyse o ekranda.</summary>
     private (double X, double Y) HomePoint
     {
         get
         {
             if (Peeking) return _peekPoint;
+            var p = SavedHomePoint;
+            // Ekran sabitliyse ev o ekranda: kayıtlı yer başka ekrandaysa aynı köşe (yoksa sağ alt) sabit ekranda
+            if (PinnedMonitor is { } pinned && !pinned.Bounds.Contains((int)p.X, (int)p.Y))
+                return CornerPoint(Enum.TryParse<Corner>(Prefs.AvatarCorner, out var c) ? c : Corner.BottomRight, pinned);
+            return p;
+        }
+    }
+
+    private (double X, double Y) SavedHomePoint
+    {
+        get
+        {
             var monitors = Native.Monitors();
             if (Enum.TryParse<Corner>(Prefs.AvatarCorner, out var corner))
             {
@@ -256,6 +306,14 @@ internal sealed class RobotAvatar
         if (IsDragging || Locked || Peeking) return;
         // Pencere iki ekrana yayılmışsa çoğunun durduğu ekran; robot hep o ekranın içinde kalır
         var m = Native.MonitorOf(window);
+        // Ekran sabitliyse başka ekrandaki pencerenin peşinden gitmez: kendi ekranındaki evinde bekler
+        if (PinnedMonitor is { } pinned && !Same(pinned, m))
+        {
+            var home = HomePoint;
+            var (hx, hy) = _target ?? (HeadX, HeadY);
+            if (Math.Abs(hx - home.X) >= 1 || Math.Abs(hy - home.Y) >= 1) MoveTo(home);
+            return;
+        }
         var s = m.Scale * Prefs.RobotScale;
         var x = window.Right - DockOffsetX * s;
         var y = window.Bottom - DockOffsetY * s;
@@ -329,6 +387,13 @@ internal sealed class RobotAvatar
         if (!IsDragging) return;
         IsDragging = false;
         var m = MonitorFor(HeadX, HeadY);
+        // Sabit ekranlıyken başka ekrana taşındıysa sabit ekran da oraya geçer (kullanıcı onu orada istiyor)
+        if (Prefs.PinnedScreen > 0 && PinnedMonitor is var pin && (pin == null || !Same(pin, m)))
+        {
+            var n = NumberOf(m);
+            Prefs.PinnedScreen = n;
+            Current.Say(Text.WithEmoji("🖥️", Text.L($"Artık şu ekrana sabitim: Ekran {n}.", $"I'm now pinned to Display {n}.")), 4);
+        }
         // Ekranın altına itildiyse saklan: sadece kafasının üstü görünsün (kayıtlı yeri değişmez)
         if (HeadY > m.Work.Bottom - HeadPx * 0.1)
         {

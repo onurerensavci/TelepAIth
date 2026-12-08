@@ -167,6 +167,18 @@ final class RoomTests: XCTestCase {
         XCTAssertEqual(RobotModel.narratorTitle("Merhaba dünya."), "Merhaba dünya.")
     }
 
+    func testScreenPin() {
+        let screens: [ScreenPin.Screen] = [(x: 1920, primary: false), (x: 0, primary: true), (x: -1440, primary: false)]
+        XCTAssertEqual(ScreenPin.order(screens), [1, 2, 0])
+        XCTAssertEqual(ScreenPin.pinned(1, screens), 1)
+        XCTAssertEqual(ScreenPin.pinned(3, screens), 0)
+        XCTAssertNil(ScreenPin.pinned(0, screens))
+        XCTAssertNil(ScreenPin.pinned(4, screens))
+        XCTAssertEqual(ScreenPin.number(2, screens), 2)
+        let main = RobotMenu.parse("2|lock,mute,focus,ontop,-,room,-,settings|lock,mute,focus,ontop,room,settings").main
+        XCTAssertEqual(main.firstIndex(of: "screen"), (main.firstIndex(of: "ontop") ?? -9) + 1)
+    }
+
     func testOnboardingReplayOnce() {
         XCTAssertTrue(OnboardingReplay.due(done: false, seen: nil))
         XCTAssertTrue(OnboardingReplay.due(done: true, seen: nil))

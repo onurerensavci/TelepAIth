@@ -296,6 +296,23 @@ internal sealed class AppController : ISettingsHost
                     Manager.Current?.Say(on ? WithEmoji("📌", L("Her zaman en üstteyim.", "I'll stay on top of everything."))
                                             : WithEmoji("🪟", L("Artık diğer pencerelerin arkasında kalabilirim.", "Other windows can cover me now.")), 4);
                 }, Prefs.AlwaysOnTop, Emoji: info.Emoji);
+            case "screen":
+            {
+                // Ekran sabitleme: tek ekranda (ve sabit değilken) gösterilmez
+                var count = RobotAvatar.ScreenCount;
+                if (count < 2 && Prefs.PinnedScreen == 0) return null;
+                var screens = new List<MenuEntry?>
+                {
+                    new(L("Otomatik (sohbet hangi ekrandaysa)", "Automatic (wherever the chat is)"), () => Manager.SetPinnedScreen(0), Prefs.PinnedScreen == 0),
+                    null,
+                };
+                for (var n = 1; n <= Math.Max(count, Prefs.PinnedScreen); n++)
+                {
+                    var k = n;
+                    screens.Add(new MenuEntry(RobotAvatar.ScreenTitle(k), () => Manager.SetPinnedScreen(k), Prefs.PinnedScreen == k, Enabled: k <= count));
+                }
+                return new MenuEntry(title, Emoji: info.Emoji, Children: screens);
+            }
             case "room": return new MenuEntry(title, OpenRoom, Emoji: info.Emoji);
             case "summary": return new MenuEntry(title, Manager.ShowSummary, Emoji: info.Emoji);
             case "newchat":

@@ -1,5 +1,18 @@
 [
  {
+  "version": "0.34.0",
+  "tr": [
+   "Ekran sabitleme: robotu Ekran 1'e, Ekran 2'ye… sabitleyebilirsin. Sabitken sohbet başka ekranda olsa da robot kendi ekranından ayrılmaz",
+   "Sağ tık menüsünde yeni \"Ekran\" satırı (birden çok ekran varken görünür) ve Ayarlar → Genel'de Ekran seçimi; Otomatik eskisi gibi sohbetin peşinden gider",
+   "Ekran 1 ana ekran, sonrakiler soldan sağa; sabitken robotu başka ekrana sürüklersen sabit ekran da oraya geçer"
+  ],
+  "en": [
+   "Pin to a display: you can pin the robot to Display 1, Display 2… While pinned it stays on its display even if the chat is on another one",
+   "New \"Display\" row in the right-click menu (shown with more than one display) and a Display choice in Settings → General; Automatic follows the chat as before",
+   "Display 1 is the main display, the rest go left to right; drag the robot to another display while pinned and the pin moves with it"
+  ]
+ },
+ {
   "version": "0.33.2",
   "tr": [
    "Windows: sağ tık ve tepsi menüsündeki simgeler artık gerçek, renkli emoji (balondakilerle aynı çizim)",
