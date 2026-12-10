@@ -102,13 +102,13 @@ public static class RobotMenu
     {
         new("lock", "🔒", "\uE72E", "Kilitle", "Lock", 0, true),
         new("mute", "🔇", "\uE74F", "Sessize al", "Mute", 0, true),
-        new("focus", "🌙", "\uE708", "Odak modu (1 saat)", "Focus mode (1 hour)", 0, true),
+        new("focus", "🌙", "\uE708", "Odak modu (1 saat)", "Focus mode (1 hour)", 0, false),
         new("ontop", "📌", "\uE718", "Her zaman üstte", "Always on top", 0, true),
         new("room", "🏠", "\uE80F", "Robotun odası", "Robot's room", 1, true),
-        new("summary", "📊", "\uE787", "Bugünün özeti", "Today's summary", 1, true),
-        new("newchat", "✨", "\uE710", "Yeni sohbet", "New chat", 2, true),
+        new("summary", "📊", "\uE787", "Bugünün özeti", "Today's summary", 1, false),
+        new("newchat", "✨", "\uE710", "Yeni sohbet", "New chat", 2, false),
         new("screenshot", "📸", "\uE722", "Ekran görüntüsünü sohbete gönder", "Send a screenshot to the chat", 2, true),
-        new("pomodoro", "🍅", "\uE916", "Odak turu (25 dk)", "Focus round (25 min)", 2, true),
+        new("pomodoro", "🍅", "\uE916", "Odak turu (25 dk)", "Focus round (25 min)", 2, false),
         new("checkupdates", "🔄", "\uE895", "Güncellemeleri denetle", "Check for updates", 3, true),
         new("history", "🕘", "\uE81C", "Son olaylar", "Recent events", 4, false),
         new("diagnostics", "🩺", "\uE9D9", "Teşhis", "Diagnostics", 4, false),
@@ -118,24 +118,15 @@ public static class RobotMenu
         new(SettingsId, "⚙️", "\uE713", "Ayarlar", "Settings", 9, true),
     };
 
-    private static readonly string[] Extras = { "newchat", "screenshot", "pomodoro" };
+    /// <summary>Standart sağ tık menüsü (0.35.1'den beri): Kilitle, Her zaman üstte, Sessize al | Oda, Ekran görüntüsü,
+    /// Güncellemeleri denetle | Ayarlar. Diğer ve Kapat menünün altında her zaman durur.</summary>
+    public static readonly string[] DefaultLayout =
+        { "lock", "ontop", "mute", Separator, "room", "screenshot", "checkupdates", Separator, SettingsId };
+
+    /// <summary>Kayıt biçiminin sürümü: bundan eski kayıtlar (0.35.0 ve öncesi) bir kez standart menüye döner</summary>
+    private const string FormatVersion = "3";
 
     public static Item? Find(string id) => All.FirstOrDefault(i => i.Id == id);
-
-    /// <summary>Gruplara göre çizgili liste (varsayılan düzen ve eski kayıtların çevrilmesi için)</summary>
-    private static List<string> WithGroupSeparators(IEnumerable<string> ids)
-    {
-        var list = new List<string>();
-        int? last = null;
-        foreach (var id in ids)
-        {
-            if (Find(id) is not { } info) continue;
-            if (last is { } g && g != info.Group) list.Add(Separator);
-            list.Add(id);
-            last = info.Group;
-        }
-        return list;
-    }
 
     /// <summary>Yeni bir satırı Ayarlar'dan (ve üstündeki çizgiden) önceye koy</summary>
     private static void InsertBeforeSettings(List<string> main, string id)
@@ -148,33 +139,24 @@ public static class RobotMenu
 
     /// <summary>
     /// Kayıttan menü düzeni: ana menü (satırlar ve "-" çizgiler, sırasıyla) ve Diğer'dekiler (katalog sırasıyla).
-    /// Kayıt yoksa varsayılan; eski biçim (çizgisiz) gruplara göre çizgiyle çevrilir; kayıtta bilinmeyen yeni satırlar
-    /// varsayılan yerine (Ayarlar'dan önce) gider. extrasOff: eski "Sağ tık menüsünde yeni sohbet…" anahtarı kapalıydı.
+    /// Kayıt yoksa ya da eski biçimdeyse standart menü (DefaultLayout); kullanıcı Ayarlar'dan değiştirince kendi düzeni
+    /// saklanır. Kayıtta bilinmeyen yeni varsayılan satırlar Ayarlar'dan önce gelir.
     /// </summary>
-    public static (List<string> Main, List<string> More) Parse(string? raw, bool extrasOff = false)
+    public static (List<string> Main, List<string> More) Parse(string? raw)
     {
         var main = new List<string>();
         var known = new HashSet<string>();
-        if (!string.IsNullOrWhiteSpace(raw))
+        var parts = string.IsNullOrWhiteSpace(raw) ? Array.Empty<string>() : raw.Split('|');
+        if (parts.Length > 0 && parts[0] == FormatVersion)
         {
-            var parts = raw.Split('|');
-            var v2 = parts[0] == "2";
-            var tokens = (v2 ? (parts.Length > 1 ? parts[1] : "") : parts[0]).Split(',', StringSplitOptions.RemoveEmptyEntries);
-            var knownPart = v2 ? (parts.Length > 2 ? parts[2] : "") : (parts.Length > 1 ? parts[1] : "");
-            foreach (var t in tokens)
+            foreach (var t in (parts.Length > 1 ? parts[1] : "").Split(',', StringSplitOptions.RemoveEmptyEntries))
                 if (t == Separator || (Find(t) != null && !main.Contains(t))) main.Add(t);
-            if (!v2)
-            {
-                main = WithGroupSeparators(main.Where(t => t != Separator));
-                if (!main.Contains(SettingsId)) { main.Add(Separator); main.Add(SettingsId); }
-            }
-            known.UnionWith(knownPart.Split(',', StringSplitOptions.RemoveEmptyEntries));
+            known.UnionWith((parts.Length > 2 ? parts[2] : "").Split(',', StringSplitOptions.RemoveEmptyEntries));
             known.UnionWith(main);
-            if (!v2) known.Add(SettingsId);
         }
         else
         {
-            main = WithGroupSeparators(All.Where(i => i.DefaultMain && !(extrasOff && Extras.Contains(i.Id))).Select(i => i.Id));
+            main = DefaultLayout.ToList();
             known.UnionWith(All.Select(i => i.Id));
         }
         foreach (var i in All)
@@ -184,7 +166,7 @@ public static class RobotMenu
         return (main, more);
     }
 
-    public static string Serialize(IEnumerable<string> main) => "2|" + string.Join(",", main) + "|" + string.Join(",", All.Select(i => i.Id));
+    public static string Serialize(IEnumerable<string> main) => FormatVersion + "|" + string.Join(",", main) + "|" + string.Join(",", All.Select(i => i.Id));
 
     /// <summary>Menüde gösterilecek hâl: art arda, en baştaki ve en sondaki çizgiler atılır</summary>
     public static List<string> Normalize(IEnumerable<string> tokens)
@@ -236,7 +218,7 @@ public static class RobotMenu
         return list;
     }
 
-    public static (List<string> Main, List<string> More) Current => Parse(Prefs.RobotMenu, !Prefs.ExtraMenu);
+    public static (List<string> Main, List<string> More) Current => Parse(Prefs.RobotMenu);
     private static void Save(List<string> main) => Prefs.RobotMenu = Serialize(main);
     public static void SetShown(string id, bool shown) => Save(SetShown(Current.Main, id, shown));
     public static void MoveTo(int from, int to) => Save(MoveTo(Current.Main, from, to));

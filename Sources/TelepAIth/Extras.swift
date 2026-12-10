@@ -99,13 +99,13 @@ enum RobotMenu {
     static let all: [Item] = [
         Item(id: "lock", emoji: "🔒", tr: "Kilitle", en: "Lock", group: 0, defaultMain: true),
         Item(id: "mute", emoji: "🔇", tr: "Sessize al", en: "Mute", group: 0, defaultMain: true),
-        Item(id: "focus", emoji: "🌙", tr: "Odak modu (1 saat)", en: "Focus mode (1 hour)", group: 0, defaultMain: true),
+        Item(id: "focus", emoji: "🌙", tr: "Odak modu (1 saat)", en: "Focus mode (1 hour)", group: 0, defaultMain: false),
         Item(id: "ontop", emoji: "📌", tr: "Her zaman üstte", en: "Always on top", group: 0, defaultMain: true),
         Item(id: "room", emoji: "🏠", tr: "Robotun odası", en: "Robot's room", group: 1, defaultMain: true),
-        Item(id: "summary", emoji: "📊", tr: "Bugünün özeti", en: "Today's summary", group: 1, defaultMain: true),
-        Item(id: "newchat", emoji: "✨", tr: "Yeni sohbet", en: "New chat", group: 2, defaultMain: true),
+        Item(id: "summary", emoji: "📊", tr: "Bugünün özeti", en: "Today's summary", group: 1, defaultMain: false),
+        Item(id: "newchat", emoji: "✨", tr: "Yeni sohbet", en: "New chat", group: 2, defaultMain: false),
         Item(id: "screenshot", emoji: "📸", tr: "Ekran görüntüsünü sohbete gönder", en: "Send a screenshot to the chat", group: 2, defaultMain: true),
-        Item(id: "pomodoro", emoji: "🍅", tr: "Odak turu (25 dk)", en: "Focus round (25 min)", group: 2, defaultMain: true),
+        Item(id: "pomodoro", emoji: "🍅", tr: "Odak turu (25 dk)", en: "Focus round (25 min)", group: 2, defaultMain: false),
         Item(id: "checkupdates", emoji: "🔄", tr: "Güncellemeleri denetle", en: "Check for updates", group: 3, defaultMain: true),
         Item(id: "history", emoji: "🕘", tr: "Son olaylar", en: "Recent events", group: 4, defaultMain: false),
         Item(id: "diagnostics", emoji: "🩺", tr: "Teşhis", en: "Diagnostics", group: 4, defaultMain: false),
@@ -115,22 +115,14 @@ enum RobotMenu {
         Item(id: settingsID, emoji: "⚙️", tr: "Ayarlar", en: "Settings", group: 9, defaultMain: true),
     ]
 
-    private static let extras: Set<String> = ["newchat", "screenshot", "pomodoro"]
+    /// Standart sağ tık menüsü (0.35.1'den beri): Kilitle, Her zaman üstte, Sessize al | Oda, Ekran görüntüsü,
+    /// Güncellemeleri denetle | Ayarlar. Diğer ve Kapat menünün altında her zaman durur. (Windows'ta DefaultLayout)
+    static let defaultLayout = ["lock", "ontop", "mute", separator, "room", "screenshot", "checkupdates", separator, settingsID]
+
+    /// Kayıt biçiminin sürümü: bundan eski kayıtlar (0.35.0 ve öncesi) bir kez standart menüye döner
+    private static let formatVersion = "3"
 
     static func find(_ id: String) -> Item? { all.first { $0.id == id } }
-
-    /// Gruplara göre çizgili liste (varsayılan düzen ve eski kayıtların çevrilmesi için)
-    private static func withGroupSeparators(_ ids: [String]) -> [String] {
-        var list: [String] = []
-        var last: Int?
-        for id in ids {
-            guard let info = find(id) else { continue }
-            if let g = last, g != info.group { list.append(separator) }
-            list.append(id)
-            last = info.group
-        }
-        return list
-    }
 
     /// Yeni bir satırı Ayarlar'dan (ve üstündeki çizgiden) önceye koy
     private static func insertBeforeSettings(_ main: inout [String], _ id: String) {
@@ -140,28 +132,23 @@ enum RobotMenu {
     }
 
     /// Kayıttan menü düzeni: ana menü (satırlar ve "-" çizgiler, sırasıyla) ve Diğer'dekiler (katalog sırasıyla).
-    /// Kayıt yoksa varsayılan; eski biçim (çizgisiz) gruplara göre çizgiyle çevrilir; kayıtta bilinmeyen yeni satırlar
-    /// varsayılan yerine (Ayarlar'dan önce) gider. extrasOff: eski "Sağ tık menüsünde yeni sohbet…" anahtarı kapalıydı.
-    static func parse(_ raw: String?, extrasOff: Bool = false) -> (main: [String], more: [String]) {
+    /// Kayıt yoksa ya da eski biçimdeyse standart menü (defaultLayout); kullanıcı Ayarlar'dan değiştirince kendi düzeni
+    /// saklanır. Kayıtta bilinmeyen yeni varsayılan satırlar Ayarlar'dan önce gelir.
+    static func parse(_ raw: String?) -> (main: [String], more: [String]) {
         var main: [String] = []
         var known = Set<String>()
-        if let raw = raw, !raw.trimmingCharacters(in: .whitespaces).isEmpty {
-            let parts = raw.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-            let v2 = parts[0] == "2"
-            let tokenPart = v2 ? (parts.count > 1 ? parts[1] : "") : parts[0]
-            let knownPart = v2 ? (parts.count > 2 ? parts[2] : "") : (parts.count > 1 ? parts[1] : "")
+        let parts = (raw ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+            ? [] : raw!.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        if parts.first == formatVersion {
+            let tokenPart = parts.count > 1 ? parts[1] : ""
+            let knownPart = parts.count > 2 ? parts[2] : ""
             for t in tokenPart.split(separator: ",").map(String.init) where t == separator || (find(t) != nil && !main.contains(t)) {
                 main.append(t)
-            }
-            if !v2 {
-                main = withGroupSeparators(main.filter { $0 != separator })
-                if !main.contains(settingsID) { main += [separator, settingsID] }
-                known.insert(settingsID)
             }
             known.formUnion(knownPart.split(separator: ",").map(String.init))
             known.formUnion(main)
         } else {
-            main = withGroupSeparators(all.filter { $0.defaultMain && !(extrasOff && extras.contains($0.id)) }.map(\.id))
+            main = defaultLayout
             known.formUnion(all.map(\.id))
         }
         for i in all where !known.contains(i.id) && !main.contains(i.id) && i.defaultMain { insertBeforeSettings(&main, i.id) }
@@ -170,7 +157,7 @@ enum RobotMenu {
     }
 
     static func serialize(_ main: [String]) -> String {
-        "2|" + main.joined(separator: ",") + "|" + all.map(\.id).joined(separator: ",")
+        formatVersion + "|" + main.joined(separator: ",") + "|" + all.map(\.id).joined(separator: ",")
     }
 
     /// Menüde gösterilecek hâl: art arda, en baştaki ve en sondaki çizgiler atılır
@@ -184,7 +171,7 @@ enum RobotMenu {
         return list
     }
 
-    static func current() -> (main: [String], more: [String]) { parse(Preferences.robotMenu, extrasOff: !Preferences.extraMenu) }
+    static func current() -> (main: [String], more: [String]) { parse(Preferences.robotMenu) }
     private static func save(_ main: [String]) { Preferences.robotMenu = serialize(main) }
 
     /// Satırı ana menüye al (Ayarlar'dan önce) ya da Diğer'e gönder; Ayarlar her zaman menüde kalır

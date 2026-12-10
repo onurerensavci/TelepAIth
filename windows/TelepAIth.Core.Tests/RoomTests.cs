@@ -246,11 +246,12 @@ public static partial class Tests
         A.Eq((1, 3), ToolDescriber.DiffCounts("MultiEdit", me)!.Value);
         // Sağ tık menüsü: varsayılan (gruplar arası çizgiler, sonda Ayarlar), gizle/göster, sürükle, çizgi ekle/sil, eski kayıt
         var (rmMain, rmMore) = RobotMenu.Parse(null);
-        A.Eq("lock", rmMain[0]);
-        A.Eq("settings", rmMain[^1]);
-        A.Eq("-", rmMain[4]);
-        A.True(rmMore.SequenceEqual(new[] { "history", "diagnostics", "bug", "whatsnew", "hide" }), string.Join(",", rmMore));
-        A.True(RobotMenu.Parse("2|lock,-,settings|lock,mute,settings").More.Contains("whatsnew"), "yeni Diğer satırı Diğer'e");
+        A.True(rmMain.SequenceEqual(new[] { "lock", "ontop", "mute", "-", "room", "screenshot", "checkupdates", "-", "settings" }), string.Join(",", rmMain));
+        A.True(rmMore.SequenceEqual(new[] { "focus", "summary", "newchat", "pomodoro", "history", "diagnostics", "bug", "whatsnew", "hide" }), string.Join(",", rmMore));
+        A.True(RobotMenu.Parse("3|lock,-,settings|lock,mute,settings").More.Contains("whatsnew"), "yeni Diğer satırı Diğer'e");
+        // Eski biçimdeki kayıtlar (0.35.0 ve öncesi) bir kez standart menüye döner
+        A.True(RobotMenu.Parse("2|focus,summary,-,settings|lock,mute,focus,summary,settings").Main.SequenceEqual(rmMain), "eski kayıt standart menüye");
+        A.True(RobotMenu.Parse("lock,mute,room|lock,mute,room,newchat").Main.SequenceEqual(rmMain), "çok eski kayıt da standart menüye");
         // Neler yeni: maddenin başındaki emoji ayrılır
         A.Eq(("📎", "Dosya bırak"), WhatsNew.SplitIcon("📎 Dosya bırak"));
         A.Eq(((string?)null, "Dosya bırak"), WhatsNew.SplitIcon("Dosya bırak"));
@@ -258,7 +259,6 @@ public static partial class Tests
         A.True(WhatsNew.ScreenEntries("0.26.3", "0.27.0").Any(e => e.Version == "0.27.0"), "0.27.0 pencereli");
         A.True(WhatsNew.ScreenEntries("0.26.1", "0.27.0").Any(e => e.Version == "0.26.2"), "atlanan sürüm de listede");
         A.Eq(0, WhatsNew.ScreenEntries("0.26.2", "0.26.3").Count);
-        A.True(!RobotMenu.Parse(null, extrasOff: true).Main.Contains("newchat"), "eski anahtar kapalıysa Diğer'de");
         var rm2 = RobotMenu.SetShown(rmMain, "lock", false);
         A.True(!rm2.Contains("lock"), "gizlendi");
         A.True(RobotMenu.SetShown(rm2, "settings", false).Contains("settings"), "Ayarlar gizlenemez");
@@ -274,9 +274,9 @@ public static partial class Tests
         var rmBack = RobotMenu.Parse(RobotMenu.Serialize(rm2));
         A.True(rmBack.Main.SequenceEqual(rm2) && rmBack.More.Contains("lock"), "kaydedip geri okunur");
         A.True(RobotMenu.Normalize(new[] { "-", "a", "-", "-", "b", "-" }).SequenceEqual(new[] { "a", "-", "b" }), "fazla çizgiler atılır");
-        var old = RobotMenu.Parse("lock,mute,room|lock,mute,room,newchat");
-        A.True(old.Main.SequenceEqual(new[] { "lock", "mute", "-", "room", "-", "settings" }) || old.Main.Contains("focus"), string.Join(",", old.Main));
-        A.True(old.Main.Contains("focus") && old.Main.IndexOf("focus") < old.Main.IndexOf("settings"), "eski kayıtta bilinmeyen yeni satır Ayarlar'dan önce");
+        var custom = RobotMenu.Parse("3|lock,-,settings|lock,settings");
+        A.True(custom.Main.Contains("ontop") && custom.Main.IndexOf("ontop") < custom.Main.IndexOf("settings"), "kayıtta bilinmeyen yeni satır Ayarlar'dan önce");
+        A.True(!custom.Main.Contains("focus"), "varsayılanda olmayan yeni satır Diğer'de");
         // Odak turu: 25 dk çalış → 5 dk mola → biter
         var ft = new FocusTimer();
         var f0 = new DateTime(2026, 11, 30, 10, 0, 0);

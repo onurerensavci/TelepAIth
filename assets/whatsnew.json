@@ -1,5 +1,18 @@
 [
  {
+  "version": "0.35.1",
+  "tr": [
+   "Sağ tık menüsü sadeleşti, artık herkeste aynı standart menü: Kilitle, Her zaman üstte, Sessize al; Robotun odası, Ekran görüntüsünü sohbete gönder, Güncellemeleri denetle; Ayarlar",
+   "Odak modu, Bugünün özeti, Yeni sohbet ve Odak turu \"Diğer\"in içinde",
+   "Kendi menünü istersen Ayarlar → Sağ tık menüsü'nden değiştirebilirsin; \"Varsayılana dön\" bu standart menüyü geri getirir"
+  ],
+  "en": [
+   "The right-click menu is simpler and now the same standard menu for everyone: Lock, Always on top, Mute; Robot's room, Send a screenshot to the chat, Check for updates; Settings",
+   "Focus mode, Today's summary, New chat and Focus round are under \"More\"",
+   "Want your own? Change it in Settings → Right-click menu; \"Reset to default\" brings back this standard menu"
+  ]
+ },
+ {
   "version": "0.35.0",
   "tr": [
    "Robot artık her masaüstünde: masaüstü değiştirince (Mac'te Spaces, Windows'ta sanal masaüstleri) seninle gelir, ekranda aynı yerde durur",

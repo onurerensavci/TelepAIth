@@ -8,6 +8,17 @@ final class RoomTests: XCTestCase {
         Language.set(.tr)
     }
 
+    func testRobotMenuStandard() {
+        let d = RobotMenu.parse(nil)
+        XCTAssertEqual(d.main, ["lock", "ontop", "mute", "-", "room", "screenshot", "checkupdates", "-", "settings"])
+        XCTAssertEqual(d.more, ["focus", "summary", "newchat", "pomodoro", "history", "diagnostics", "bug", "whatsnew", "hide"])
+        // Eski biçimdeki kayıtlar (0.35.0 ve öncesi) bir kez standart menüye döner; yeni kayıt korunur
+        XCTAssertEqual(RobotMenu.parse("2|focus,summary,-,settings|lock,mute,focus,summary,settings").main, d.main)
+        XCTAssertEqual(RobotMenu.parse("lock,mute,room|lock,mute,room,newchat").main, d.main)
+        let custom = RobotMenu.parse(RobotMenu.serialize(["hide", "-", "settings"]))
+        XCTAssertEqual(custom.main, ["hide", "-", "settings"])
+    }
+
     func testOutfitsParseAndColors() {
         XCTAssertEqual(Outfits.all.count, 269)
         // Kıyafetler 5 grupta, hepsi bir grupta; diğer yuvalar grupsuz; en geç kıyafet seviye 28
