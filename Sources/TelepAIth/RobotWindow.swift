@@ -645,7 +645,7 @@ final class AvatarWindowController: NSObject {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.level = Preferences.alwaysOnTop ? .statusBar : .normal
-        applyDesktops()
+        panel.collectionBehavior = AvatarWindowController.desktopBehavior
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.ignoresMouseEvents = true
@@ -718,10 +718,14 @@ final class AvatarWindowController: NSObject {
 
     /// Her masaüstünde (varsayılan): masaüstü değiştirince robot yerinden oynamadan yeni masaüstünde de görünür.
     /// Kapalıyken: Claude/GPT hangi masaüstündeyse orada kalır, öne getirildiğinde o anki masaüstüne taşınır.
-    func applyDesktops() {
-        panel.collectionBehavior = Preferences.allDesktops
+    static var desktopBehavior: NSWindow.CollectionBehavior {
+        Preferences.allDesktops
             ? [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
             : [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
+    }
+
+    func applyDesktops() {
+        panel.collectionBehavior = AvatarWindowController.desktopBehavior
     }
 
     func setAllDesktops(_ value: Bool) {
