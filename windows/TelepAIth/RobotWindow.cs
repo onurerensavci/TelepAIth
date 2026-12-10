@@ -300,4 +300,12 @@ internal sealed class RobotWindow : Window
     }
 
     public bool IsOnCurrentDesktop => _hwnd == IntPtr.Zero || VirtualDesktops.IsOnCurrent(_hwnd);
+
+    /// <summary>Her masaüstünde: masaüstü değiştiyse robotu yerinden oynatmadan yeni masaüstüne taşı</summary>
+    public void FollowDesktop()
+    {
+        if (_hwnd == IntPtr.Zero || VirtualDesktops.IsOnCurrent(_hwnd)) return;
+        var other = VirtualDesktops.WindowOnCurrent(_hwnd);
+        if (other != IntPtr.Zero) VirtualDesktops.MoveTo(_hwnd, other);
+    }
 }

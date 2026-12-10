@@ -263,85 +263,6 @@ final class RobotAvatar: ObservableObject {
         NSScreen.screens.first { displayID(of: $0) == id }
     }
 
-    /// Ekranın kalıcı kimliği: ekranın kendisine bağlı UUID (yeniden dizilince, ana ekran değişince, söküp takınca aynı kalır)
-    static func uuid(of screen: NSScreen) -> String {
-        let id = CGDirectDisplayID(UInt32(truncatingIfNeeded: displayID(of: screen)))
-        if let cached = uuidCache[id] { return cached }
-        var text = "id-\(id)"
-        if let u = CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue(), let cf = CFUUIDCreateString(nil, u) {
-            text = cf as String
-        }
-        uuidCache[id] = text
-        return text
-    }
-
-    private static var uuidCache: [CGDirectDisplayID: String] = [:]
-
-    /// Ekranlar değişti: kimlik önbelleğini boşalt
-    static func screensChanged() { uuidCache.removeAll() }
-
-    private static func screen(withUUID uuid: String) -> NSScreen? {
-        guard !uuid.isEmpty else { return nil }
-        return NSScreen.screens.first { self.uuid(of: $0) == uuid }
-    }
-
-    // MARK: Ekran sabitleme (ScreenPin: kimlikle; numara 1 ana ekran, sonra soldan sağa)
-
-    private static var screenList: [ScreenPin.Screen] {
-        NSScreen.screens.enumerated().map { (x: Double($0.element.frame.minX), primary: $0.offset == 0) }
-    }
-
-    private static var screenIDs: [String] { NSScreen.screens.map { uuid(of: $0) } }
-
-    /// 0.34.0'ın numarayla sabitlemesini bir kez ekran kimliğine taşı
-    private static func migratePin() {
-        guard Preferences.pinnedScreen > 0 else { return }
-        if Preferences.pinnedDisplay.isEmpty, let i = ScreenPin.pinned(Preferences.pinnedScreen, screenList) {
-            Preferences.pinnedDisplay = uuid(of: NSScreen.screens[i])
-        }
-        Preferences.pinnedScreen = 0
-    }
-
-    static var isPinned: Bool {
-        migratePin()
-        return !Preferences.pinnedDisplay.isEmpty
-    }
-
-    /// Sabitlenen ekran; takılı değilse geçici olarak ana ekran; otomatikse nil
-    static var pinnedScreen: NSScreen? {
-        guard isPinned else { return nil }
-        return ScreenPin.resolve(Preferences.pinnedDisplay, screenIDs, screenList).map { NSScreen.screens[$0] }
-    }
-
-    /// Menüde ve Ayarlar'da işaretli numara: 0 otomatik, -1 sabit ekran takılı değil, 1, 2…
-    static var pinnedNumber: Int {
-        _ = isPinned
-        return ScreenPin.selectedNumber(Preferences.pinnedDisplay, screenIDs, screenList)
-    }
-
-    /// Numaradan (menü, Ayarlar) ekran kimliği: 0 otomatik (boş)
-    static func displayKey(forNumber n: Int) -> String? {
-        if n == 0 { return "" }
-        return ScreenPin.pinned(n, screenList).map { uuid(of: NSScreen.screens[$0]) }
-    }
-
-    /// Ekranın numarası (1'den)
-    static func number(of screen: NSScreen) -> Int {
-        ScreenPin.number(NSScreen.screens.firstIndex(of: screen) ?? 0, screenList)
-    }
-
-    /// Sabit ekran takılı değilken menüde ve Ayarlar'da
-    static var missingTitle: String {
-        loc("Sabit ekran takılı değil (geçici olarak ana ekrandayım)", "Pinned display not connected (on the main display for now)")
-    }
-
-    /// Menüde ve Ayarlar'da gösterilen ad: "Ekran 2 · DELL U2720Q"
-    static func screenTitle(_ number: Int) -> String {
-        let base = loc("Ekran \(number)", "Display \(number)")
-        guard let index = ScreenPin.pinned(number, screenList) else { return base }
-        return base + " · " + NSScreen.screens[index].localizedName
-    }
-
     private static func cornerPoint(_ corner: Corner, in frame: NSRect) -> CGPoint {
         let hw = Layout.headSize.width / 2 + inset
         let hh = Layout.headSize.height / 2 + inset
@@ -393,27 +314,10 @@ final class RobotAvatar: ObservableObject {
 
     private var homePoint: CGPoint {
         if peeking { return peekPoint }
-        let p = savedHomePoint
-        // Ekran sabitliyse ev o ekranda: kayıtlı yer başka ekrandaysa aynı köşe (yoksa sağ alt) sabit ekranda
-        if let pinned = RobotAvatar.pinnedScreen, !pinned.frame.contains(p) {
-            let corner = UserDefaults.standard.string(forKey: "avatarCorner").flatMap(Corner.init(rawValue:)) ?? .bottomRight
-            return RobotAvatar.cornerPoint(corner, in: pinned.visibleFrame)
-        }
-        return p
-    }
-
-    private var savedHomePoint: CGPoint {
         let defaults = UserDefaults.standard
         if let raw = defaults.string(forKey: "avatarCorner"), let corner = Corner(rawValue: raw) {
-            let screen = RobotAvatar.screen(withUUID: defaults.string(forKey: "avatarScreenUUID") ?? "")
-                ?? RobotAvatar.screen(withID: defaults.integer(forKey: "avatarScreen")) ?? NSScreen.main ?? NSScreen.screens.first
+            let screen = RobotAvatar.screen(withID: defaults.integer(forKey: "avatarScreen")) ?? NSScreen.main ?? NSScreen.screens.first
             return RobotAvatar.cornerPoint(corner, in: screen?.visibleFrame ?? RobotAvatar.fallbackFrame)
-        }
-        // Serbest konum bırakıldığı ekrana göre: ekranlar yeniden dizilse de o ekranda aynı yerde
-        if let screen = RobotAvatar.screen(withUUID: defaults.string(forKey: "avatarRelScreen") ?? ""),
-           let rx = defaults.object(forKey: "avatarRelX") as? Double, let ry = defaults.object(forKey: "avatarRelY") as? Double {
-            let p = CGPoint(x: screen.frame.minX + rx, y: screen.frame.minY + ry)
-            return RobotAvatar.clampFree(p, on: screen)
         }
         if let x = defaults.object(forKey: "avatarX") as? Double, let y = defaults.object(forKey: "avatarY") as? Double {
             let p = CGPoint(x: x, y: y)
@@ -434,8 +338,6 @@ final class RobotAvatar: ObservableObject {
         if locked {
             // Kilitliyken yerinde kalır; sadece ekran söküldüyse görünür bir yere taşınır, iki ekrana taşıyorsa içeri alınır
             if !NSScreen.screens.contains(where: { $0.frame.contains(head) }) { moveTo(homePoint); return }
-            // Ekran sabitliyse kilitliyken de o ekranda (ekranlar yeniden dizilince başka ekrana düşmesin)
-            if let pinned = RobotAvatar.pinnedScreen, !pinned.frame.contains(head) { moveTo(homePoint); return }
             let p = RobotAvatar.clampFree(head, on: RobotAvatar.screen(containing: head))
             if hypot(p.x - head.x, p.y - head.y) > 0.5 { moveTo(p) }
             return
@@ -449,12 +351,6 @@ final class RobotAvatar: ObservableObject {
         var p = CGPoint(x: window.maxX - RobotAvatar.dockOffset.x, y: window.minY + RobotAvatar.dockOffset.y)
         p.x = Swift.max(p.x, window.minX + Layout.headSize.width / 2)
         p.y = Swift.min(p.y, window.maxY - Layout.headSize.height / 2)
-        // Ekran sabitliyse başka ekrandaki pencerenin peşinden gitmez: kendi ekranındaki evinde bekler
-        if let pinned = RobotAvatar.pinnedScreen, RobotAvatar.screen(for: window) != pinned {
-            let home = homePoint, reference = target ?? head
-            if hypot(reference.x - home.x, reference.y - home.y) >= 1 { moveTo(home) }
-            return
-        }
         // Pencere iki ekrana yayılmışsa çoğunun durduğu ekran; robot hep o ekranın içinde kalır
         let frame = RobotAvatar.screen(for: window)?.visibleFrame ?? RobotAvatar.fallbackFrame
         p = RobotAvatar.clamp(p, to: frame)
@@ -504,12 +400,6 @@ final class RobotAvatar: ObservableObject {
         let screen = RobotAvatar.screen(containing: head)
             ?? NSScreen.screens.first { $0.frame.minX <= head.x && head.x < $0.frame.maxX }
         let frame = screen?.visibleFrame ?? RobotAvatar.fallbackFrame
-        // Sabit ekranlıyken başka ekrana taşındıysa sabit ekran da oraya geçer (kullanıcı onu orada istiyor)
-        if RobotAvatar.isPinned, let s = screen, s != RobotAvatar.pinnedScreen {
-            let n = RobotAvatar.number(of: s)
-            Preferences.pinnedDisplay = RobotAvatar.uuid(of: s)
-            current.say(withEmoji("🖥️", loc("Artık şu ekrana sabitim: Ekran \(n).", "I'm now pinned to Display \(n).")), for: 4)
-        }
         // Ekranın altına itildiyse saklan: sadece kafasının üstü görünsün (kayıtlı yeri değişmez)
         if head.y < frame.minY + Layout.headSize.height * 0.1 {
             peeking = true
@@ -530,19 +420,11 @@ final class RobotAvatar: ObservableObject {
         if let n = nearest, n.distance < RobotAvatar.snapDistance {
             defaults.set(n.corner.rawValue, forKey: "avatarCorner")
             defaults.set(screen.map { RobotAvatar.displayID(of: $0) } ?? 0, forKey: "avatarScreen")
-            defaults.set(screen.map { RobotAvatar.uuid(of: $0) } ?? "", forKey: "avatarScreenUUID")
         } else {
             let p = RobotAvatar.clampFree(head, on: screen)
             defaults.removeObject(forKey: "avatarCorner")
             defaults.set(Double(p.x), forKey: "avatarX")
             defaults.set(Double(p.y), forKey: "avatarY")
-            if let s = screen {
-                defaults.set(RobotAvatar.uuid(of: s), forKey: "avatarRelScreen")
-                defaults.set(Double(p.x - s.frame.minX), forKey: "avatarRelX")
-                defaults.set(Double(p.y - s.frame.minY), forKey: "avatarRelY")
-            } else {
-                defaults.removeObject(forKey: "avatarRelScreen")
-            }
         }
         moveTo(homePoint)
         onUserMoved?()
@@ -763,9 +645,7 @@ final class AvatarWindowController: NSObject {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.level = Preferences.alwaysOnTop ? .statusBar : .normal
-        // Her masaüstünde değil: Claude/GPT hangi masaüstündeyse orada kalır.
-        // Öne getirildiğinde o anki masaüstüne taşınır (moveToActiveSpace).
-        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
+        applyDesktops()
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.ignoresMouseEvents = true
@@ -834,6 +714,24 @@ final class AvatarWindowController: NSObject {
 
     func hide() {
         panel.orderOut(nil)
+    }
+
+    /// Her masaüstünde (varsayılan): masaüstü değiştirince robot yerinden oynamadan yeni masaüstünde de görünür.
+    /// Kapalıyken: Claude/GPT hangi masaüstündeyse orada kalır, öne getirildiğinde o anki masaüstüne taşınır.
+    func applyDesktops() {
+        panel.collectionBehavior = Preferences.allDesktops
+            ? [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+            : [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
+    }
+
+    func setAllDesktops(_ value: Bool) {
+        Preferences.allDesktops = value
+        applyDesktops()
+        if panel.isVisible { panel.orderFrontRegardless() }
+        avatar.current.say(value
+            ? withEmoji("🖥️", loc("Her masaüstündeyim: masaüstü değiştirince ben de gelirim.", "I'm on every desktop now; I'll come along when you switch."))
+            : withEmoji("🖥️", loc("Artık sohbet hangi masaüstündeyse oradayım.", "I'll stay on whichever desktop the chat is on.")),
+            for: 4)
     }
 
     /// Her zaman üstte açık/kapalı
@@ -927,32 +825,6 @@ final class AvatarWindowController: NSObject {
         case "mute": return menuItem(title, #selector(muteAction), on: Preferences.muted)
         case "focus": return menuItem(title, #selector(focusAction), on: FocusMode.manualActive)
         case "ontop": return menuItem(title, #selector(alwaysOnTopAction), on: Preferences.alwaysOnTop)
-        case "screen":
-            // Ekran sabitleme: tek ekranda (ve sabit değilken) gösterilmez
-            let count = NSScreen.screens.count
-            let selected = RobotAvatar.pinnedNumber
-            guard count > 1 || (selected != 0 && count >= 1) else { return nil }
-            let screens = NSMenu()
-            let auto = menuItem(loc("Otomatik (sohbet hangi ekrandaysa)", "Automatic (wherever the chat is)"), #selector(screenAction(_:)),
-                                on: selected == 0)
-            auto.tag = 0
-            screens.addItem(auto)
-            screens.addItem(.separator())
-            for n in 1...count {
-                let item = menuItem(RobotAvatar.screenTitle(n), #selector(screenAction(_:)), on: selected == n)
-                item.tag = n
-                screens.addItem(item)
-            }
-            if selected == -1 {
-                // Sabit ekran takılı değil: geçici olarak ana ekrandayım, takılınca geri dönerim
-                let item = NSMenuItem(title: RobotAvatar.missingTitle, action: nil, keyEquivalent: "")
-                item.state = .on
-                item.isEnabled = false
-                screens.addItem(item)
-            }
-            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-            item.submenu = screens
-            return item
         case "room": return menuItem(title, #selector(roomAction))
         case "summary": return menuItem(title, #selector(summaryAction))
         case "newchat":
@@ -989,22 +861,6 @@ final class AvatarWindowController: NSObject {
 
     @objc private func historyAction() {
         avatar.current.showHistory()
-    }
-
-    @objc private func screenAction(_ sender: NSMenuItem) {
-        setPinnedScreen(sender.tag)
-    }
-
-    /// Ekran sabitleme (Ayarlar'dan da): 0 otomatik, 1, 2…: o ekran
-    func setPinnedScreen(_ n: Int) {
-        guard let key = RobotAvatar.displayKey(forNumber: n) else { return }
-        Preferences.pinnedScreen = 0
-        Preferences.pinnedDisplay = key
-        avatar.goHome()
-        avatar.current.say(n == 0
-            ? withEmoji("🖥️", loc("Otomatik: sohbet hangi ekrandaysa oraya giderim.", "Automatic: I'll go to whichever display the chat is on."))
-            : withEmoji("🖥️", loc("Sabitlendim: Ekran \(n). Ekranlar yer değiştirse de sohbetler başka ekranda olsa da buradan ayrılmam.", "Pinned to Display \(n); I'll stay here even if displays are rearranged or chats are on another display.")),
-            for: 4)
     }
 
     @objc private func alwaysOnTopAction() {

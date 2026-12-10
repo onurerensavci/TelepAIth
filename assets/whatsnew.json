@@ -1,5 +1,18 @@
 [
  {
+  "version": "0.35.0",
+  "tr": [
+   "Robot artık her masaüstünde: masaüstü değiştirince (Mac'te Spaces, Windows'ta sanal masaüstleri) seninle gelir, ekranda aynı yerde durur",
+   "Ayarlar → Genel'de \"Her masaüstünde\" anahtarı: kapatırsan eskisi gibi sohbet hangi masaüstündeyse orada kalır",
+   "Ekran 1, Ekran 2 sabitleme kaldırıldı"
+  ],
+  "en": [
+   "The robot is now on every desktop: switch desktops (Spaces on Mac, virtual desktops on Windows) and it comes along, staying in the same spot",
+   "New \"On every desktop\" switch in Settings → General; turn it off to keep the old behaviour of staying on the chat's desktop",
+   "Display 1 / Display 2 pinning has been removed"
+  ]
+ },
+ {
   "version": "0.34.1",
   "tr": [
    "Ekran sabitleme artık ekranın kendisini hatırlıyor: ekranları yeniden dizsen, ana ekranı değiştirsen ya da söküp taksan da robot aynı ekranda kalır",

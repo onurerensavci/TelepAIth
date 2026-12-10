@@ -291,6 +291,8 @@ public static class Prefs
     public static bool SoundOn(string kind) => !Muted && Sound(kind);
     public static bool WatchApps { get => GetBool("watchApps", true); set => Set("watchApps", value); }
     public static bool AlwaysOnTop { get => GetBool("alwaysOnTop", true); set => Set("alwaysOnTop", value); }
+    /// <summary>Her masaüstünde: sanal masaüstü değiştirince robot da gelir, ekranda aynı yerde durur (Mac'te Preferences.allDesktops)</summary>
+    public static bool AllDesktops { get => GetBool("allDesktops", true); set => Set("allDesktops", value); }
     public static bool RobotLocked { get => GetBool("robotLocked", false); set => Set("robotLocked", value); }
     public static bool FollowAppWindow { get => GetBool("followAppWindow", true); set => Set("followAppWindow", value); }
     public static bool NotifyWhenFrontmost { get => GetBool("notifyWhenFrontmost", false); set => Set("notifyWhenFrontmost", value); }
@@ -335,14 +337,6 @@ public static class Prefs
 
     // Robotun yeri
     public static string? AvatarCorner { get => GetString("avatarCorner"); set => Set("avatarCorner", value); }
-    /// <summary>Eski (0.34.0) ekran sabitleme numarası; açılışta PinnedDisplay'e taşınır</summary>
-    public static int PinnedScreen { get => (int)GetDouble("pinnedScreen", 0); set => Set("pinnedScreen", (double)value); }
-    /// <summary>Ekran sabitleme: boş otomatik, dolu: o ekranın kalıcı kimliği (ScreenPin)</summary>
-    public static string? PinnedDisplay { get => GetString("pinnedDisplay"); set => Set("pinnedDisplay", value); }
-    /// <summary>Serbest konum, bırakıldığı ekrana göre (ekranlar yeniden dizilince aynı yerde kalsın)</summary>
-    public static string? AvatarRelScreen { get => GetString("avatarRelScreen"); set => Set("avatarRelScreen", value); }
-    public static double AvatarRelX { get => GetDouble("avatarRelX", double.NaN); set => Set("avatarRelX", value); }
-    public static double AvatarRelY { get => GetDouble("avatarRelY", double.NaN); set => Set("avatarRelY", value); }
     public static string? AvatarScreen { get => GetString("avatarScreen"); set => Set("avatarScreen", value); }
     public static double AvatarX { get => GetDouble("avatarX", double.NaN); set => Set("avatarX", value); }
     public static double AvatarY { get => GetDouble("avatarY", double.NaN); set => Set("avatarY", value); }

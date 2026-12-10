@@ -464,19 +464,6 @@ internal static class SettingsWindow
         _window.Title = AppInfo.Name + " — " + L("Ayarlar", "Settings");
     }
 
-    /// <summary>Ekran sabitleme: birden çok ekran varsa (ya da sabitse) seçici; yoksa görünmez (Mac'te Ayarlar → Genel'deki Ekran)</summary>
-    private static UIElement ScreenPinCard(RobotManager m)
-    {
-        var count = RobotAvatar.ScreenCount;
-        var selected = RobotAvatar.PinnedNumber;
-        if (count < 2 && selected == 0) return new Border { Visibility = Visibility.Collapsed };
-        var options = new List<(int, string)> { (0, L("Otomatik (sohbet hangi ekrandaysa)", "Automatic (wherever the chat is)")) };
-        for (var n = 1; n <= count; n++) options.Add((n, RobotAvatar.ScreenTitle(n)));
-        if (selected == -1) options.Add((-1, RobotAvatar.MissingTitle));
-        return Ui.PickerCard(L("Ekran", "Display"), L("Robot yalnızca bu ekranda durur, başka ekrandaki sohbetin peşinden gitmez; ekranlar yer değiştirse de aynı ekranı bulur", "The robot stays on this display and won't follow chats to another one, even if displays are rearranged"),
-            options, selected, v => { if (v >= 0) m.SetPinnedScreen(v); }, "\uE7F4");
-    }
-
     private static UIElement General(ISettingsHost host)
     {
         var m = host.Manager;
@@ -494,8 +481,8 @@ internal static class SettingsWindow
                 new[] { 0.75, 1.0, 1.3, 1.6 }.OrderBy(v => Math.Abs(v - Prefs.RobotScale)).First(), v => m.SetRobotScale(v), ""),
             Ui.SwitchCard(L("Robotu göster", "Show the robot"), null, m.Visible, v => m.Visible = v, ""),
             Ui.SwitchCard(L("Her zaman üstte", "Always on top"), L("Diğer pencereler robotu örtmesin", "Other windows won't cover the robot"), Prefs.AlwaysOnTop, v => m.SetAlwaysOnTop(v), ""),
+            Ui.SwitchCard(L("Her masaüstünde", "On every desktop"), L("Sanal masaüstü değiştirince robot da gelsin, ekranda aynı yerde dursun", "The robot comes along when you switch virtual desktops and stays in the same spot"), Prefs.AllDesktops, v => m.SetAllDesktops(v), "\uE7C4"),
             Ui.SwitchCard(L("Kilitli", "Locked"), L("Yerinde kalsın, AI pencerelerine gitmesin", "Stay put, don't follow AI windows"), Prefs.RobotLocked, v => m.SetLocked(v), ""),
-            ScreenPinCard(m),
             Ui.SwitchCard(L("Pencereye uç", "Fly to the window"), L("Claude/ChatGPT'ye geçince o pencerenin köşesine gitsin", "Move to the Claude/ChatGPT window corner when you switch to it"),
                 Prefs.FollowAppWindow, v => { Prefs.FollowAppWindow = v; m.FollowSettingChanged(); }, ""),
             Ui.SwitchCard(L("Minik kafalar", "Mini heads"), L("Aynı anda çalışan diğer oturumları robotun yanında göster", "Show other running sessions next to the robot"), Prefs.MiniHeads, v => Prefs.MiniHeads = v, ""),

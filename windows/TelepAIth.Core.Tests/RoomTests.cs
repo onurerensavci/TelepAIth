@@ -248,28 +248,7 @@ public static partial class Tests
         var (rmMain, rmMore) = RobotMenu.Parse(null);
         A.Eq("lock", rmMain[0]);
         A.Eq("settings", rmMain[^1]);
-        A.Eq("screen", rmMain[4]);
-        A.Eq("-", rmMain[5]);
-        // Yeni "Ekran" satırı eski kayıtlarda kendi grubunun (Kilitle… Her zaman üstte) arkasına gelir
-        var withScreen = RobotMenu.Parse("2|lock,mute,focus,ontop,-,room,-,settings|lock,mute,focus,ontop,room,settings").Main;
-        A.Eq(withScreen.IndexOf("ontop") + 1, withScreen.IndexOf("screen"));
-        // Ekran sabitleme: 1 ana ekran, sonra soldan sağa; olmayan numara otomatik
-        var screens = new List<(double X, bool Primary)> { (1920, false), (0, true), (-1440, false) };
-        A.True(ScreenPin.Order(screens).SequenceEqual(new[] { 1, 2, 0 }), "ana ekran önce, sonra soldan sağa");
-        A.Eq(1, ScreenPin.Pinned(1, screens));
-        A.Eq(0, ScreenPin.Pinned(3, screens));
-        A.True(ScreenPin.Pinned(0, screens) == null && ScreenPin.Pinned(4, screens) == null, "otomatik ya da ekran yok");
-        A.Eq(2, ScreenPin.Number(2, screens));
-        // Kimlikle sabitleme: ekranlar yeniden dizilse de aynı ekran; takılı değilse geçici olarak ana ekran
-        var ids = new List<string> { "B", "A", "C" };
-        A.Eq(2, ScreenPin.Resolve("C", ids, screens));
-        var moved = new List<(double X, bool Primary)> { (0, true), (2560, false), (-1920, false) };
-        A.Eq(0, ScreenPin.Resolve("A", new List<string> { "A", "B", "C" }, moved));
-        A.Eq(1, ScreenPin.Resolve("X", ids, screens));
-        A.True(ScreenPin.Resolve("", ids, screens) == null && ScreenPin.Resolve("A", ids, new List<(double X, bool Primary)>()) == null, "otomatik ya da ekran yok");
-        A.Eq(2, ScreenPin.SelectedNumber("C", ids, screens));
-        A.Eq(0, ScreenPin.SelectedNumber(null, ids, screens));
-        A.Eq(-1, ScreenPin.SelectedNumber("X", ids, screens));
+        A.Eq("-", rmMain[4]);
         A.True(rmMore.SequenceEqual(new[] { "history", "diagnostics", "bug", "whatsnew", "hide" }), string.Join(",", rmMore));
         A.True(RobotMenu.Parse("2|lock,-,settings|lock,mute,settings").More.Contains("whatsnew"), "yeni Diğer satırı Diğer'e");
         // Neler yeni: maddenin başındaki emoji ayrılır

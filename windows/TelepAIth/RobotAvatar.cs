@@ -207,118 +207,18 @@ internal sealed class RobotAvatar
         }
     }
 
-    // MARK: Ekran sabitleme (ScreenPin: kimlikle; numara 1 ana ekran, sonra soldan sağa)
-
-    private static List<(double X, bool Primary)> ScreenList(List<Native.Monitor> monitors) =>
-        monitors.Select(m => ((double)m.Bounds.Left, m.Bounds.Left == 0 && m.Bounds.Top == 0)).ToList();
-
-    private static List<string> ScreenIds(List<Native.Monitor> monitors) => monitors.Select(Native.MonitorId).ToList();
-
-    /// <summary>0.34.0'ın numarayla sabitlemesini bir kez ekran kimliğine taşı</summary>
-    private static void MigratePin()
-    {
-        if (Prefs.PinnedScreen <= 0) return;
-        if (string.IsNullOrEmpty(Prefs.PinnedDisplay))
-        {
-            var monitors = Native.Monitors();
-            if (ScreenPin.Pinned(Prefs.PinnedScreen, ScreenList(monitors)) is { } i) Prefs.PinnedDisplay = Native.MonitorId(monitors[i]);
-        }
-        Prefs.PinnedScreen = 0;
-    }
-
-    public static bool IsPinned
-    {
-        get
-        {
-            MigratePin();
-            return !string.IsNullOrEmpty(Prefs.PinnedDisplay);
-        }
-    }
-
-    /// <summary>Sabitlenen ekran; takılı değilse geçici olarak ana ekran; otomatikse null</summary>
-    public static Native.Monitor? PinnedMonitor
-    {
-        get
-        {
-            if (!IsPinned) return null;
-            var monitors = Native.Monitors();
-            return ScreenPin.Resolve(Prefs.PinnedDisplay, ScreenIds(monitors), ScreenList(monitors)) is { } i ? monitors[i] : null;
-        }
-    }
-
-    /// <summary>Menüde ve Ayarlar'da işaretli numara: 0 otomatik, -1 sabit ekran takılı değil, 1, 2…</summary>
-    public static int PinnedNumber
-    {
-        get
-        {
-            _ = IsPinned;
-            var monitors = Native.Monitors();
-            return ScreenPin.SelectedNumber(Prefs.PinnedDisplay, ScreenIds(monitors), ScreenList(monitors));
-        }
-    }
-
-    /// <summary>Numaradan (menü, Ayarlar) ekran kimliği: 0 otomatik (boş); o numarada ekran yoksa null</summary>
-    public static string? DisplayKey(int number)
-    {
-        if (number == 0) return "";
-        var monitors = Native.Monitors();
-        return ScreenPin.Pinned(number, ScreenList(monitors)) is { } i ? Native.MonitorId(monitors[i]) : null;
-    }
-
-    public static string MissingTitle =>
-        Text.L("Sabit ekran takılı değil (geçici olarak ana ekrandayım)", "Pinned display not connected (on the main display for now)");
-
-    /// <summary>Ekranın numarası (1'den)</summary>
-    public static int NumberOf(Native.Monitor m)
-    {
-        var monitors = Native.Monitors();
-        var i = monitors.FindIndex(x => x.Handle == m.Handle);
-        return ScreenPin.Number(Math.Max(0, i), ScreenList(monitors));
-    }
-
-    /// <summary>Menüde ve Ayarlar'da gösterilen ad: "Ekran 2 · 2560×1440"</summary>
-    public static string ScreenTitle(int number)
-    {
-        var monitors = Native.Monitors();
-        var name = Text.L($"Ekran {number}", $"Display {number}");
-        if (ScreenPin.Pinned(number, ScreenList(monitors)) is not { } i) return name;
-        var b = monitors[i].Bounds;
-        return $"{name} · {b.Right - b.Left}×{b.Bottom - b.Top}";
-    }
-
-    public static int ScreenCount => Native.Monitors().Count;
-
-    private static bool Same(Native.Monitor a, Native.Monitor b) => a.Handle == b.Handle;
-
-    /// <summary>Ev konumu: kullanıcının bıraktığı köşe ya da nokta; ekran sabitliyse o ekranda.</summary>
+    /// <summary>Ev konumu: kullanıcının bıraktığı köşe ya da nokta, hangi ekranda olursa.</summary>
     private (double X, double Y) HomePoint
     {
         get
         {
             if (Peeking) return _peekPoint;
-            var p = SavedHomePoint;
-            // Ekran sabitliyse ev o ekranda: kayıtlı yer başka ekrandaysa aynı köşe (yoksa sağ alt) sabit ekranda
-            if (PinnedMonitor is { } pinned && !pinned.Bounds.Contains((int)p.X, (int)p.Y))
-                return CornerPoint(Enum.TryParse<Corner>(Prefs.AvatarCorner, out var c) ? c : Corner.BottomRight, pinned);
-            return p;
-        }
-    }
-
-    private (double X, double Y) SavedHomePoint
-    {
-        get
-        {
             var monitors = Native.Monitors();
             if (Enum.TryParse<Corner>(Prefs.AvatarCorner, out var corner))
             {
-                var m = monitors.FirstOrDefault(x => Native.MonitorId(x) == Prefs.AvatarScreen)
-                    ?? monitors.FirstOrDefault(x => x.Device == Prefs.AvatarScreen) ?? Native.MonitorAt(0, 0);
+                var m = monitors.FirstOrDefault(x => x.Device == Prefs.AvatarScreen) ?? Native.MonitorAt(0, 0);
                 return CornerPoint(corner, m);
             }
-            // Serbest konum bırakıldığı ekrana göre: ekranlar yeniden dizilse de o ekranda aynı yerde
-            if (Prefs.AvatarRelScreen is { Length: > 0 } rel && monitors.FirstOrDefault(x => Native.MonitorId(x) == rel) is { } rm
-                && !double.IsNaN(Prefs.AvatarRelX) && !double.IsNaN(Prefs.AvatarRelY))
-                return ClampFree(rm.Bounds.Left + Prefs.AvatarRelX, rm.Bounds.Top + Prefs.AvatarRelY, rm);
             var px = Prefs.AvatarX;
             var py = Prefs.AvatarY;
             if (!double.IsNaN(px) && !double.IsNaN(py)) return ClampFree(px, py, MonitorFor(px, py));
@@ -343,8 +243,6 @@ internal sealed class RobotAvatar
             // Kilitliyken yerinde kalır; sadece ekran söküldüyse görünür bir yere taşınır, iki ekrana taşıyorsa içeri alınır
             var m = MonitorFor(HeadX, HeadY);
             if (!m.Bounds.Contains((int)HeadX, (int)HeadY)) { MoveTo(HomePoint); return; }
-            // Ekran sabitliyse kilitliyken de o ekranda (ekranlar yeniden dizilince başka ekrana düşmesin)
-            if (PinnedMonitor is { } pinned && !pinned.Bounds.Contains((int)HeadX, (int)HeadY)) { MoveTo(HomePoint); return; }
             var (cx, cy) = ClampFree(HeadX, HeadY, m);
             if (Math.Abs(cx - HeadX) > 0.5 || Math.Abs(cy - HeadY) > 0.5) MoveTo((cx, cy));
             return;
@@ -358,14 +256,6 @@ internal sealed class RobotAvatar
         if (IsDragging || Locked || Peeking) return;
         // Pencere iki ekrana yayılmışsa çoğunun durduğu ekran; robot hep o ekranın içinde kalır
         var m = Native.MonitorOf(window);
-        // Ekran sabitliyse başka ekrandaki pencerenin peşinden gitmez: kendi ekranındaki evinde bekler
-        if (PinnedMonitor is { } pinned && !Same(pinned, m))
-        {
-            var home = HomePoint;
-            var (hx, hy) = _target ?? (HeadX, HeadY);
-            if (Math.Abs(hx - home.X) >= 1 || Math.Abs(hy - home.Y) >= 1) MoveTo(home);
-            return;
-        }
         var s = m.Scale * Prefs.RobotScale;
         var x = window.Right - DockOffsetX * s;
         var y = window.Bottom - DockOffsetY * s;
@@ -439,13 +329,6 @@ internal sealed class RobotAvatar
         if (!IsDragging) return;
         IsDragging = false;
         var m = MonitorFor(HeadX, HeadY);
-        // Sabit ekranlıyken başka ekrana taşındıysa sabit ekran da oraya geçer (kullanıcı onu orada istiyor)
-        if (IsPinned && PinnedMonitor is var pin && (pin == null || !Same(pin, m)))
-        {
-            var n = NumberOf(m);
-            Prefs.PinnedDisplay = Native.MonitorId(m);
-            Current.Say(Text.WithEmoji("🖥️", Text.L($"Artık şu ekrana sabitim: Ekran {n}.", $"I'm now pinned to Display {n}.")), 4);
-        }
         // Ekranın altına itildiyse saklan: sadece kafasının üstü görünsün (kayıtlı yeri değişmez)
         if (HeadY > m.Work.Bottom - HeadPx * 0.1)
         {
@@ -469,7 +352,7 @@ internal sealed class RobotAvatar
         if (nearest != null && best < SnapDistance * m.Scale)
         {
             Prefs.AvatarCorner = nearest.Value.ToString();
-            Prefs.AvatarScreen = Native.MonitorId(m);
+            Prefs.AvatarScreen = m.Device;
         }
         else
         {
@@ -477,9 +360,6 @@ internal sealed class RobotAvatar
             Prefs.AvatarCorner = null;
             Prefs.AvatarX = x;
             Prefs.AvatarY = y;
-            Prefs.AvatarRelScreen = Native.MonitorId(m);
-            Prefs.AvatarRelX = x - m.Bounds.Left;
-            Prefs.AvatarRelY = y - m.Bounds.Top;
         }
         MoveTo(HomePoint);
         UserMoved?.Invoke();

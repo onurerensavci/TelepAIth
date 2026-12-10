@@ -161,16 +161,11 @@ enum Preferences {
         set { defaults.set(newValue, forKey: "alwaysOnTop") }
     }
 
-    /// Eski (0.34.0) ekran sabitleme numarası; açılışta pinnedDisplay'e taşınır
-    static var pinnedScreen: Int {
-        get { defaults.integer(forKey: "pinnedScreen") }
-        set { defaults.set(newValue, forKey: "pinnedScreen") }
-    }
-
-    /// Ekran sabitleme: boş otomatik, dolu: o ekranın kalıcı kimliği (ScreenPin)
-    static var pinnedDisplay: String {
-        get { defaults.string(forKey: "pinnedDisplay") ?? "" }
-        set { defaults.set(newValue, forKey: "pinnedDisplay") }
+    /// Her masaüstünde: masaüstü (Space) değiştirince robot da gelir, ekranda aynı yerde durur. Kapalıyken eskisi gibi
+    /// Claude/GPT hangi masaüstündeyse orada kalır.
+    static var allDesktops: Bool {
+        get { defaults.object(forKey: "allDesktops") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "allDesktops") }
     }
 
     /// Kilitli: robot olduğu yerde ve olduğu masaüstünde kalır, sürüklenmez, AI pencerelerine uçmaz.

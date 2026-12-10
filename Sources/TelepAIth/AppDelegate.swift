@@ -739,9 +739,8 @@ extension AppController: SettingsHost {
         rebuildMenu()
     }
 
-    func setPinnedScreen(_ n: Int) {
-        manager.setPinnedScreen(n)
-        rebuildMenu()
+    func setAllDesktops(_ value: Bool) {
+        manager.setAllDesktops(value)
     }
 
     func setRobotScale(_ value: Double) {
