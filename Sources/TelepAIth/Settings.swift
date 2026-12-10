@@ -199,15 +199,20 @@ struct SettingsView: View {
                                                                                   { model.host?.robotVisible = $0 }))
                 Toggle(loc("Her zaman üstte", "Always on top"), isOn: model.toggle({ Preferences.alwaysOnTop },
                                                                                   { model.host?.setAlwaysOnTop($0) }))
-                if NSScreen.screens.count > 1 || Preferences.pinnedScreen > 0 {
-                    // Ekran sabitleme: robot yalnızca seçilen ekranda durur, başka ekrandaki sohbetin peşinden gitmez
-                    Picker(loc("Ekran", "Display"), selection: Binding(get: { Preferences.pinnedScreen }, set: { value in
+                if NSScreen.screens.count > 1 || (RobotAvatar.pinnedNumber != 0 && !NSScreen.screens.isEmpty) {
+                    // Ekran sabitleme: robot yalnızca seçilen ekranda durur, başka ekrandaki sohbetin peşinden gitmez;
+                    // ekranlar yeniden dizilse, ana ekran değişse, söküp takılsa da aynı ekranı bulur
+                    Picker(loc("Ekran", "Display"), selection: Binding(get: { RobotAvatar.pinnedNumber }, set: { value in
+                        guard value >= 0 else { return }
                         model.host?.setPinnedScreen(value)
                         model.changed()
                     })) {
                         Text(loc("Otomatik (sohbet hangi ekrandaysa)", "Automatic (wherever the chat is)")).tag(0)
-                        ForEach(1...Swift.max(NSScreen.screens.count, Preferences.pinnedScreen), id: \.self) { n in
+                        ForEach(1...NSScreen.screens.count, id: \.self) { n in
                             Text(RobotAvatar.screenTitle(n)).tag(n)
+                        }
+                        if RobotAvatar.pinnedNumber == -1 {
+                            Text(RobotAvatar.missingTitle).tag(-1)
                         }
                     }
                     .frame(maxWidth: 380)

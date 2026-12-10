@@ -175,6 +175,17 @@ final class RoomTests: XCTestCase {
         XCTAssertNil(ScreenPin.pinned(0, screens))
         XCTAssertNil(ScreenPin.pinned(4, screens))
         XCTAssertEqual(ScreenPin.number(2, screens), 2)
+        // Kimlikle sabitleme: ekranlar yeniden dizilse de aynı ekran; takılı değilse geçici olarak ana ekran
+        let ids = ["B", "A", "C"]
+        XCTAssertEqual(ScreenPin.resolve("C", ids, screens), 2)
+        let moved: [ScreenPin.Screen] = [(x: 0, primary: true), (x: 2560, primary: false), (x: -1920, primary: false)]
+        XCTAssertEqual(ScreenPin.resolve("A", ["A", "B", "C"], moved), 0)
+        XCTAssertEqual(ScreenPin.resolve("X", ids, screens), 1)
+        XCTAssertNil(ScreenPin.resolve("", ids, screens))
+        XCTAssertNil(ScreenPin.resolve("A", ids, []))
+        XCTAssertEqual(ScreenPin.selectedNumber("C", ids, screens), 2)
+        XCTAssertEqual(ScreenPin.selectedNumber("", ids, screens), 0)
+        XCTAssertEqual(ScreenPin.selectedNumber("X", ids, screens), -1)
         let main = RobotMenu.parse("2|lock,mute,focus,ontop,-,room,-,settings|lock,mute,focus,ontop,room,settings").main
         XCTAssertEqual(main.firstIndex(of: "screen"), (main.firstIndex(of: "ontop") ?? -9) + 1)
     }

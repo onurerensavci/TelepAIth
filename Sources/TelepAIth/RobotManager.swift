@@ -135,7 +135,14 @@ final class RobotManager {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in
             guard let self = self else { return }
+            // Ekranlar değişti (yeniden dizildi, ana ekran değişti, söküldü/takıldı): sabit ekran kimliğiyle yeniden bulunur
+            RobotAvatar.screensChanged()
             if self.dockPID != nil { self.refreshDock() } else { self.avatar?.goHome() }
+            // macOS ekran bilgisini bazen biraz geç günceller: bir kez daha yerleş
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                guard let self = self, RobotAvatar.isPinned else { return }
+                if self.dockPID != nil { self.refreshDock() } else { self.avatar?.goHome() }
+            }
         }
 
         // Öndeki uygulama değişince robot o AI'a dönüşsün
@@ -148,7 +155,12 @@ final class RobotManager {
         // değilse olduğu masaüstünde kalsın.
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification,
                                                           object: nil, queue: .main) { [weak self] _ in
-            guard let self = self, self.pinnedSource != nil, self.visible, !Preferences.robotLocked else { return }
+            guard let self = self else { return }
+            // Masaüstü değişse de sabit ekrandan ayrılmaz
+            if RobotAvatar.isPinned, let pinned = RobotAvatar.pinnedScreen, let head = self.avatar?.head, !pinned.frame.contains(head) {
+                self.avatar?.goHome()
+            }
+            guard self.pinnedSource != nil, self.visible, !Preferences.robotLocked else { return }
             self.window?.bringToActiveSpace()
         }
 

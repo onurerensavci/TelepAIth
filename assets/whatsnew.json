@@ -1,5 +1,20 @@
 [
  {
+  "version": "0.34.1",
+  "tr": [
+   "Ekran sabitleme artık ekranın kendisini hatırlıyor: ekranları yeniden dizsen, ana ekranı değiştirsen ya da söküp taksan da robot aynı ekranda kalır",
+   "Sabit ekran takılı değilken robot geçici olarak ana ekranda durur, ekran geri takılınca kendi yerine döner",
+   "Masaüstü değiştirince de sabit ekrandan ayrılmaz; kilitliyken bile o ekranda kalır",
+   "Robotun bıraktığın yeri ekrana göre saklanıyor: ekranlar yer değiştirse de aynı köşede, aynı noktada durur"
+  ],
+  "en": [
+   "Display pinning now remembers the display itself: rearrange displays, change the main display or unplug and replug, and the robot stays on the same one",
+   "While the pinned display is disconnected the robot waits on the main display and goes back when it's plugged in again",
+   "Switching desktops doesn't move it off the pinned display either, even while locked",
+   "The spot where you leave the robot is saved relative to its display, so it stays in the same corner or spot after displays are rearranged"
+  ]
+ },
+ {
   "version": "0.34.0",
   "tr": [
    "Ekran sabitleme: robotu Ekran 1'e, Ekran 2'ye… sabitleyebilirsin. Sabitken sohbet başka ekranda olsa da robot kendi ekranından ayrılmaz",

@@ -260,6 +260,16 @@ public static partial class Tests
         A.Eq(0, ScreenPin.Pinned(3, screens));
         A.True(ScreenPin.Pinned(0, screens) == null && ScreenPin.Pinned(4, screens) == null, "otomatik ya da ekran yok");
         A.Eq(2, ScreenPin.Number(2, screens));
+        // Kimlikle sabitleme: ekranlar yeniden dizilse de aynı ekran; takılı değilse geçici olarak ana ekran
+        var ids = new List<string> { "B", "A", "C" };
+        A.Eq(2, ScreenPin.Resolve("C", ids, screens));
+        var moved = new List<(double X, bool Primary)> { (0, true), (2560, false), (-1920, false) };
+        A.Eq(0, ScreenPin.Resolve("A", new List<string> { "A", "B", "C" }, moved));
+        A.Eq(1, ScreenPin.Resolve("X", ids, screens));
+        A.True(ScreenPin.Resolve("", ids, screens) == null && ScreenPin.Resolve("A", ids, new List<(double X, bool Primary)>()) == null, "otomatik ya da ekran yok");
+        A.Eq(2, ScreenPin.SelectedNumber("C", ids, screens));
+        A.Eq(0, ScreenPin.SelectedNumber(null, ids, screens));
+        A.Eq(-1, ScreenPin.SelectedNumber("X", ids, screens));
         A.True(rmMore.SequenceEqual(new[] { "history", "diagnostics", "bug", "whatsnew", "hide" }), string.Join(",", rmMore));
         A.True(RobotMenu.Parse("2|lock,-,settings|lock,mute,settings").More.Contains("whatsnew"), "yeni Diğer satırı Diğer'e");
         // Neler yeni: maddenin başındaki emoji ayrılır

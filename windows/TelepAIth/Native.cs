@@ -111,6 +111,45 @@ internal static class Native
 
     public sealed record Monitor(IntPtr Handle, RECT Bounds, RECT Work, string Device, double Scale);
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct DISPLAY_DEVICE
+    {
+        public int cb;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceString;
+        public int StateFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceID;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool EnumDisplayDevices(string? device, uint devNum, ref DISPLAY_DEVICE dd, uint flags);
+
+    private static readonly Dictionary<string, string> MonitorIds = new();
+
+    /// <summary>Ekranın kalıcı kimliği: monitörün aygıt yolu (\\?\DISPLAY#DEL40F5#…). "\\.\DISPLAY1" adı ekranlar değişince
+    /// başka monitöre geçebilir, bu kimlik monitörün kendisine bağlı kalır. Bulunamazsa aygıt adı.</summary>
+    public static string MonitorId(Monitor m)
+    {
+        lock (MonitorIds)
+        {
+            if (MonitorIds.TryGetValue(m.Device, out var cached)) return cached;
+            var id = m.Device;
+            try
+            {
+                var dd = new DISPLAY_DEVICE { cb = Marshal.SizeOf<DISPLAY_DEVICE>() };
+                if (EnumDisplayDevices(m.Device, 0, ref dd, 1 /* EDD_GET_DEVICE_INTERFACE_NAME */) && !string.IsNullOrEmpty(dd.DeviceID))
+                    id = dd.DeviceID;
+            }
+            catch { }
+            MonitorIds[m.Device] = id;
+            return id;
+        }
+    }
+
+    /// <summary>Ekranlar değişti: kimlik önbelleğini boşalt</summary>
+    public static void MonitorsChanged() { lock (MonitorIds) MonitorIds.Clear(); }
+
     public static List<Monitor> Monitors()
     {
         var list = new List<Monitor>();

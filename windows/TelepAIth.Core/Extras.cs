@@ -83,8 +83,10 @@ public static class WeeklyRecap
 /// daha görür; yeni kuranlar zaten görür. seen: sihirbazın en son gösterildiği "yeniden gösterme" sürümü. (Mac'te OnboardingReplay)
 /// </summary>
 /// <summary>
-/// Ekran sabitleme. Prefs.PinnedScreen: 0 otomatik (robot Claude/GPT penceresi hangi ekrandaysa oraya gider), 1, 2…: o
-/// numaralı ekrandan çıkmaz. Numara sırası: 1 ana ekran, sonra soldan sağa. (Mac'te ScreenPin, aynı kurallar)
+/// Ekran sabitleme. Prefs.PinnedDisplay: boş otomatik (robot Claude/GPT penceresi hangi ekrandaysa oraya gider), dolu: o ekranın
+/// kalıcı kimliği; robot o ekrandan çıkmaz. Kimlik ekranın kendisine bağlı: ekranlar yeniden dizilse, ana ekran değişse, söküp
+/// takılsa da aynı ekranı bulur. Sabit ekran takılı değilken geçici olarak ana ekranda durur, takılınca geri döner.
+/// Numara yalnızca menüde ve Ayarlar'da gösterilir: 1 ana ekran, sonra soldan sağa. (Mac'te ScreenPin, aynı kurallar)
 /// </summary>
 public static class ScreenPin
 {
@@ -101,6 +103,24 @@ public static class ScreenPin
 
     /// <summary>Listedeki bir ekranın numarası (1'den)</summary>
     public static int Number(int index, IReadOnlyList<(double X, bool Primary)> screens) => Order(screens).IndexOf(index) + 1;
+
+    /// <summary>Sabit ekranın listedeki indeksi: kimliği eşleşen ekran; takılı değilse geçici olarak ana ekran (yoksa ilk ekran);
+    /// otomatikse ya da hiç ekran yoksa null</summary>
+    public static int? Resolve(string? id, IReadOnlyList<string> ids, IReadOnlyList<(double X, bool Primary)> screens)
+    {
+        if (string.IsNullOrEmpty(id) || screens.Count == 0) return null;
+        for (var i = 0; i < ids.Count && i < screens.Count; i++) if (ids[i] == id) return i;
+        for (var i = 0; i < screens.Count; i++) if (screens[i].Primary) return i;
+        return 0;
+    }
+
+    /// <summary>Menüde ve Ayarlar'da işaretli numara: 0 otomatik, -1 sabit ekran takılı değil, 1, 2…: o ekran</summary>
+    public static int SelectedNumber(string? id, IReadOnlyList<string> ids, IReadOnlyList<(double X, bool Primary)> screens)
+    {
+        if (string.IsNullOrEmpty(id)) return 0;
+        var i = ids.ToList().IndexOf(id);
+        return i >= 0 && i < screens.Count ? Number(i, screens) : -1;
+    }
 }
 
 public static class OnboardingReplay

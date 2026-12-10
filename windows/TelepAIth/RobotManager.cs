@@ -128,7 +128,19 @@ internal sealed class RobotManager
 
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Application.Current.Dispatcher.BeginInvoke(() =>
         {
+            // Ekranlar değişti (yeniden dizildi, ana ekran değişti, söküldü/takıldı): sabit ekran kimliğiyle yeniden bulunur
+            Native.MonitorsChanged();
             if (_dockWindow != IntPtr.Zero) RefreshDock(); else _avatar?.GoHome();
+            // Windows ekran bilgisini bazen biraz geç günceller: bir kez daha yerleş
+            var again = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            again.Tick += (_, _) =>
+            {
+                again.Stop();
+                if (!RobotAvatar.IsPinned) return;
+                Native.MonitorsChanged();
+                if (_dockWindow != IntPtr.Zero) RefreshDock(); else _avatar?.GoHome();
+            };
+            again.Start();
         });
 
         _timer.Tick += (_, _) => Tick();
@@ -651,12 +663,14 @@ internal sealed class RobotManager
     /// <summary>Ekran sabitleme (menüden ve Ayarlar'dan): 0 otomatik, 1, 2…: o ekran</summary>
     public void SetPinnedScreen(int n)
     {
-        Prefs.PinnedScreen = n;
-        if (_avatar != null && !_avatar.Locked) _avatar.GoHome();
+        if (RobotAvatar.DisplayKey(n) is not { } key) return;
+        Prefs.PinnedScreen = 0;
+        Prefs.PinnedDisplay = key;
+        _avatar?.GoHome();
         FollowSettingChanged();
         Current?.Say(n == 0
             ? WithEmoji("🖥️", L("Otomatik: sohbet hangi ekrandaysa oraya giderim.", "Automatic: I'll go to whichever display the chat is on."))
-            : WithEmoji("🖥️", L($"Sabitlendim: Ekran {n}. Sohbetler başka ekranda olsa da buradan ayrılmam.", $"Pinned to Display {n}; I'll stay here even if chats are on another display.")), 4);
+            : WithEmoji("🖥️", L($"Sabitlendim: Ekran {n}. Ekranlar yer değiştirse de sohbetler başka ekranda olsa da buradan ayrılmam.", $"Pinned to Display {n}; I'll stay here even if displays are rearranged or chats are on another display.")), 4);
         Changed?.Invoke();
     }
 

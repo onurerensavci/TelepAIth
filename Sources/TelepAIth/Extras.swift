@@ -77,8 +77,10 @@ enum WeeklyRecap {
 /// "-" bir çizgi, "settings" Ayarlar satırı (her zaman menüde, yeri değişebilir). Güncelle (varsa) en üstte. (Windows'ta RobotMenu)
 /// Kurulum sihirbazının bir kez yeniden gösterilmesi: `version` sürümüne (ya da sonrasına) güncelleyen herkes sihirbazı bir kez
 /// daha görür; yeni kuranlar zaten görür. seen: sihirbazın en son gösterildiği "yeniden gösterme" sürümü. (Windows'ta OnboardingReplay)
-/// Ekran sabitleme. Preferences.pinnedScreen: 0 otomatik (robot Claude/GPT penceresi hangi ekrandaysa oraya gider), 1, 2…: o
-/// numaralı ekrandan çıkmaz. Numara sırası: 1 ana ekran, sonra soldan sağa. (Windows'ta ScreenPin, aynı kurallar)
+/// Ekran sabitleme. Preferences.pinnedDisplay: boş otomatik (robot Claude/GPT penceresi hangi ekrandaysa oraya gider), dolu: o
+/// ekranın kalıcı kimliği (UUID); robot o ekrandan çıkmaz. Kimlik ekranın kendisine bağlı: ekranlar yeniden dizilse, ana ekran
+/// değişse, söküp takılsa da aynı ekranı bulur. Sabit ekran takılı değilken geçici olarak ana ekranda durur, takılınca geri döner.
+/// Numara yalnızca menüde ve Ayarlar'da gösterilir: 1 ana ekran, sonra soldan sağa. (Windows'ta ScreenPin, aynı kurallar)
 enum ScreenPin {
     typealias Screen = (x: Double, primary: Bool)
 
@@ -99,6 +101,21 @@ enum ScreenPin {
 
     /// Listedeki bir ekranın numarası (1'den)
     static func number(_ index: Int, _ screens: [Screen]) -> Int { (order(screens).firstIndex(of: index) ?? 0) + 1 }
+
+    /// Sabit ekranın listedeki indeksi: kimliği eşleşen ekran; takılı değilse geçici olarak ana ekran (yoksa ilk ekran);
+    /// otomatikse ya da hiç ekran yoksa nil
+    static func resolve(_ id: String, _ ids: [String], _ screens: [Screen]) -> Int? {
+        guard !id.isEmpty, !screens.isEmpty else { return nil }
+        if let i = ids.firstIndex(of: id), i < screens.count { return i }
+        return screens.firstIndex { $0.primary } ?? 0
+    }
+
+    /// Menüde ve Ayarlar'da işaretli numara: 0 otomatik, -1 sabit ekran takılı değil, 1, 2…: o ekran
+    static func selectedNumber(_ id: String, _ ids: [String], _ screens: [Screen]) -> Int {
+        guard !id.isEmpty else { return 0 }
+        guard let i = ids.firstIndex(of: id), i < screens.count else { return -1 }
+        return number(i, screens)
+    }
 }
 
 enum OnboardingReplay {

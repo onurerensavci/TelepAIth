@@ -161,10 +161,16 @@ enum Preferences {
         set { defaults.set(newValue, forKey: "alwaysOnTop") }
     }
 
-    /// Ekran sabitleme: 0 otomatik, 1, 2…: o ekrandan çıkmaz (ScreenPin)
+    /// Eski (0.34.0) ekran sabitleme numarası; açılışta pinnedDisplay'e taşınır
     static var pinnedScreen: Int {
         get { defaults.integer(forKey: "pinnedScreen") }
         set { defaults.set(newValue, forKey: "pinnedScreen") }
+    }
+
+    /// Ekran sabitleme: boş otomatik, dolu: o ekranın kalıcı kimliği (ScreenPin)
+    static var pinnedDisplay: String {
+        get { defaults.string(forKey: "pinnedDisplay") ?? "" }
+        set { defaults.set(newValue, forKey: "pinnedDisplay") }
     }
 
     /// Kilitli: robot olduğu yerde ve olduğu masaüstünde kalır, sürüklenmez, AI pencerelerine uçmaz.
